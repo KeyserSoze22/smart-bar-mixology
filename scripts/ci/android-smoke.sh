@@ -4,7 +4,8 @@
 #
 #   bash scripts/ci/android-smoke.sh path/to/app.apk
 #
-# Starts an emulator, installs the app, opens it, and waits for the first screen.
+# Starts an emulator, installs the app, opens it, and waits for the first screen. Then
+# answers the age question, reopens the app, and opens it from an icon shortcut.
 # Fails if the app crashes or draws nothing. Saves screenshots in smoke/.
 # ============================================================================
 set -euo pipefail
@@ -31,15 +32,7 @@ for _ in $(seq 150); do
 done
 
 # --- Helpers
-fail() { echo "FAILED: $1"; # --- Open it from an icon shortcut, starting from closed: the list must appear
-"$ADB" shell dumpsys shortcut | grep -A40 "$APP_ID" > smoke/shortcuts.txt || true
-grep -q "smartbar://random" smoke/shortcuts.txt || fail "the icon shortcuts are missing"
-"$ADB" shell am force-stop "$APP_ID"
-"$ADB" shell am start -W -a android.intent.action.VIEW -d smartbar://list -n "$APP_ID/.MainActivity" >/dev/null
-wait_for "Plan some drinks"
-photo android-4-shortcut
-
-"$ADB" logcat -d > smoke/logcat.txt; "$ADB" exec-out screencap -p > smoke/android-failed.png; exit 1; }
+fail() { echo "FAILED: $1"; "$ADB" logcat -d > smoke/logcat.txt; "$ADB" exec-out screencap -p > smoke/android-failed.png; exit 1; }
 # Reads the screen until the words appear. The emulator is slow, and a screen that
 # is still loading reads as empty, so a fixed wait would give false alarms.
 wait_for() {
@@ -78,6 +71,17 @@ photo android-2-drinks
 "$ADB" shell am start -W -n "$APP_ID/.MainActivity" >/dev/null
 wait_for "Drink of the day"
 photo android-3-reopened
+
+# --- Icon shortcuts: Android must list them, and one must open its own screen from closed
+"$ADB" shell dumpsys shortcut > smoke/shortcuts.txt
+for id in random bar list; do
+  grep -A60 "$APP_ID" smoke/shortcuts.txt | grep -q "id=$id," || fail "the \"$id\" icon shortcut is missing"
+done
+"$ADB" shell am force-stop "$APP_ID"
+"$ADB" shell am start -W -a android.intent.action.VIEW -d smartbar://list -n "$APP_ID/.MainActivity" >/dev/null
+wait_for "Plan some drinks"
+photo android-4-shortcut
+echo "Icon shortcuts work"
 
 "$ADB" logcat -d > smoke/logcat.txt
 if grep -E "FATAL EXCEPTION|Uncaught" smoke/logcat.txt; then fail "the app reported an error"; fi
