@@ -84,5 +84,9 @@ photo android-4-shortcut
 echo "Icon shortcuts work"
 
 "$ADB" logcat -d > smoke/logcat.txt
-if grep -E "FATAL EXCEPTION|Uncaught" smoke/logcat.txt; then fail "the app reported an error"; fi
+# Only this app's own lines count. Android's services log errors of their own.
+PIDS=" $(sed -nE "s/.*Start proc ([0-9]+):$APP_ID\/.*/\1/p" smoke/logcat.txt | tr '\n' ' ')"
+[ -n "${PIDS// /}" ] || fail "the log does not show the app starting"
+awk -v pids="$PIDS" 'index(pids, " " $3 " ")' smoke/logcat.txt > smoke/app-log.txt
+if grep -E "FATAL EXCEPTION|Fatal signal|Uncaught" smoke/app-log.txt; then fail "the app reported an error"; fi
 echo "Android app works"
