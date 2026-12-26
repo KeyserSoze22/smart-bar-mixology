@@ -93,3 +93,23 @@ jobs:
             smoke/
             ios/App/CapApp-SPM/Package.swift
           retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to create the release, and only in this job
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Collect the files and publish them
+        run: |
+          mkdir files
+          gh run download "$GITHUB_RUN_ID" -n smart-bar-android -D files
+          gh run download "$GITHUB_RUN_ID" -n smart-bar-ios -D files
+          (cd files && sha256sum -- * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Smart Bar Mixology ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ github.token }}

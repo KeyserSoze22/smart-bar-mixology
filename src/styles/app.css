@@ -150,6 +150,7 @@ main:focus { outline: none; }
 .search:focus-within { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
 .search > .icon { color: var(--ink-2); }
 .search input { flex: 1; min-width: 0; height: 50px; border: 0; background: none; outline: none; }
+.search input::-webkit-search-cancel-button { appearance: none; width: 34px; height: 34px; cursor: pointer; background: var(--ink-2); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='m12 12 10 10M22 12 12 22' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 .search input::placeholder, textarea::placeholder, .add input::placeholder { color: var(--ink-2); opacity: 1; }
 .filter-button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: var(--sunken); font-weight: 600; font-size: 0.95rem; }
 .filter-button .icon { width: 19px; height: 19px; }

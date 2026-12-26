@@ -16,10 +16,30 @@ The app is ready to build for both stores. What is left needs your accounts, you
 
 Google is the easier first step. Start gathering the 12 testers early.
 
+## Install without a store
+### Android
+The APK on the [Releases page](https://github.com/KeyserSoze22/smart-bar-mixology/releases) installs on any phone with Android 8 or newer. Until you add your own key it is signed with a throwaway test key that changes with every build. Android then refuses to update over the old copy: save a backup in Settings, uninstall, install the new one, and restore.
+
+To fix that for good, make the upload key described below, then store it for the build server:
+```
+base64 -w0 android/upload.jks | gh secret set ANDROID_KEYSTORE
+gh secret set ANDROID_KEYSTORE_PASSWORD
+```
+Use the same password for the key and the keystore. From then on every build has the same signature and updates in place. Pull requests never get the key.
+
+### Install the iPhone file yourself
+Apple only lets signed apps run, and signing needs your Apple ID, so nobody can prepare a file that just opens. There are three ways:
+1. **Add to Home Screen** from Safari. Free, lasts, and works offline. Best for most people.
+2. **Your own Apple ID, free.** With a Mac, open the project in Xcode, choose your personal team and press Run. The app stops after 7 days and must be installed again.
+3. **Apple Developer Program, $99 a year.** TestFlight installs it on up to 10,000 phones, and it is the same path as the App Store.
+
+The unsigned `.ipa` on the Releases page is for people who already use a signing tool.
+
 ## Every release
 1. Raise `version` in `package.json`. Stores refuse a build number they have seen, and it is made from the version.
 2. `npm run check`, `npm run build`, `npm run e2e`
 3. `npm run native:sync`
+4. Commit, then push a tag such as `v5.1.0`. The build server tests both apps and puts the files on the Releases page.
 
 ### Android
 1. Once only: create an upload key, and keep it and its password in your password manager.

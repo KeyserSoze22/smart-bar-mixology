@@ -11,6 +11,8 @@
 - One recipe is one normal drink. A test limits it to 2.2 US standard drinks.
 - Never encourage heavy drinking. The app stores reject it, and so do we.
 - The app contacts no other site and collects nothing. The content security policy in `vite.config.ts` and a browser test enforce this.
+- Removing something offers Undo (`undoPoint`) instead of asking first. Only "Erase everything" asks.
+- All movement sits inside `prefers-reduced-motion: no-preference`. Nothing may depend on an animation finishing.
 - Screen text is US English, plain and short. No emoji.
 
 ## Where things are
@@ -22,6 +24,8 @@
 | Strength, dilution or balance | `src/lib/strength.ts` |
 | Drink pictures | `src/components/DrinkArt.tsx` |
 | Colors and layout | `src/styles/app.css` (tokens are at the top) |
+| Animation | Section 9 of `src/styles/app.css`, and `src/lib/motion.ts` for screen changes |
+| Search words and typing mistakes | `src/lib/search.ts` |
 | Anything that differs between web and phone | `src/lib/device.ts` |
 | Saved data | `src/state/saved.ts`; validate every new field in `sanitize()` |
 

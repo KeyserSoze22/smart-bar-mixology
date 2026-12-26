@@ -10,18 +10,25 @@ Balanced cocktail recipes for whatever is on your shelf. 170 recipes, 16 zero-pr
 
 ## What it does
 
-- **Drinks:** search by name or ingredient. Filter by spirit, style, taste, strength, or what suits a crowd.
+- **Drinks:** search by name or ingredient, typing mistakes included. Filter by spirit, style, taste, strength, or what suits a crowd. A green tick marks what you can make now.
 - **Recipes:** oz, ml or cl; 1 to 24 servings; pitcher instructions with the right amount of water; timers; estimated strength and standard drinks.
 - **My bar:** tick what you own to see what you can make now, what works with a swap, and which bottle to buy next.
 - **Lab:** start from a classic ratio, change the parts, watch the balance move, and save the result as your own recipe.
-- **List:** plan several drinks and get one shopping list, grouped by aisle.
+- **Your own:** copy any recipe and change it, or start from nothing. Add notes to any drink.
+- **List:** plan several drinks and get one shopping list, grouped by aisle. Ticked items can go straight into your bar.
 - **Learn:** ratios, techniques, syrups, glasses and how to fix a drink that tastes wrong.
 
 Every ingredient is a style, such as "London dry gin" or "orange liqueur". A test fails if a brand name appears.
 
 ## Install it
 
-On the website, choose **Add to Home Screen** (iPhone) or **Install app** (Android, desktop). An Android test build is attached to each [Mobile run](https://github.com/KeyserSoze22/smart-bar-mixology/actions/workflows/mobile.yml). For the stores, see [docs/APP_STORES.md](docs/APP_STORES.md).
+| Phone | How |
+| --- | --- |
+| iPhone, iPad | Open the website in Safari, tap **Share**, then **Add to Home Screen**. It runs full screen and offline. |
+| Android | Download `smart-bar-mixology.apk` from [Releases](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest), open it, and allow the install when asked. Or open the website in Chrome and choose **Install app**. |
+| Computer | Open the website in Chrome or Edge and choose **Install**. |
+
+iPhones have no APK. The iPhone file on the Releases page is unsigned, so it needs an Apple ID and a computer to install: see [docs/APP_STORES.md](docs/APP_STORES.md#install-the-iphone-file-yourself), which also covers publishing.
 
 ## Work on it
 

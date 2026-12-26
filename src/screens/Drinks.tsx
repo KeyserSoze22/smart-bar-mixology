@@ -157,7 +157,7 @@ export function Drinks() {
 
       <div className="section-head">
         <h2 aria-live="polite">{near.length ? `Closest to “${filters.text.trim()}”` : filtering ? count : `All ${count}`}</h2>
-        {filtering ? <button type="button" className="text-button" onClick={() => change(NO_FILTERS)}>Clear filters</button> : <a className="text-button" href="#/edit"><Icon name="plus" />Add your own</a>}
+        {filtering ? <button type="button" className="text-button" onClick={() => change(NO_FILTERS)}>Clear</button> : <a className="text-button" href="#/edit"><Icon name="plus" />Add your own</a>}
       </div>
       {found.length ? (
         <DrinkGrid recipes={found} mark />

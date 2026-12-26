@@ -28,7 +28,7 @@ test('finds a drink by name, ingredient and filter', async ({ page }) => {
   await expect(page.locator('.card').first()).toBeVisible();
   await search.fill('zzzz');
   await expect(page.getByText('Nothing matches')).toBeVisible();
-  await page.getByRole('button', { name: 'Clear filters' }).first().click();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
   await page.getByRole('button', { name: 'Gin', exact: true }).click();
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await page.getByRole('button', { name: 'Three ingredients or fewer' }).click();
