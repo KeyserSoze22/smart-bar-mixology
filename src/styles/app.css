@@ -85,6 +85,7 @@ small, .small { font-size: 0.89rem; color: var(--ink-2); line-height: 1.4; }
 .lead { font-size: 1.12rem; line-height: 1.45; max-width: 60ch; text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 main:focus { outline: none; }
+body { overflow-x: clip; } /* a screen sliding in must not make the page scroll sideways */
 .icon { width: 22px; height: 22px; flex: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .skip { position: fixed; left: 12px; top: -80px; z-index: 30; padding: 10px 16px; background: var(--green); color: var(--on-green); border-radius: 10px; }
 .skip:focus { top: calc(12px + var(--safe-top)); }

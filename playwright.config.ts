@@ -19,6 +19,8 @@ export default defineConfig({
   projects: [
     { name: 'phone', use: { ...devices['Pixel 7'] } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    // Safari's engine, which every iPhone browser and the iOS app use.
+    { name: 'iphone', use: { ...devices['iPhone 15'] } },
   ],
   webServer: { command: 'npm run preview', url: 'http://localhost:4173', reuseExistingServer: !process.env.CI },
 });

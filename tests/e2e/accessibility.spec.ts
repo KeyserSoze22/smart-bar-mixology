@@ -47,15 +47,20 @@ test('the age question passes too', async ({ page }) => {
   expect(violations.map((v) => v.id)).toEqual([]);
 });
 
-test('every drink opens', async ({ page }) => {
-  test.setTimeout(60_000);
-  await open(page);
-  const links = await page.locator('.card a').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
-  expect(links.length).toBeGreaterThan(150);
-  for (const link of links) {
-    await page.evaluate((to) => { location.hash = to; }, link);
-    await expect(page.locator('.hero')).toBeVisible();
-    await page.evaluate(() => { location.hash = '#/learn'; });
-    await expect(page.locator('.guides')).toBeVisible();
-  }
-});
+// In halves because Safari refuses more than 200 address changes in 10 seconds,
+// and each drink needs two.
+for (const half of [0, 1]) {
+  test(`every drink opens, half ${half + 1}`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await open(page);
+    const all = await page.locator('.card a').evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
+    expect(all.length).toBeGreaterThan(150);
+    const middle = Math.ceil(all.length / 2);
+    for (const link of half === 0 ? all.slice(0, middle) : all.slice(middle)) {
+      await page.evaluate((to) => { location.hash = to; }, link);
+      await expect(page.locator('.hero')).toBeVisible();
+      await page.evaluate(() => { location.hash = '#/learn'; });
+      await expect(page.locator('.guides')).toBeVisible();
+    }
+  });
+}

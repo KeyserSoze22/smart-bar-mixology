@@ -6,13 +6,28 @@
 //
 // Workflow: name the picture on the old screen, let the browser photograph it,
 // draw the new screen, name the matching picture there, and let it animate.
-// Browsers without the feature, and people who prefer less motion, just get the
-// new screen. No screen depends on this.
+// Safari and browsers without the feature get a plain slide instead. People who
+// prefer less motion just get the new screen. No screen depends on this.
 // ============================================================================
 
 const NAME = 'drink-art';
 const root = document.documentElement;
 export const prefersLessMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Safari's engine, which also runs every iPhone browser and the iOS app. It has
+ * View Transitions, but the page crashes if the screen changes while one is
+ * running, such as tapping a filter straight after a tab. The crash repeats every
+ * time in WebKit 27.2, so the vendor is checked: the feature itself looks present.
+ * `npx playwright test --project=iphone` covers it.
+ */
+const isWebKit = navigator.vendor.startsWith('Apple');
+
+/** The plain version: the new screen fades in from the side it comes from. */
+function slideIn(steps: number): void {
+  const from = steps === 0 ? 'none' : `translateX(${steps > 0 ? 28 : -28}px)`;
+  document.getElementById('main')?.animate?.([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+}
 
 /** The drink an address shows, if it shows one. */
 const drinkIn = (address: string): string | undefined => /^#\/drink\/([^/]+)$/.exec(address)?.[1];
@@ -38,7 +53,11 @@ export function changeScreen(from: string, to: string, update: () => void): void
   const steps = depth(to) - depth(from);
   root.dataset.nav = steps > 0 ? 'forward' : steps < 0 ? 'back' : 'across';
   delete root.dataset.shared;
-  if (!document.startViewTransition || prefersLessMotion() || document.visibilityState === 'hidden') return update();
+  if (prefersLessMotion() || document.visibilityState === 'hidden') return update();
+  if (isWebKit || !document.startViewTransition) {
+    update();
+    return slideIn(steps);
+  }
 
   // A name may only be used once per screen, so only one picture ever has it.
   const before = cardArt(drinkIn(to)) ?? (drinkIn(from) ? heroArt() : null);

@@ -30,42 +30,46 @@ for _ in $(seq 150); do
   sleep 2
 done
 
-# --- App: install, open, and wait up to 90 seconds for words on the screen
+# --- Helpers
+fail() { echo "FAILED: $1"; "$ADB" logcat -d > smoke/logcat.txt; "$ADB" exec-out screencap -p > smoke/android-failed.png; exit 1; }
+# Reads the screen until the words appear. The emulator is slow, and a screen that
+# is still loading reads as empty, so a fixed wait would give false alarms.
+wait_for() {
+  for _ in $(seq 30); do
+    if "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; then
+      "$ADB" shell cat /sdcard/ui.xml > smoke/ui.xml
+      grep -q "$1" smoke/ui.xml && return 0
+    fi
+    sleep 2
+  done
+  fail "\"$1\" did not appear"
+}
+tap_text() {
+  local box
+  box=$(grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9,]+\]\[[0-9,]+\]\"" smoke/ui.xml | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+') || fail "no \"$1\" to tap"
+  IFS=' ' read -r x1 y1 x2 y2 <<< "$(echo "$box" | tr -cs '0-9\n' ' ')"
+  "$ADB" shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+}
+photo() { sleep 3; "$ADB" exec-out screencap -p > "smoke/$1.png"; }
+
+# --- Install and open
 "$ADB" install -r "$APK"
 "$ADB" logcat -c
 "$ADB" shell am start -W -n "$APP_ID/.MainActivity"
-SEEN=no
-for _ in $(seq 18); do
-  sleep 5
-  "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || continue
-  "$ADB" shell cat /sdcard/ui.xml > smoke/ui.xml
-  if grep -q "Are you old enough" smoke/ui.xml; then SEEN=yes; break; fi
-done
-"$ADB" exec-out screencap -p > smoke/android-1-welcome.png
-"$ADB" logcat -d > smoke/logcat.txt
-if grep -E "FATAL EXCEPTION|Uncaught" smoke/logcat.txt; then echo "The app reported an error"; exit 1; fi
-[ "$SEEN" = yes ] || { echo "The first screen did not appear"; exit 1; }
+wait_for "Are you old enough"
+photo android-1-welcome
 
-# --- Use it: answer the question, and check that the drinks list opens
-tap_text() {
-  local box
-  box=$(grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9,]+\]\[[0-9,]+\]\"" smoke/ui.xml | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+')
-  [ -n "$box" ] || { echo "Could not find $1"; return 1; }
-  IFS=', ' read -r x1 y1 x2 y2 <<< "$(echo "$box" | tr -c '0-9\n' ' ' | tr -s ' ')"
-  "$ADB" shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
-}
+# --- Answer the question: the drinks list must open
 tap_text "Yes, show all drinks"
-sleep 6
-"$ADB" exec-out screencap -p > smoke/android-2-drinks.png
-"$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
-"$ADB" shell cat /sdcard/ui.xml > smoke/ui.xml
-grep -q "Drink of the day" smoke/ui.xml || { echo "The drinks list did not open"; exit 1; }
+wait_for "Drink of the day"
+photo android-2-drinks
 
-# --- The answer must survive closing the app
+# --- Close the app completely: the answer must still be there
 "$ADB" shell am force-stop "$APP_ID"
 "$ADB" shell am start -W -n "$APP_ID/.MainActivity" >/dev/null
-sleep 8
-"$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null
-"$ADB" shell cat /sdcard/ui.xml > smoke/ui.xml
-grep -q "Drink of the day" smoke/ui.xml || { echo "Saved data was lost"; exit 1; }
+wait_for "Drink of the day"
+photo android-3-reopened
+
+"$ADB" logcat -d > smoke/logcat.txt
+if grep -E "FATAL EXCEPTION|Uncaught" smoke/logcat.txt; then fail "the app reported an error"; fi
 echo "Android app works"
