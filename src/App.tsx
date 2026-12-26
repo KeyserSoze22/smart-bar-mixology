@@ -1,0 +1,104 @@
+// ============================================================================
+// APP SHELL
+// Navigation, theme, the first-run age question, and choosing the screen.
+// ============================================================================
+import { useEffect } from 'react';
+import { DrinkArt } from './components/DrinkArt';
+import { Icon, Toast, type IconName } from './components/ui';
+import { keepScreenOn, matchStatusBar } from './lib/device';
+import { Drinks } from './screens/Drinks';
+import { Editor } from './screens/Editor';
+import { Lab } from './screens/Lab';
+import { Learn } from './screens/Learn';
+import { List } from './screens/List';
+import { MyBar } from './screens/MyBar';
+import { RecipePage } from './screens/RecipePage';
+import { SettingsPage } from './screens/SettingsPage';
+import { useRoute, useScrollMemory, type Route } from './state/router';
+import { actions, useSaved } from './state/store';
+
+const TABS: { screen: string; label: string; icon: IconName }[] = [
+  { screen: '', label: 'Drinks', icon: 'drinks' },
+  { screen: 'bar', label: 'My bar', icon: 'bar' },
+  { screen: 'lab', label: 'Lab', icon: 'lab' },
+  { screen: 'list', label: 'List', icon: 'list' },
+  { screen: 'learn', label: 'Learn', icon: 'learn' },
+];
+
+function Screen({ route: { screen, param }, zero }: { route: Route; zero: boolean }) {
+  switch (screen) {
+    case 'drink':
+      return <RecipePage key={param} id={param} />;
+    case 'bar':
+      return <MyBar />;
+    case 'lab':
+      return zero ? <Drinks /> : <Lab />;
+    case 'list':
+      return <List />;
+    case 'learn':
+      return <Learn topic={param} />;
+    case 'edit':
+      return <Editor key={param} id={param} />;
+    case 'settings':
+      return <SettingsPage />;
+    default:
+      return <Drinks />;
+  }
+}
+
+/** Asked once. Answering "no" opens the zero-proof side of the app. */
+function AgeQuestion() {
+  return (
+    <main id="main" className="welcome">
+      <DrinkArt glass="coupe" colors={['#e2703a', '#f4b46a']} art="orange" />
+      <h1>Smart Bar Mixology</h1>
+      <p>Balanced cocktail recipes, made with whatever is on your shelf.</p>
+      <h2>Are you old enough to drink alcohol where you live?</h2>
+      <div className="welcome-buttons">
+        <button type="button" className="button primary" onClick={() => actions.set({ show: 'all' })}>Yes, show all drinks</button>
+        <button type="button" className="button" onClick={() => actions.set({ show: 'zero' })}>No, show zero-proof drinks</button>
+      </div>
+      <p className="small">Your answer stays on this device. Please drink responsibly.</p>
+    </main>
+  );
+}
+
+export function App() {
+  const route = useRoute();
+  const { settings, menu } = useSaved();
+  useScrollMemory(route);
+
+  // "Auto" leaves the attribute off so the stylesheet follows the system.
+  useEffect(() => {
+    if (settings.theme === 'auto') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = settings.theme;
+    matchStatusBar(settings.theme);
+  }, [settings.theme]);
+
+  // The screen only stays on while a recipe is open.
+  useEffect(() => keepScreenOn(settings.keepAwake && route.screen === 'drink'), [settings.keepAwake, route.screen]);
+
+  if (settings.show === null) return <AgeQuestion />;
+
+  const zero = settings.show === 'zero';
+  // A recipe belongs to the Drinks tab, so that tab stays lit.
+  const active = ['drink', 'edit'].includes(route.screen) ? '' : route.screen;
+  return (
+    <div className="shell">
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
+      <nav className="tabs" aria-label="Main">
+        <a className="wordmark" href="#/">Smart Bar<span>Mixology</span></a>
+        {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
+          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined}>
+            <Icon name={icon} />
+            <span>{label}</span>
+            {screen === 'list' && menu.length > 0 && <b className="badge" aria-label={`${menu.length} drinks`}>{menu.length}</b>}
+          </a>
+        ))}
+        <a className="only-wide" href="#/settings" aria-current={active === 'settings' ? 'page' : undefined}><Icon name="settings" /><span>Settings</span></a>
+      </nav>
+      <Screen route={route} zero={zero} />
+      <Toast />
+    </div>
+  );
+}

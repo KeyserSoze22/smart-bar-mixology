@@ -1,0 +1,135 @@
+// ============================================================================
+// RECIPE EDITOR: write your own drink, or finish one started in the lab
+// ============================================================================
+import { useState } from 'react';
+import { DrinkArt } from '../components/DrinkArt';
+import { BalanceMeter, Icon, Page, RatioBar, toast } from '../components/ui';
+import { AISLE_LABELS, INGREDIENTS, ingredient } from '../data/ingredients';
+import { GLASSES } from '../data/glassware';
+import { METHOD_LABELS, STYLE_LABELS } from '../data/labels';
+import type { Aisle, Base, GlassId, Ice, IngredientId, Line, Method, Recipe, Style, Unit } from '../data/types';
+import { analyse, standardDrinks } from '../lib/strength';
+import { sanitizeRecipe } from '../state/saved';
+import { go } from '../state/router';
+import { actions, useSaved } from '../state/store';
+
+/** Handed over from the lab when the person taps "Save as my recipe". */
+let draft: Partial<Recipe> | null = null;
+export const startDraft = (recipe: Partial<Recipe>): void => {
+  draft = recipe;
+};
+
+const BLANK: Partial<Recipe> = { name: '', method: 'shake', style: 'sour', glass: 'coupe', ice: 'none', colors: ['#e2a63c'], garnish: '', blurb: '', lines: [{ id: 'gin', amount: 2, unit: 'oz' }, { id: 'lemon-juice', amount: 0.75, unit: 'oz' }, { id: 'simple-syrup', amount: 0.75, unit: 'oz' }] };
+/** Volumes are stored in ounces but typed in the person's own units. */
+const PER_OZ = { oz: 1, ml: 30, cl: 3 };
+const BLANK_ZERO: Line[] = [{ id: 'lemon-juice', amount: 1, unit: 'oz' }, { id: 'simple-syrup', amount: 1, unit: 'oz' }, { id: 'soda-water', amount: 4, unit: 'oz', when: 'top' }];
+const UNIT_LABELS: [Unit, string][] = [['dash', 'dashes'], ['barspoon', 'barspoons'], ['leaf', 'leaves'], ['slice', 'slices'], ['piece', 'pieces'], ['pinch', 'pinches']];
+const ICE_LABELS: Record<Ice, string> = { none: 'No ice', cubes: 'Ice cubes', large: 'One large cube', crushed: 'Crushed ice', blended: 'Blended' };
+
+/** Guesses the base from the biggest spirit, so filters work without asking. */
+const BASE_OF: Partial<Record<IngredientId, Base>> = {
+  gin: 'gin', vodka: 'vodka', 'citrus-vodka': 'vodka', 'vanilla-vodka': 'vodka', 'white-rum': 'rum', 'gold-rum': 'rum', 'dark-rum': 'rum', 'overproof-rum': 'rum', 'agricole-rum': 'rum', cachaca: 'rum',
+  tequila: 'agave', reposado: 'agave', mezcal: 'agave', bourbon: 'whiskey', rye: 'whiskey', 'irish-whiskey': 'whiskey', 'blended-scotch': 'whiskey', 'smoky-scotch': 'whiskey', cognac: 'brandy', pisco: 'brandy', 'apple-brandy': 'brandy',
+};
+function guessBase(lines: Line[]): Base {
+  if (lines.every((l) => ingredient(l.id).abv === 0)) return 'none';
+  const top = [...lines].filter((l) => BASE_OF[l.id]).sort((a, b) => b.amount - a.amount)[0];
+  return top ? BASE_OF[top.id]! : 'aperitif';
+}
+
+/** "my-smoky-thing-k3f9": readable, unique and safe in an address. */
+const newId = (name: string): string => {
+  const slug = name.normalize('NFD').replace(/[^\w\s-]/g, '').trim().toLowerCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-').slice(0, 30).replace(/^-|-$/g, '');
+  return `my-${slug || 'drink'}-${Date.now().toString(36).slice(-5)}`;
+};
+
+function Select<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Record<T, string>; onChange: (value: T) => void }) {
+  return (
+    <label className="field"><span>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as T)}>{(Object.entries(options) as [T, string][]).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+    </label>
+  );
+}
+
+const INGREDIENT_GROUPS = (Object.entries(AISLE_LABELS) as [Aisle, string][]).map(([aisle, label]) => ({
+  label,
+  ids: Object.keys(INGREDIENTS).filter((id) => ingredient(id).aisle === aisle).sort((a, b) => ingredient(a).name.localeCompare(ingredient(b).name)),
+}));
+
+export function Editor({ id }: { id: string }) {
+  const { custom, settings } = useSaved();
+  const existing = custom.find((r) => r.id === id);
+  // Take the lab's draft once; opening the editor later starts blank.
+  const [recipe, setRecipe] = useState<Partial<Recipe>>(() => {
+    const start = existing ?? (id === 'new' ? draft : null) ?? (settings.show === 'zero' ? { ...BLANK, glass: 'highball' as const, ice: 'cubes' as const, lines: BLANK_ZERO } : BLANK);
+    return structuredClone(start);
+  });
+  const [problem, setProblem] = useState('');
+  const lines = recipe.lines ?? [];
+  const change = (patch: Partial<Recipe>) => setRecipe({ ...recipe, ...patch });
+  const changeLine = (i: number, patch: Partial<Line>) => change({ lines: lines.map((l, at) => (at === i ? { ...l, ...patch } : l)) });
+  const scale = (line: Line): number => (line.unit === 'oz' ? PER_OZ[settings.units] : 1);
+  const zero = settings.show === 'zero';
+  const usable = lines.filter((l) => l.amount > 0);
+  const analysis = analyse(usable, recipe.method ?? 'shake');
+
+  const save = () => {
+    if (!recipe.name?.trim()) return setProblem('Give your drink a name.');
+    if (usable.length === 0) return setProblem('Add at least one ingredient with an amount.');
+    const checked = sanitizeRecipe({ ...recipe, id: existing?.id ?? newId(recipe.name), base: guessBase(usable), lines: usable });
+    if (!checked) return setProblem('Something in this recipe could not be saved. Check the amounts.');
+    actions.saveRecipe(checked);
+    draft = null;
+    toast('Recipe saved');
+    // Replace this address so Back does not return to the form.
+    window.location.replace(`#/drink/${checked.id}`);
+  };
+
+  return (
+    <Page title={existing ? 'Edit recipe' : 'New recipe'} back>
+      <form className="columns editor" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <section>
+          <label className="field"><span>Name</span><input value={recipe.name ?? ''} maxLength={60} onChange={(e) => { change({ name: e.target.value }); setProblem(''); }} autoComplete="off" /></label>
+          <label className="field"><span>Description</span><textarea rows={2} maxLength={400} value={recipe.blurb ?? ''} onChange={(e) => change({ blurb: e.target.value })} /></label>
+
+          <h2>Ingredients</h2>
+          <ul className="edit-lines">
+            {lines.map((line, i) => (
+              <li key={i}>
+                <select aria-label={`Ingredient ${i + 1}`} value={line.id} onChange={(e) => changeLine(i, { id: e.target.value as IngredientId })}>
+                  {INGREDIENT_GROUPS.map((g) => ({ ...g, ids: zero ? g.ids.filter((x) => ingredient(x).abv === 0) : g.ids })).filter((g) => g.ids.length).map((g) => <optgroup key={g.label} label={g.label}>{g.ids.map((x) => <option key={x} value={x}>{ingredient(x).name}</option>)}</optgroup>)}
+                </select>
+                <input aria-label={`Amount ${i + 1}`} type="number" inputMode="decimal" min="0" max="64" step="any" value={line.amount ? Number((line.amount * scale(line)).toFixed(3)) : ''} onChange={(e) => changeLine(i, { amount: Number(e.target.value) / scale(line) })} />
+                <select aria-label={`Measure ${i + 1}`} value={line.unit} onChange={(e) => changeLine(i, { unit: e.target.value as Unit })}><option value="oz">{settings.units}</option>{UNIT_LABELS.map(([u, name]) => <option key={u} value={u}>{name}</option>)}</select>
+                <button type="button" className="icon-button" aria-label={`Remove ${ingredient(line.id).name}`} onClick={() => change({ lines: lines.filter((_, at) => at !== i) })}><Icon name="close" /></button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="button" disabled={lines.length >= 20} onClick={() => change({ lines: [...lines, zero ? { id: 'soda-water', amount: 3, unit: 'oz' } : { id: 'aromatic-bitters', amount: 2, unit: 'dash' }] })}><Icon name="plus" />Add ingredient</button>
+        </section>
+
+        <section>
+          <div className="hero compact" style={{ '--drink': recipe.colors?.[0] } as React.CSSProperties}>
+            <DrinkArt glass={recipe.glass ?? 'coupe'} ice={recipe.ice} colors={recipe.colors ?? ['#e2a63c']} />
+            <div>
+              <RatioBar analysis={analysis} units={settings.units} />
+              <p>{analysis.alcoholGrams < 1 ? 'Alcohol-free' : `${standardDrinks(analysis.alcoholGrams, settings.region)}, about ${Math.round(analysis.abv)}%`}</p>
+              <BalanceMeter analysis={analysis} />
+            </div>
+          </div>
+          <div className="field-pair">
+            <Select<Method> label="Method" value={recipe.method ?? 'shake'} options={METHOD_LABELS} onChange={(method) => change({ method })} />
+            <Select<Style> label="Style" value={recipe.style ?? 'sour'} options={STYLE_LABELS} onChange={(style) => change({ style })} />
+            <Select<GlassId> label="Glass" value={recipe.glass ?? 'coupe'} options={Object.fromEntries(Object.entries(GLASSES).map(([g, { name }]) => [g, name])) as Record<GlassId, string>} onChange={(glass) => change({ glass })} />
+            <Select<Ice> label="Ice" value={recipe.ice ?? 'none'} options={ICE_LABELS} onChange={(ice) => change({ ice })} />
+            <label className="field"><span>Garnish</span><input value={recipe.garnish === 'None' ? '' : (recipe.garnish ?? '')} maxLength={80} onChange={(e) => change({ garnish: e.target.value })} /></label>
+            <label className="field"><span>Color</span><input type="color" value={recipe.colors?.[0] ?? '#e2a63c'} onChange={(e) => change({ colors: [e.target.value] })} /></label>
+          </div>
+          {problem && <p className="problem" role="alert">{problem}</p>}
+          <button type="submit" className="button primary">Save recipe</button>
+        </section>
+      </form>
+      {existing && <button type="button" className="text-button" onClick={() => go(`/drink/${existing.id}`)}>Cancel</button>}
+    </Page>
+  );
+}

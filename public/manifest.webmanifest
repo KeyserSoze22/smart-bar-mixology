@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Smart Bar Mixology",
+  "short_name": "Smart Bar",
+  "description": "Balanced cocktail and zero-proof recipes for whatever is on your shelf.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f1",
+  "theme_color": "#14523f",
+  "categories": ["food", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "My bar", "url": "./#/bar" },
+    { "name": "Ratio lab", "url": "./#/lab" },
+    { "name": "Shopping list", "url": "./#/list" }
+  ]
+}

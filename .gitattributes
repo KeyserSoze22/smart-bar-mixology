@@ -1,0 +1,5 @@
+# Same line endings on every computer, so scripts run on the build server.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary
