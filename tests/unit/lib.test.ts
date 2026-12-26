@@ -7,7 +7,7 @@ import { pour } from '../../src/data/pour';
 import { batch, canBatch } from '../../src/lib/batch';
 import { FORMULAS, labLines } from '../../src/lib/lab';
 import { bestNextBuys, matchRecipe } from '../../src/lib/match';
-import { filterRecipes, NO_FILTERS, similar } from '../../src/lib/search';
+import { closest, distance, filterRecipes, NO_FILTERS, similar } from '../../src/lib/search';
 import { listAsText, plural, shoppingList } from '../../src/lib/shopping';
 import { analyse, standardDrinks } from '../../src/lib/strength';
 import { formatLine, formatVolume, fraction } from '../../src/lib/units';
@@ -117,6 +117,43 @@ describe('search', () => {
   it('finds drinks by another name and by ingredient', () => {
     expect(search('hugo')).toContain('elderflower-spritz');
     expect(search('mezcal lime')).toContain('naked-and-famous');
+  });
+  it.each([
+    ['whisky sour', 'whiskey-sour'],
+    ['g&t', 'gin-tonic'],
+    ['gin & tonic', 'gin-tonic'],
+    ['expresso martini', 'espresso-martini'],
+    ['triple sec', 'margarita'],
+    ['champagne', 'french-75'],
+    ['mocktail', 'mint-lime-cooler'],
+    ['old fashion', 'old-fashioned'],
+  ])('understands "%s"', (text, id) => expect(search(text)).toContain(id));
+  it.each([
+    ['margharita', 'margarita'],
+    ['daquiri', 'daiquiri'],
+    ['mohito', 'mojito'],
+    ['manhatten', 'manhattan'],
+    ['negorni', 'negroni'],
+    ['cosmopolitian', 'cosmopolitan'],
+  ])('forgives "%s"', (text, id) => {
+    expect(search(text)).toEqual([]);
+    expect(closest(RECIPES, { ...NO_FILTERS, text }, none).map((r) => r.id)).toContain(id);
+  });
+  it('does not guess when nothing is close', () => {
+    expect(closest(RECIPES, { ...NO_FILTERS, text: 'zzzzzz' }, none)).toEqual([]);
+    expect(closest(RECIPES, { ...NO_FILTERS, text: 'xyz' }, none)).toEqual([]);
+  });
+  it('counts typing mistakes', () => {
+    expect([distance('gin', 'gin'), distance('gni', 'gin'), distance('rumm', 'rum'), distance('', 'rum')]).toEqual([0, 1, 1, 3]);
+  });
+  it('sorts by strength and by number of ingredients', () => {
+    const grams = filterRecipes(RECIPES, { ...NO_FILTERS, sort: 'strong' }, none).map((r) => analyse(r.lines, r.method).alcoholGrams);
+    expect(grams).toEqual([...grams].sort((a, b) => b - a));
+    const sizes = filterRecipes(RECIPES, { ...NO_FILTERS, sort: 'few' }, none).map((r) => r.lines.length);
+    expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+  });
+  it('can show only what the shelf makes', () => {
+    expect(filterRecipes(RECIPES, { ...NO_FILTERS, ready: true }, none, new Set(['negroni'])).map((r) => r.id)).toEqual(['negroni']);
   });
   it('puts name matches before ingredient matches', () => {
     expect(search('margarita')[0]).toMatch(/margarita/);

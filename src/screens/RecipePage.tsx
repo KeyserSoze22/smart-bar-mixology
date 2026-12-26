@@ -3,9 +3,9 @@
 // Picture and numbers first, then ingredients, method, pitcher maths and notes.
 // Tapping an ingredient or a step ticks it off while you work.
 // ============================================================================
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
-import { BalanceMeter, ConfirmButton, DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Stats, Stepper, StepTimer, Switch, tint, toast } from '../components/ui';
+import { BalanceMeter, DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Stats, Stepper, StepTimer, Switch, tint, toast } from '../components/ui';
 import { GLASSES } from '../data/glassware';
 import { ingredient, inSentence } from '../data/ingredients';
 import { METHOD_LABELS } from '../data/labels';
@@ -18,7 +18,8 @@ import { analyseRecipe } from '../lib/strength';
 import { listWords, stepsFor } from '../lib/steps';
 import { formatLine, formatVolume, type UnitSystem } from '../lib/units';
 import { go } from '../state/router';
-import { actions, useRecipes, useSaved, useSetOf } from '../state/store';
+import { actions, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
+import { startDraft } from './Editor';
 
 /** Ticks for one kind of row. They reset when you leave the recipe. */
 function useTicks(): [ReadonlySet<number>, (i: number) => void, () => void] {
@@ -44,15 +45,35 @@ function recipeText(recipe: Recipe, units: UnitSystem, servings: number): string
 
 const WHEN: Partial<Record<NonNullable<Line['when']>, string>> = { muddle: 'muddled', top: 'to top', float: 'floated', sink: 'poured in to sink', rinse: 'to rinse the glass', side: 'on the side' };
 
+/** Saves shortly after you stop typing, and at once when you leave. */
+function NoteBox({ id, note }: { id: string; note: string }) {
+  const [text, setText] = useState(note);
+  const latest = useRef(note);
+  const save = () => {
+    if (latest.current !== note) actions.setNote(id, latest.current);
+  };
+  useEffect(() => {
+    if (text === note) return;
+    const timer = setTimeout(() => actions.setNote(id, text), 600);
+    return () => clearTimeout(timer);
+  }, [id, note, text]);
+  return <textarea id="note" rows={3} maxLength={2000} value={text} placeholder="What you changed, or who liked it" onChange={(e) => { latest.current = e.target.value; setText(e.target.value); }} onBlur={save} />;
+}
+
 export function RecipePage({ id }: { id: string }) {
   const recipes = useRecipes();
   const saved = useSaved();
   const have = useSetOf(saved.have);
-  const [servings, setServings] = useState(1);
+  // A drink already on the list opens at the size you planned.
+  const [servings, setServings] = useState(() => saved.menu.find((m) => m.id === id)?.servings ?? 1);
   const [ingredientsDone, tickIngredient, clearIngredients] = useTicks();
   const [stepsDone, tickStep, clearSteps] = useTicks();
 
   const recipe = recipes.find((r) => r.id === id);
+  const exists = Boolean(recipe);
+  useEffect(() => {
+    if (exists) actions.visit(id);
+  }, [id, exists]);
   if (!recipe) {
     return <Page title="Drink not found" back><Empty title="That drink is not here" action={<a className="button" href="#/">See all drinks</a>}>It may have been renamed or deleted, or hidden by zero-proof mode.</Empty></Page>;
   }
@@ -66,6 +87,28 @@ export function RecipePage({ id }: { id: string }) {
   const onMenu = saved.menu.find((m) => m.id === id);
   const pitcher = servings > 1 && canBatch(recipe) ? batch(recipe, servings) : null;
   const anyDone = ingredientsDone.size + stepsDone.size > 0;
+
+  const addToList = () => {
+    tap();
+    const undo = undoPoint('menu');
+    actions.setServings(id, servings);
+    toast(onMenu ? `List changed to ${servings}` : 'Added to your list', onMenu ? { label: 'Undo', run: undo } : { label: 'View list', run: () => go('/list') });
+  };
+  const remove = () => {
+    const undo = undoPoint('custom', 'favourites', 'menu', 'recent');
+    actions.deleteRecipe(id);
+    go('/');
+    toast(`${recipe.name} deleted`, { label: 'Undo', run: undo });
+  };
+  /** Opens a copy in the editor; the original stays as it is. */
+  const makeOwn = () => {
+    startDraft({ ...recipe, name: `My ${recipe.name}`.slice(0, 60) });
+    go('/edit/new');
+  };
+  const finishStep = (i: number) => {
+    tickStep(i);
+    if (!stepsDone.has(i) && stepsDone.size === steps.length - 1) toast('That is everything. Enjoy.');
+  };
 
   const share = async () => {
     const result = await shareText(recipe.name, recipeText(recipe, units, servings));
@@ -148,8 +191,8 @@ export function RecipePage({ id }: { id: string }) {
           <ol className="steps">
             {steps.map((step, i) => (
               <li key={i} data-done={stepsDone.has(i)}>
-                <button type="button" aria-pressed={stepsDone.has(i)} onClick={() => tickStep(i)}>{step.text}</button>
-                {step.seconds && <StepTimer seconds={step.seconds} onDone={() => { if (!stepsDone.has(i)) tickStep(i); }} />}
+                <button type="button" aria-pressed={stepsDone.has(i)} onClick={() => finishStep(i)}>{step.text}</button>
+                {step.seconds && <StepTimer seconds={step.seconds} motion={/shake/i.test(step.text) ? 'shake' : /stir/i.test(step.text) ? 'stir' : 'wait'} onDone={() => { if (!stepsDone.has(i)) finishStep(i); }} />}
               </li>
             ))}
           </ol>
@@ -159,21 +202,26 @@ export function RecipePage({ id }: { id: string }) {
       </div>
 
       <div className="recipe-actions">
-        <button type="button" className="button primary" onClick={() => { tap(); actions.setServings(id, onMenu ? 0 : servings); toast(onMenu ? 'Removed from your list' : 'Added to your list'); }}>
-          <Icon name={onMenu ? 'check' : 'plus'} />{onMenu ? `On your list (${onMenu.servings})` : servings > 1 ? `Add ${servings} to shopping list` : 'Add to shopping list'}
-        </button>
+        {onMenu?.servings === servings ? (
+          <a className="button on-list" href="#/list"><Icon name="check" />{servings > 1 ? `${servings} on your list` : 'On your list'}</a>
+        ) : (
+          <button type="button" className="button primary" onClick={addToList}>
+            <Icon name="plus" />{onMenu ? `Change list from ${onMenu.servings} to ${servings}` : servings > 1 ? `Add ${servings} to shopping list` : 'Add to shopping list'}
+          </button>
+        )}
+        <button type="button" className="button" onClick={makeOwn}><Icon name="copy" />Make my own version</button>
         {recipe.custom && <a className="button" href={`#/edit/${id}`}><Icon name="edit" />Edit</a>}
-        {recipe.custom && <ConfirmButton icon="trash" label="Delete" confirm="Tap again to delete" onConfirm={() => { actions.deleteRecipe(id); go('/'); }} />}
+        {recipe.custom && <button type="button" className="button quiet" onClick={remove}><Icon name="trash" />Delete</button>}
       </div>
 
       <section className="notes">
         <h2><label htmlFor="note">Your notes</label></h2>
-        <textarea id="note" rows={3} maxLength={2000} defaultValue={saved.notes[id] ?? ''} placeholder="What you changed, or who liked it" onBlur={(e) => actions.setNote(id, e.target.value)} />
+        <NoteBox id={id} note={saved.notes[id] ?? ''} />
       </section>
 
       <section className="similar">
         <h2>Try next</h2>
-        <DrinkGrid recipes={similar(recipe, recipes)} />
+        <DrinkGrid recipes={similar(recipe, recipes)} mark />
       </section>
     </Page>
   );

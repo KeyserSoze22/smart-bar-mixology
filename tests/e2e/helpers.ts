@@ -26,4 +26,7 @@ export async function open(page: Page, hash = '', saved: Record<string, unknown>
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
+/** The bottom tabs and side rail, which stay put on every screen. */
+export const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name, exact: true });
+
 export { expect };

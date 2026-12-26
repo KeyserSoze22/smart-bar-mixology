@@ -9,7 +9,7 @@
 import { FIZZY, INGREDIENTS } from '../data/ingredients';
 import { GLASSES } from '../data/glassware';
 import { BASE_LABELS, METHOD_LABELS, STYLE_LABELS } from '../data/labels';
-import type { Line, Recipe } from '../data/types';
+import type { GarnishArt, Line, Recipe } from '../data/types';
 import type { Region } from '../lib/strength';
 import type { UnitSystem } from '../lib/units';
 
@@ -21,6 +21,10 @@ export interface Settings {
   theme: Theme;
   keepAwake: boolean;
   haptics: boolean;
+  /** A short tone when a timer ends. */
+  sound: boolean;
+  /** False once the "set up your bar" card has been closed. */
+  hint: boolean;
   /** null until the first-run question is answered. */
   show: null | 'all' | 'zero';
 }
@@ -29,6 +33,8 @@ export interface Saved {
   version: 1;
   have: string[];
   favourites: string[];
+  /** Last drinks opened, newest first. */
+  recent: string[];
   menu: { id: string; servings: number }[];
   ticked: string[];
   extras: string[];
@@ -41,13 +47,26 @@ export const EMPTY: Saved = {
   version: 1,
   have: [],
   favourites: [],
+  recent: [],
   menu: [],
   ticked: [],
   extras: [],
   custom: [],
   notes: {},
-  settings: { units: 'oz', region: 'us', theme: 'auto', keepAwake: false, haptics: true, show: null },
+  settings: { units: 'oz', region: 'us', theme: 'auto', keepAwake: false, haptics: true, sound: true, hint: true, show: null },
 };
+
+export const MAX_RECENT = 8;
+
+/** First-run units and drink sizes for the person's own country. */
+export function localSettings(language: string): Settings {
+  const country = /-([A-Z]{2})\b/.exec(language)?.[1];
+  return {
+    ...EMPTY.settings,
+    units: !country || country === 'US' ? 'oz' : 'ml',
+    region: country === 'GB' ? 'uk' : country === 'AU' || country === 'NZ' ? 'au' : 'us',
+  };
+}
 
 // --- Small checkers ---------------------------------------------------------
 type Unknown = Record<string, unknown>;
@@ -61,6 +80,8 @@ const known = (id: string): boolean => Object.hasOwn(INGREDIENTS, id);
 
 const UNITS = ['oz', 'dash', 'drop', 'barspoon', 'tsp', 'pinch', 'leaf', 'sprig', 'slice', 'piece', 'cube', 'scoop'] as const;
 const TIMINGS = ['muddle', 'top', 'float', 'sink', 'rinse', 'side'] as const;
+const ART = ['none', 'lime', 'lemon', 'orange', 'grapefruit', 'peel', 'cherry', 'mint', 'olive', 'celery', 'pineapple', 'berry', 'strawberry', 'cucumber', 'dust', 'beans', 'chili', 'basil', 'rosemary', 'cinnamon'] as const satisfies readonly GarnishArt[];
+const RIMS = ['salt', 'chili', 'sugar'] as const;
 const keys = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[];
 
 /** Checks one of the user's own recipes. Returns null if it cannot be used. */
@@ -74,6 +95,7 @@ export function sanitizeRecipe(input: unknown): Recipe | null {
     if (!isObject(raw) || typeof raw.id !== 'string' || !known(raw.id)) return [];
     const line: Line = { id: raw.id as Line['id'], amount: number(raw.amount, 0.01, 64, 1), unit: oneOf(raw.unit, UNITS, 'oz') };
     if (TIMINGS.includes(raw.when as never)) line.when = raw.when as Line['when'];
+    if (raw.optional === true) line.optional = true;
     return [line];
   });
   if (!lines.length) return null;
@@ -98,7 +120,9 @@ export function sanitizeRecipe(input: unknown): Recipe | null {
     blurb: text(input.blurb, 400),
     why: '',
     colors: colors.length ? colors : ['#d9a45c', '#ecc890'],
-    art: 'none',
+    art: oneOf(input.art, ART, 'none'),
+    ...(input.foam === true ? { foam: true } : {}),
+    ...(RIMS.includes(input.rim as never) ? { rim: input.rim as Recipe['rim'] } : {}),
     ref: 'house',
   };
 }
@@ -118,6 +142,7 @@ export function sanitize(input: unknown): Saved {
     version: 1,
     have: strings(input.have, 500).filter(known),
     favourites: strings(input.favourites, 1000),
+    recent: strings(input.recent, MAX_RECENT),
     menu: Array.isArray(input.menu)
       ? input.menu.slice(0, 60).flatMap((m) => (isObject(m) && text(m.id, 60) ? [{ id: text(m.id, 60), servings: Math.round(number(m.servings, 1, 99, 1)) }] : []))
       : [],
@@ -131,6 +156,8 @@ export function sanitize(input: unknown): Saved {
       theme: oneOf(s.theme, ['auto', 'light', 'dark'] as const, 'auto'),
       keepAwake: s.keepAwake === true,
       haptics: s.haptics !== false,
+      sound: s.sound !== false,
+      hint: s.hint !== false,
       show: s.show === 'all' || s.show === 'zero' ? s.show : null,
     },
   };

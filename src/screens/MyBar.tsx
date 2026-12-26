@@ -2,13 +2,13 @@
 // MY BAR: tick what you own, see what you can make, and what to buy next
 // ============================================================================
 import { useMemo, useState } from 'react';
-import { Choice, ConfirmButton, DrinkGrid, Empty, Icon, Page } from '../components/ui';
+import { Choice, DrinkGrid, Empty, Icon, Page, toast } from '../components/ui';
 import { AISLE_LABELS, ingredient, inSentence } from '../data/ingredients';
 import type { Aisle, Recipe } from '../data/types';
 import { tap } from '../lib/device';
 import { bestNextBuys, matchRecipe, shelfId, STOCKABLE, type Match } from '../lib/match';
-import { fold } from '../lib/search';
-import { actions, useRecipes, useSaved, useSetOf } from '../state/store';
+import { normalize } from '../lib/search';
+import { actions, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
 
 /** A sensible first shelf: it covers most classics without much expense. */
 const STARTER = ['gin', 'white-rum', 'bourbon', 'tequila', 'orange-liqueur', 'sweet-vermouth', 'dry-vermouth', 'aromatic-bitters', 'lime', 'lemon', 'mint', 'soda-water', 'honey-syrup', 'egg-white'];
@@ -47,7 +47,22 @@ export function MyBar() {
 
   // --- The shelf -----------------------------------------------------------
   const useful = useMemo(() => new Set(recipes.flatMap((r) => r.lines.map((l) => shelfId(l.id)))), [recipes]);
-  const shelf = STOCKABLE.filter((id) => useful.has(id) && fold(ingredient(id).name).includes(fold(query.trim())));
+  const shelf = STOCKABLE.filter((id) => useful.has(id) && normalize(ingredient(id).name).includes(normalize(query)));
+
+  /** Ticks an ingredient and says how many drinks that opened up. */
+  const toggle = (id: string) => {
+    tap();
+    const next = new Set(have);
+    if (!next.delete(id)) next.add(id);
+    const gained = recipes.filter((r) => matchRecipe(r, next).status === 'ready').length - groups.ready.length;
+    actions.toggleHave(id);
+    if (gained > 0) toast(`${ingredient(id).name}: ${gained} more ${gained === 1 ? 'drink' : 'drinks'} ready`);
+  };
+  const clear = () => {
+    const undo = undoPoint('have');
+    actions.clearHave();
+    toast('Shelf cleared', { label: 'Undo', run: undo });
+  };
 
   const noteFor = (recipe: Recipe): string | undefined => {
     const m = matches.get(recipe)!;
@@ -57,8 +72,8 @@ export function MyBar() {
   };
 
   return (
-    <Page title="My bar" actions={!empty && view === 'shelf' && <ConfirmButton label="Clear" confirm="Clear all?" onConfirm={actions.clearHave} />}>
-      {!empty && <Choice<View> label="View" value={view} options={[['drinks', 'What I can make'], ['shelf', `My shelf (${saved.have.length})`]]} onChange={setView} />}
+    <Page title="My bar" actions={!empty && view === 'shelf' && <button type="button" className="button quiet" onClick={clear}>Clear</button>}>
+      {!empty && <Choice<View> label="View" value={view} options={[['drinks', `Can make (${groups.ready.length})`], ['shelf', `My shelf (${saved.have.length})`]]} onChange={setView} />}
       {empty && (
         <Empty title="What is on your shelf?" action={<button type="button" className="button primary" onClick={() => { tap(); actions.addHave(zero ? ZERO_STARTER : STARTER); setView('shelf'); }}>Start with the basics</button>}>
           Tick what you have below and every drink you can make appears here. Sugar, salt and water are assumed.
@@ -80,7 +95,7 @@ export function MyBar() {
                 {nextBuys.map(({ id, unlocks }) => (
                   <li key={id}>
                     <div><b>{ingredient(id).name}</b><small>Unlocks {unlocks.length} {unlocks.length === 1 ? 'drink' : 'drinks'}: {unlocks.slice(0, 3).map((r) => r.name).join(', ')}{unlocks.length > 3 ? ' and more' : ''}</small></div>
-                    <button type="button" className="button" onClick={() => { tap(); actions.toggleHave(id); }}>I have it</button>
+                    <button type="button" className="button" onClick={() => toggle(id)}>I have it</button>
                   </li>
                 ))}
               </ul>
@@ -99,7 +114,7 @@ export function MyBar() {
           return items.length > 0 && (
             <fieldset className="chips" key={aisle}>
               <legend>{label}</legend>
-              <div>{items.map((id) => <button key={id} type="button" className="chip" aria-pressed={have.has(id)} onClick={() => { tap(); actions.toggleHave(id); }}>{have.has(id) && <Icon name="check" />}{ingredient(id).name}</button>)}</div>
+              <div>{items.map((id) => <button key={id} type="button" className="chip" aria-pressed={have.has(id)} onClick={() => toggle(id)}>{have.has(id) && <Icon name="check" />}{ingredient(id).name}</button>)}</div>
             </fieldset>
           );
         })}

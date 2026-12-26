@@ -28,6 +28,52 @@ export function buzz(): void {
   else navigator.vibrate?.([120, 60, 120]);
 }
 
+// --- Timer tone -------------------------------------------------------------
+let audio: AudioContext | null = null;
+/** Browsers only allow sound that starts with a tap, so call this from one. */
+export function prepareSound(): void {
+  if (!getSettings().sound) return;
+  try {
+    audio ??= new AudioContext();
+    void audio.resume();
+  } catch {
+    // No audio on this device; the vibration and the screen still tell you.
+  }
+}
+/** Two soft notes. Made here, so there is no sound file to load. */
+export function chime(): void {
+  if (!audio || !getSettings().sound) return;
+  for (const [i, pitch] of [880, 1318.5].entries()) {
+    const start = audio.currentTime + i * 0.16;
+    const note = audio.createOscillator();
+    const volume = audio.createGain();
+    note.frequency.value = pitch;
+    volume.gain.setValueAtTime(0.0001, start);
+    volume.gain.exponentialRampToValueAtTime(0.3, start + 0.02);
+    volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.5);
+    note.connect(volume).connect(audio.destination);
+    note.start(start);
+    note.stop(start + 0.55);
+  }
+}
+
+// --- Installing the web app -------------------------------------------------
+interface InstallEvent extends Event {
+  prompt(): Promise<unknown>;
+}
+let installEvent: InstallEvent | null = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault(); // offered in Settings instead of as a banner
+  installEvent = e as InstallEvent;
+});
+/** How this browser can install the app, if it can. */
+export function installMethod(): 'installed' | 'button' | 'ios' | 'none' {
+  if (isNative || window.matchMedia('(display-mode: standalone)').matches) return 'installed';
+  if (installEvent) return 'button';
+  return /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : 'none';
+}
+export const install = (): void => void installEvent?.prompt();
+
 // --- Sharing ----------------------------------------------------------------
 /** Opens the share sheet, or copies the text. Says which one happened. */
 export async function shareText(title: string, text: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
@@ -111,7 +157,8 @@ export function setUpDevice(): void {
     // Two frames, so the first screen is on the glass before the splash fades.
     requestAnimationFrame(() => requestAnimationFrame(() => void SplashScreen.hide().catch(() => {})));
     void App.addListener('backButton', ({ canGoBack }) => {
-      if (canGoBack && window.location.hash !== '#/' && window.location.hash !== '') window.history.back();
+      const sheetOpen = document.querySelector('dialog[open]') !== null;
+      if (sheetOpen || (canGoBack && window.location.hash !== '#/' && window.location.hash !== '')) window.history.back();
       else void App.exitApp();
     });
   } else if (import.meta.env.PROD && 'serviceWorker' in navigator) {

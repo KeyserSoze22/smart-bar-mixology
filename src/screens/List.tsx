@@ -2,12 +2,12 @@
 // LIST: the drinks you plan to make, and one combined shopping list
 // ============================================================================
 import { useMemo, useState } from 'react';
-import { ConfirmButton, Empty, Icon, Page, Stepper, Switch, toast } from '../components/ui';
-import { AISLE_LABELS } from '../data/ingredients';
+import { Empty, Icon, Page, Stepper, Switch, toast } from '../components/ui';
+import { AISLE_LABELS, ingredient } from '../data/ingredients';
 import type { Aisle } from '../data/types';
 import { copyText, shareText, tap } from '../lib/device';
 import { listAsText, shoppingList, type MenuEntry } from '../lib/shopping';
-import { actions, useRecipes, useSaved, useSetOf } from '../state/store';
+import { actions, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
 
 export function List() {
   const recipes = useRecipes();
@@ -31,6 +31,26 @@ export function List() {
   const share = async () => {
     if ((await shareText('Shopping list', toBuy())) === 'copied') toast('List copied');
   };
+  const everyId = [...items.map((i) => i.id), ...saved.extras.map((x) => `+${x}`)];
+  const doneCount = everyId.filter((id) => ticked.has(id)).length;
+  // Ticked ingredients can go straight onto the shelf after shopping.
+  const boughtIds = items.filter((i) => ticked.has(i.id) && !i.have).map((i) => i.id);
+  const putAway = () => {
+    tap();
+    const undo = undoPoint('have', 'ticked');
+    actions.bought(boughtIds);
+    toast(boughtIds.length === 1 ? `${ingredient(boughtIds[0]!).name} is in your bar` : `${boughtIds.length} items are in your bar`, { label: 'Undo', run: undo });
+  };
+  const clear = () => {
+    const undo = undoPoint('menu', 'ticked', 'extras');
+    actions.clearList();
+    toast('List cleared', { label: 'Undo', run: undo });
+  };
+  const resize = (recipe: MenuEntry['recipe'], servings: number) => {
+    const undo = undoPoint('menu');
+    actions.setServings(recipe.id, servings);
+    if (servings === 0) toast(`${recipe.name} removed`, { label: 'Undo', run: undo });
+  };
   const empty = menu.length === 0 && saved.extras.length === 0;
 
   const row = (id: string, name: string, detail: string, onRemove?: () => void) => (
@@ -41,7 +61,7 @@ export function List() {
   );
 
   return (
-    <Page title="List" actions={!empty && <ConfirmButton label="Clear" confirm="Clear the list?" onConfirm={actions.clearList} />}>
+    <Page title="List" actions={!empty && <button type="button" className="button quiet" onClick={clear}>Clear</button>}>
       {menu.length === 0 ? (
         <Empty title="Plan some drinks" action={<a className="button primary" href="#/">Browse drinks</a>}>Open a drink and tap “Add to shopping list”. The ingredients are added up here.</Empty>
       ) : (
@@ -51,7 +71,7 @@ export function List() {
             {menu.map(({ recipe, servings }) => (
               <li key={recipe.id}>
                 <a href={`#/drink/${recipe.id}`}>{recipe.name}</a>
-                <Stepper value={servings} min={0} max={99} label={`${recipe.name} servings`} onChange={(n) => actions.setServings(recipe.id, n)} />
+                <Stepper value={servings} min={0} max={99} label={`${recipe.name} servings`} onChange={(n) => resize(recipe, n)} />
               </li>
             ))}
           </ul>
@@ -63,6 +83,13 @@ export function List() {
           <h2>Shopping list</h2>
           {!empty && <div className="inline"><button type="button" className="text-button" onClick={() => void copy()}><Icon name="copy" />Copy</button><button type="button" className="text-button" onClick={() => void share()}><Icon name="share" />Share</button></div>}
         </div>
+        {everyId.length > 0 && (
+          <div className="progress">
+            <div className="progress-track" aria-hidden="true"><i style={{ width: `${(doneCount / everyId.length) * 100}%` }} /></div>
+            <span className="small">{doneCount === everyId.length ? 'All done' : `${doneCount} of ${everyId.length}`}</span>
+          </div>
+        )}
+        {boughtIds.length > 0 && <button type="button" className="button" onClick={putAway}><Icon name="bar" />Put {boughtIds.length} ticked {boughtIds.length === 1 ? 'item' : 'items'} in my bar</button>}
         {owned > 0 && <Switch label="Hide what is in my bar" hint={`${owned} already on your shelf`} checked={hideOwned} onChange={setHideOwned} />}
         {(Object.entries(AISLE_LABELS) as [Aisle, string][]).map(([aisle, label]) => {
           const group = items.filter((i) => i.aisle === aisle);

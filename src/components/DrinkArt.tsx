@@ -261,8 +261,8 @@ export const DrinkArt = memo(function DrinkArt({ glass, colors, ice = 'none', ar
       ) : (
         <g clipPath={`url(#${id}c)`}>
           <path d={shape.bowl} className="art-glass" />
-          <rect x="0" y={shape.top} width="120" height={shape.bottom - shape.top} fill={`url(#${id}l)`} />
-          <IceArt ice={ice} shape={shape} />
+          <rect className="art-liquid" x="0" y={shape.top} width="120" height={shape.bottom - shape.top} fill={`url(#${id}l)`} />
+          <g className="art-drop"><IceArt ice={ice} shape={shape} /></g>
           {ice === 'blended' && <path d={`M${left} ${shape.top + 3}q${(right - left) / 4}-15 ${(right - left) / 2}-9t${(right - left) / 2} 9v5H${left}Z`} fill={surface} />}
           {foam && <rect x="0" y={shape.top - 5} width="120" height="8" fill="#fffaf0" opacity=".92" />}
         </g>
@@ -275,7 +275,7 @@ export const DrinkArt = memo(function DrinkArt({ glass, colors, ice = 'none', ar
         </g>
       )}
       {!shape.solid && <path d={`M${left + 8} ${rimY + 10}L${left + 11} ${Math.min(shape.bottom - 14, rimY + 40)}`} stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity=".5" clipPath={`url(#${id}c)`} />}
-      <Garnish art={art} shape={shape} />
+      <g className="art-garnish"><Garnish art={art} shape={shape} /></g>
     </svg>
   );
 });

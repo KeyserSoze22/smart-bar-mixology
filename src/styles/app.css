@@ -1,7 +1,7 @@
 /* ==========================================================================
    SMART BAR MIXOLOGY STYLES
    1 Tokens   2 Base   3 Shell and navigation   4 Controls   5 Cards and art
-   6 Ratio and balance   7 Recipe   8 Other screens   9 Print and motion
+   6 Ratio and balance   7 Recipe   8 Other screens   9 Motion   10 Print
 
    Mobile first. The only layout breakpoint is 860px, where the bottom tabs
    become a side rail and recipes split into two columns.
@@ -36,6 +36,10 @@
   --cream: #cdb88a;
   --length: #4a9fb0;
   --accent-role: #5a4033;
+
+  /* Quick start, soft landing, a hint of overshoot. */
+  --spring: cubic-bezier(0.25, 1.25, 0.4, 1);
+  --settle: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --body: 'Hanken Grotesk Variable', system-ui, sans-serif;
@@ -135,6 +139,7 @@ main:focus { outline: none; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 6px 15px; border: 1px solid var(--line); border-radius: 21px; background: var(--surface); font-size: 0.97rem; font-weight: 520; white-space: nowrap; }
 .chip .icon { width: 17px; height: 17px; }
 .chip[aria-pressed='true'] { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.chip.on { padding-right: 10px; background: var(--sunken); }
 .chips { min-width: 0; }
 .chips legend { font: 660 1rem/1.2 var(--display); margin-bottom: 10px; }
 .chips > div { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -149,7 +154,6 @@ main:focus { outline: none; }
 .filter-button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: var(--sunken); font-weight: 600; font-size: 0.95rem; }
 .filter-button .icon { width: 19px; height: 19px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
-.filters { gap: 20px !important; }
 
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); flex: none; }
 .stepper button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; border-radius: 13px; }
@@ -174,8 +178,21 @@ textarea { resize: vertical; line-height: 1.45; }
 .field input, .field select, .field textarea { font-weight: 400; }
 .field input[type='color'] { padding: 5px; }
 
-.toast { position: fixed; z-index: 25; left: 50%; bottom: calc(var(--tabs) + var(--safe-bottom) + 18px); transform: translate(-50%, 16px); max-width: calc(100vw - 36px); padding: 12px 20px; border-radius: 14px; background: var(--ink); color: var(--bg); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; }
-.toast[data-show='true'] { opacity: 1; transform: translate(-50%, 0); }
+.toast { position: fixed; z-index: 25; left: 50%; bottom: calc(var(--tabs) + var(--safe-bottom) + 18px); transform: translate(-50%, 16px); max-width: calc(100vw - 36px); padding: 12px 20px; border-radius: 14px; background: var(--ink); color: var(--bg); font-weight: 600; opacity: 0; visibility: hidden; display: flex; align-items: center; gap: 16px; width: max-content; transition: opacity 0.2s, transform 0.28s var(--spring), visibility 0.2s; }
+.toast[data-show='true'] { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.toast button { min-height: 44px; margin: -10px -12px -10px 0; padding: 0 12px; border: 0; background: none; color: inherit; font-weight: 720; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+
+.sheet { width: 100%; max-width: 620px; max-height: 88dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: var(--bg); color: var(--ink); overflow: hidden; }
+.sheet::backdrop { background: rgb(6 16 13 / 0.5); }
+.sheet-body { display: flex; flex-direction: column; max-height: 88dvh; }
+.sheet .page-head { padding: 12px 10px 4px 20px; }
+.sheet .page-head h2 { flex: 1; }
+.sheet-content { display: grid; gap: 22px; padding: 8px 20px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.sheet-footer { display: flex; gap: 10px; padding: 12px 20px calc(12px + var(--safe-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
+.sheet-footer .primary { flex: 1; }
+html:has(dialog[open]) { overflow: hidden; }
+@media (min-width: 860px) { .sheet { margin: auto; border-radius: 24px; } }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .empty { display: grid; justify-items: start; gap: 10px; padding: 24px; border-radius: var(--radius); background: var(--sunken); }
 .empty p { max-width: 52ch; }
 .empty .button { margin-top: 6px; }
@@ -198,6 +215,14 @@ textarea { resize: vertical; line-height: 1.45; }
 .card-star { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; border-radius: 50%; color: var(--ink-2); }
 .card-star .icon { width: 20px; height: 20px; }
 .card-star[aria-pressed='true'] { color: var(--accent); }
+
+.card-ready { position: absolute; top: 12px; left: 12px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: var(--on-green); }
+.card-ready .icon { width: 15px; height: 15px; stroke-width: 3; }
+.hint { display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 18px; border-radius: var(--radius); background: var(--sunken); }
+.hint a { flex: 1; padding: 8px 0; color: inherit; text-decoration: none; }
+.hint b, .hint small { display: block; }
+.recent { display: flex; align-items: center; gap: 10px; flex: none; min-height: 60px; padding: 8px 18px 8px 10px; border-radius: 16px; color: inherit; font-weight: 600; text-decoration: none; white-space: nowrap; background: var(--sunken); background: color-mix(in srgb, var(--drink) var(--tint), var(--surface)); }
+.recent .art { width: 38px; height: 44px; }
 
 .today { display: grid; grid-template-columns: minmax(96px, 30%) 1fr; align-items: center; gap: 18px; padding: 20px; border-radius: 22px; color: inherit; text-decoration: none; background: var(--sunken); background: color-mix(in srgb, var(--drink) calc(var(--tint) + 12%), var(--surface)); }
 .today .art { max-width: 170px; margin: 0 auto; }
@@ -261,9 +286,10 @@ textarea { resize: vertical; line-height: 1.45; }
 .steps li > button:first-child::before { content: counter(step); position: absolute; left: 0; top: 9px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--sunken); font: 680 0.95rem/1 var(--display); }
 .steps [data-done='true'] > button:first-child { color: var(--ink-2); }
 .steps [data-done='true'] > button:first-child::before { content: '✓'; background: var(--green); color: var(--on-green); }
-.timer { display: inline-flex; align-items: center; gap: 6px; min-width: 88px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); font-weight: 640; font-variant-numeric: tabular-nums; }
+.timer { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 6px; min-width: 88px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); font-weight: 640; font-variant-numeric: tabular-nums; }
 .timer .icon { width: 18px; height: 18px; }
 .timer[aria-pressed='true'] { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.on-list { background: var(--sunken); }
 .pitcher { display: grid; gap: 12px; }
 .pitcher ol { display: grid; gap: 8px; padding-left: 1.25em; list-style: decimal; }
 .why { padding: 18px; border-radius: var(--radius); background: var(--sunken); display: grid; gap: 6px; }
@@ -296,8 +322,12 @@ textarea { resize: vertical; line-height: 1.45; }
 .shop label small { margin-left: auto; text-align: right; }
 .shop input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--green); }
 .shop [data-done='true'] span { text-decoration: line-through; color: var(--ink-2); }
+.progress { display: flex; align-items: center; gap: 12px; }
+.progress-track { flex: 1; height: 8px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
+.progress-track i { display: block; height: 100%; border-radius: 4px; background: var(--green); transition: width 0.35s var(--spring); }
 .add { display: flex; gap: 8px; }
 .big-ratio { font: 740 clamp(1.7rem, 1.2rem + 2.6vw, 2.8rem)/1.05 var(--display); letter-spacing: -0.02em; }
+.yours { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-weight: 640; font-variant-numeric: tabular-nums; }
 .slot { display: flex; align-items: flex-end; gap: 12px; }
 .slot label { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .slot label span { display: flex; align-items: center; gap: 8px; font-weight: 600; }
@@ -331,13 +361,83 @@ textarea { resize: vertical; line-height: 1.45; }
 .welcome h2 { margin-top: 14px; max-width: 22ch; }
 .welcome-buttons { display: grid; gap: 10px; width: min(100%, 340px); margin: 6px 0; }
 
-/* --- 9 Print and motion --------------------------------------------------- */
+/* --- 9 Motion --------------------------------------------------------------
+   Everything here is inside "no-preference", so people who ask their device for
+   less motion get none of it and lose nothing. Movement answers a tap or shows
+   where something went; nothing loops except a running timer.
+   ------------------------------------------------------------------------- */
+.tabs { view-transition-name: tabs; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Screens: deeper slides in from the right, back slides out to it. */
+  ::view-transition-group(*) { animation-duration: 0.32s; animation-timing-function: var(--settle); }
+  ::view-transition-old(root) { animation: leave 0.12s ease-in both; }
+  ::view-transition-new(root) { animation: arrive 0.26s var(--settle) both; }
+  [data-nav='forward']::view-transition-new(root) { --from: 28px; }
+  [data-nav='back']::view-transition-new(root) { --from: -28px; }
+  @keyframes leave { to { opacity: 0; } }
+  @keyframes arrive { from { opacity: 0; transform: translateX(var(--from, 0)); } }
+
+  /* The card and the recipe crop the same drawing differently; lining up the
+     bottoms keeps the glass whole while it flies. */
+  ::view-transition-old(drink-art), ::view-transition-new(drink-art) { inset-block: auto 0; }
+
+  /* The drink pours, the ice drops, the garnish lands. */
+  .hero .art-liquid, .welcome .art-liquid { transform-box: fill-box; transform-origin: 50% 100%; animation: pour 0.75s cubic-bezier(0.3, 0.1, 0.2, 1) both; }
+  .hero .art-drop, .welcome .art-drop { animation: drop 0.5s 0.35s var(--spring) both; }
+  .hero .art-garnish, .welcome .art-garnish { transform-box: fill-box; transform-origin: 50% 80%; animation: land 0.4s 0.6s var(--spring) both; }
+  [data-shared] .hero :is(.art-liquid, .art-drop, .art-garnish) { animation: none; } /* it flew in from the card already full */
+  @keyframes pour { from { transform: scaleY(0); } }
+  @keyframes drop { from { opacity: 0; transform: translateY(-26px); } }
+  @keyframes land { from { opacity: 0; transform: translateY(-16px) rotate(-24deg) scale(0.6); } }
+
+  /* Lists: the first cards rise in; going back does not replay it. */
+  .grid .card:nth-child(-n + 10) { animation: rise 0.36s var(--settle) both; }
+  .grid .card:nth-child(2n) { animation-delay: 0.04s; }
+  .grid .card:nth-child(n + 3) { animation-delay: 0.07s; }
+  .grid .card:nth-child(n + 5) { animation-delay: 0.11s; }
+  [data-nav='back'] .grid .card { animation: none; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+  /* Touch: things give a little under a finger. */
+  .card, .today, .recent, .button, .chip, .tabs-row button, .icon-button, .timer { transition: transform 0.22s var(--spring), background-color 0.16s, border-color 0.16s, color 0.16s; }
+  .card:has(a:active), .today:active, .recent:active, .tabs-row button:active { transform: scale(0.97); }
+  .button:active, .chip:active, .timer:active { transform: scale(0.95); }
+  .icon-button:active, .stepper button:active .icon { transform: scale(0.86); }
+
+  /* Small answers: a star, a tick, a number, a badge. */
+  [aria-pressed='true'] > .icon:only-child, .chip[aria-pressed='true'] > .icon, .card-ready, .badge, .tabs a[aria-current] .icon { animation: pop 0.34s var(--spring); }
+  .steps [data-done='true'] > button:first-child::before { animation: pop 0.34s var(--spring); }
+  .stepper output span { display: inline-block; animation: tick 0.2s var(--settle); }
+  @keyframes pop { from { transform: scale(0.5); } }
+  @keyframes tick { from { opacity: 0.2; transform: translateY(5px); } }
+
+  /* Ratio lab: the bar and the glass follow your choices. */
+  .ratio-bar span { transition: flex-grow 0.35s var(--spring), background-color 0.2s; }
+  .art stop { transition: stop-color 0.35s; }
+  .hero { transition: background-color 0.35s; }
+
+  /* Sheet */
+  .sheet[open] { animation: sheet 0.32s var(--settle); }
+  .sheet[open]::backdrop { animation: fade 0.2s; }
+  @keyframes sheet { from { transform: translateY(60%); opacity: 0; } }
+  @keyframes fade { from { opacity: 0; } }
+
+  /* Timer: fills up as time passes, and shows which way to move. */
+  .timer[aria-pressed='true']::before { content: ''; position: absolute; inset: 0; background: rgb(255 255 255 / 0.2); transform-origin: 0 50%; animation: fill var(--time) linear both; }
+  .timer[data-motion='shake'] .icon { animation: shake 0.28s linear infinite; }
+  .timer[data-motion='stir'] .icon { animation: stir 0.9s linear infinite; }
+  @keyframes fill { from { transform: scaleX(0); } }
+  @keyframes shake { 25% { transform: translateY(-3px) rotate(-10deg); } 75% { transform: translateY(3px) rotate(10deg); } }
+  @keyframes stir { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* --- 10 Print -------------------------------------------------------------- */
 @media print {
   .tabs, .page-actions, .icon-button, .timer, .stepper, .switch, .recipe-actions, .notes, .similar, .toast { display: none !important; }
   .shell { display: block; }
   .columns { grid-template-columns: 1fr 1fr; }
   body { font-size: 11pt; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
 }

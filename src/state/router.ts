@@ -9,6 +9,8 @@
 //   #/settings    settings        #/edit/my-123     recipe editor
 // ============================================================================
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
+import { changeScreen } from '../lib/motion';
 
 export interface Route {
   screen: string;
@@ -16,13 +18,26 @@ export interface Route {
 }
 
 const read = (): string => window.location.hash || '#/';
+
+// The address on screen. It changes a moment after the browser's own address, so
+// the old screen can be photographed first.
+let shown = read();
+const listeners = new Set<() => void>();
+window.addEventListener('hashchange', () => {
+  const next = read();
+  if (next === shown) return;
+  changeScreen(shown, next, () => {
+    shown = next;
+    flushSync(() => listeners.forEach((listener) => listener()));
+  });
+});
 const subscribe = (listener: () => void): (() => void) => {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 };
 
 export function useRoute(): Route {
-  const hash = useSyncExternalStore(subscribe, read);
+  const hash = useSyncExternalStore(subscribe, () => shown);
   const [screen = '', param = ''] = hash.replace(/^#\/?/, '').split('/');
   return { screen: decode(screen), param: decode(param) };
 }
@@ -65,5 +80,7 @@ export function useScrollMemory(route: Route): void {
     current = key;
     // Recipes and guides always open at the top; the tabs restore their place.
     window.scrollTo(0, route.param ? 0 : (positions.get(key) ?? 0));
+    // Screen readers and keyboards continue from the new screen, not the old link.
+    if (visited > 1) document.getElementById('main')?.focus({ preventScroll: true });
   }, [key, route.param]);
 }

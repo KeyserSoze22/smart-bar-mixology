@@ -6,6 +6,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, open, test } from './helpers';
 
+// Finished screens only; colours halfway through a fade are not what people read.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
 const SCREENS = ['', 'drink/bramble', 'drink/mint-lime-cooler', 'bar', 'lab', 'list', 'learn', 'learn/syrups', 'learn/fixes', 'learn/sensible', 'edit', 'settings'];
 const DATA = { have: ['gin', 'lemon', 'lime', 'mint', 'soda-water', 'white-rum'], favourites: ['negroni'], menu: [{ id: 'mojito', servings: 4 }], ticked: ['+Ice'], extras: ['Ice'], notes: { bramble: 'More lemon' } };
 
@@ -25,6 +28,16 @@ test('nothing scrolls sideways at 320 pixels', async ({ page }) => {
     await open(page, hash, DATA);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), hash).toBeLessThanOrEqual(0);
   }
+});
+
+test('the filter sheet passes and keeps focus inside', async ({ page }) => {
+  await open(page, '', DATA);
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).include('dialog').analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  expect(await page.evaluate(() => document.activeElement?.closest('dialog') !== null)).toBe(true);
 });
 
 test('the age question passes too', async ({ page }) => {

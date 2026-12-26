@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { DrinkArt } from './components/DrinkArt';
 import { Icon, Toast, type IconName } from './components/ui';
 import { keepScreenOn, matchStatusBar } from './lib/device';
+import { prefersLessMotion } from './lib/motion';
 import { Drinks } from './screens/Drinks';
 import { Editor } from './screens/Editor';
 import { Lab } from './screens/Lab';
@@ -89,10 +90,10 @@ export function App() {
       <nav className="tabs" aria-label="Main">
         <a className="wordmark" href="#/">Smart Bar<span>Mixology</span></a>
         {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
-          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined}>
+          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={() => { if (route.screen === screen && !route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' }); }}>
             <Icon name={icon} />
             <span>{label}</span>
-            {screen === 'list' && menu.length > 0 && <b className="badge" aria-label={`${menu.length} drinks`}>{menu.length}</b>}
+            {screen === 'list' && menu.length > 0 && <b className="badge" key={menu.length} aria-label={menu.length === 1 ? "1 drink" : `${menu.length} drinks`}>{menu.length}</b>}
           </a>
         ))}
         <a className="only-wide" href="#/settings" aria-current={active === 'settings' ? 'page' : undefined}><Icon name="settings" /><span>Settings</span></a>

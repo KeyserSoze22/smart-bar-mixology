@@ -4,8 +4,8 @@
 import { useRef } from 'react';
 import { BASE_LABELS } from '../data/labels';
 import { RECIPES } from '../data/recipes';
-import { Choice, ConfirmButton, Page, Switch, toast } from '../components/ui';
-import { isNative, saveFile, WEB_URL } from '../lib/device';
+import { Choice, ConfirmButton, Icon, Page, Switch, toast } from '../components/ui';
+import { install, installMethod, isNative, saveFile, WEB_URL } from '../lib/device';
 import { REGIONS, type Region } from '../lib/strength';
 import { actions, useSaved } from '../state/store';
 
@@ -13,6 +13,7 @@ const MAX_BACKUP_BYTES = 2_000_000;
 
 export function SettingsPage() {
   const { settings } = useSaved();
+  const how = installMethod();
   const file = useRef<HTMLInputElement>(null);
 
   const restore = async (picked: File | undefined) => {
@@ -38,8 +39,16 @@ export function SettingsPage() {
           <div className="setting"><span>Theme</span><Choice label="Theme" value={settings.theme} options={[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]} onChange={(theme) => actions.set({ theme })} /></div>
           <Switch label="Keep the screen on" hint="While a recipe is open" checked={settings.keepAwake} onChange={(keepAwake) => actions.set({ keepAwake })} />
           <Switch label="Vibration" hint="On taps and when a timer ends" checked={settings.haptics} onChange={(haptics) => actions.set({ haptics })} />
+          <Switch label="Timer sound" hint="A short tone when time is up" checked={settings.sound} onChange={(sound) => actions.set({ sound })} />
           <Switch label="Zero-proof only" hint="Hide every drink that contains alcohol" checked={settings.show === 'zero'} onChange={(on) => actions.set({ show: on ? 'zero' : null })} />
         </section>
+
+        {(how === 'button' || how === 'ios') && (
+          <section>
+            <h2>Put it on your home screen</h2>
+            {how === 'button' ? <><p>It opens full screen, like any other app, and works offline.</p><div><button type="button" className="button primary" onClick={install}><Icon name="plus" />Install</button></div></> : <p>In Safari, tap Share, then Add to Home Screen. It opens full screen and works offline.</p>}
+          </section>
+        )}
 
         <section>
           <h2>Your data</h2>

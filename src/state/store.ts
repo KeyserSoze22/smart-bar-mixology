@@ -11,11 +11,14 @@ import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { RECIPES } from '../data/recipes';
 import type { Recipe } from '../data/types';
-import { EMPTY, sanitize, type Saved, type Settings } from './saved';
+import { matchRecipe } from '../lib/match';
+import { EMPTY, localSettings, MAX_RECENT, sanitize, type Saved, type Settings } from './saved';
 
 const KEY = 'smart-bar-v5';
 let state: Saved = structuredClone(EMPTY);
 const listeners = new Set<() => void>();
+/** What a brand-new or erased app looks like, with local units. */
+const fresh = (): Saved => ({ ...structuredClone(EMPTY), settings: localSettings(navigator.language) });
 
 // --- Loading and saving -----------------------------------------------------
 /** Reads saved data once at start-up, before the first render. */
@@ -25,9 +28,9 @@ export async function loadState(): Promise<void> {
     // Phones may clear web storage when space is low, so native builds read the
     // copy kept in the system's own preferences.
     raw = Capacitor.isNativePlatform() ? (await Preferences.get({ key: KEY })).value : localStorage.getItem(KEY);
-    state = sanitize(raw ? JSON.parse(raw) : null);
+    state = raw ? sanitize(JSON.parse(raw)) : fresh();
   } catch {
-    state = structuredClone(EMPTY); // private mode or damaged data: start fresh
+    state = fresh(); // private mode or damaged data: start fresh
   }
 }
 
@@ -75,6 +78,23 @@ export function useSetOf(list: string[]): ReadonlySet<string> {
   return useMemo(() => new Set(list), [list]);
 }
 
+/** Ids of the drinks the shelf can make right now, without swaps. */
+export function useReady(): ReadonlySet<string> {
+  const recipes = useRecipes();
+  const { have } = useSaved();
+  return useMemo(() => {
+    const shelf = new Set(have);
+    return new Set(shelf.size ? recipes.filter((r) => matchRecipe(r, shelf).status === 'ready').map((r) => r.id) : []);
+  }, [recipes, have]);
+}
+
+// --- Undo -------------------------------------------------------------------
+/** Remembers parts of the state. Call the result to put them back. */
+export function undoPoint(...keys: (keyof Saved)[]): () => void {
+  const before = Object.fromEntries(keys.map((k) => [k, state[k]])) as Partial<Saved>;
+  return () => update(before);
+}
+
 // --- Actions ----------------------------------------------------------------
 const toggled = (list: string[], id: string): string[] => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
@@ -91,6 +111,11 @@ export const actions = {
     else if (others.length === state.menu.length) update({ menu: [...state.menu, { id, servings }] });
     else update({ menu: state.menu.map((m) => (m.id === id ? { id, servings: Math.min(99, servings) } : m)) });
   },
+  visit: (id: string) => {
+    if (state.recent[0] !== id) update({ recent: [id, ...state.recent.filter((x) => x !== id)].slice(0, MAX_RECENT) });
+  },
+  /** After shopping: these are on the shelf now, so they leave the list. */
+  bought: (ids: string[]) => update({ have: [...new Set([...state.have, ...ids])], ticked: state.ticked.filter((x) => !ids.includes(x)) }),
   toggleTicked: (id: string) => update({ ticked: toggled(state.ticked, id) }),
   addExtra: (name: string) => update({ extras: [...new Set([...state.extras, name.trim().slice(0, 60)])].filter(Boolean) }),
   removeExtra: (name: string) => update({ extras: state.extras.filter((x) => x !== name) }),
@@ -104,7 +129,7 @@ export const actions = {
   },
   saveRecipe: (recipe: Recipe) => update({ custom: [...state.custom.filter((r) => r.id !== recipe.id), recipe] }),
   deleteRecipe: (id: string) =>
-    update({ custom: state.custom.filter((r) => r.id !== id), favourites: state.favourites.filter((x) => x !== id), menu: state.menu.filter((m) => m.id !== id) }),
+    update({ custom: state.custom.filter((r) => r.id !== id), favourites: state.favourites.filter((x) => x !== id), menu: state.menu.filter((m) => m.id !== id), recent: state.recent.filter((x) => x !== id) }),
 
   set: (patch: Partial<Settings>) => update({ settings: { ...state.settings, ...patch } }),
 
@@ -121,5 +146,5 @@ export const actions = {
       return false;
     }
   },
-  eraseAll: () => update(structuredClone(EMPTY)),
+  eraseAll: () => update(fresh()),
 };

@@ -1,7 +1,9 @@
 // ============================================================================
 // SEARCH AND FILTERS
 // Every word typed must match something: a name, another name for the drink,
-// an ingredient, a style or a taste. Accents are ignored.
+// an ingredient, a style or a taste. Accents are ignored, common other words
+// are understood ("mocktail", "triple sec"), and when nothing matches, closest()
+// looks again and allows for typing mistakes.
 // ============================================================================
 import { ingredient } from '../data/ingredients';
 import { BASE_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from '../data/labels';
@@ -16,18 +18,35 @@ export const fold = (text: string): string =>
     .replace(/[’'“”"]/g, '')
     .toLowerCase();
 
+/** Other words people use, turned into the ones this app uses. */
+const SAME: [RegExp, string][] = [
+  [/\bg ?(&|and|n|\+) ?t\b/g, 'gin tonic'],
+  [/\b(triple sec|(?<!blue )curacao)\b/g, 'orange liqueur'],
+  [/\bwhisky\b/g, 'whiskey'],
+  [/\b(no alcohol|non[- ]?alcoholic|alcohol[- ]?free|mocktails?|virgin)\b/g, 'zero-proof'],
+  [/\b(champagne|prosecco|cava|bubbly)\b/g, 'sparkling wine'],
+  [/\bexpresso\b/g, 'espresso'],
+  [/\bclub soda\b/g, 'soda water'],
+  [/\b(sugar|bar) syrup\b/g, 'simple syrup'],
+  [/\b(for (a )?(party|crowd)|pitcher|batch)\b/g, 'punch'],
+  [/ ?& ?|\b(and|with|the|a|n)\b/g, ' '],
+];
+export const normalize = (text: string): string => SAME.reduce((t, [from, to]) => t.replace(from, to), fold(text)).replace(/\s+/g, ' ').trim();
+
 interface Indexed {
   name: string;
   all: string;
+  words: string[];
 }
 const cache = new WeakMap<Recipe, Indexed>();
 
 function indexOf(recipe: Recipe): Indexed {
   let entry = cache.get(recipe);
   if (!entry) {
-    const name = fold([recipe.name, ...(recipe.aka ?? [])].join(' '));
+    const name = normalize([recipe.name, ...(recipe.aka ?? [])].join(' '));
     const rest = [BASE_LABELS[recipe.base], STYLE_LABELS[recipe.style], ...recipe.taste.map((t) => TASTE_LABELS[t]), ...recipe.lines.map((l) => ingredient(l.id).name)];
-    entry = { name, all: `${name} ${fold(rest.join(' '))}` };
+    const all = `${name} ${normalize(rest.join(' '))}`;
+    entry = { name, all, words: [...new Set(all.split(/[\s,-]+/))] };
     cache.set(recipe, entry);
   }
   return entry;
@@ -41,29 +60,51 @@ export interface Filters {
   strength: StrengthBand | null;
   need: Need | null;
   favourites: boolean;
+  /** Only drinks the shelf can make right now. */
+  ready: boolean;
+  sort: Sort;
 }
 
-export const NO_FILTERS: Filters = { text: '', base: null, style: null, taste: null, strength: null, need: null, favourites: false };
+export type Sort = 'name' | 'few' | 'light' | 'strong';
+export const SORT_LABELS: Record<Sort, string> = { name: 'A to Z', few: 'Fewest ingredients', light: 'Lightest first', strong: 'Strongest first' };
+
+export const NO_FILTERS: Filters = { text: '', base: null, style: null, taste: null, strength: null, need: null, favourites: false, ready: false, sort: 'name' };
 
 const NEEDS: Record<Need, (recipe: Recipe) => boolean> = {
   // Sugar, water and optional extras do not count.
   few: (r) => r.lines.filter((l) => !l.optional && !['sugar', 'salt', 'water'].includes(l.id)).length <= 3,
-  // Batches well: most of the drink can wait in a jug.
-  crowd: (r) => canBatch(r) && !r.lines.some((l) => l.id === 'egg-white' || l.id === 'egg' || l.when === 'muddle'),
+  // Party drinks that can wait in a jug, with nothing fiddly per glass.
+  crowd: (r) => ['tropical', 'highball', 'sparkling', 'margarita', 'minted'].includes(r.style) && canBatch(r) && !r.lines.some((l) => l.id === 'egg-white' || l.id === 'egg' || l.when === 'muddle'),
   noshaker: (r) => r.method === 'build' || r.method === 'stir' || r.method === 'hot',
 };
 
-export function filterRecipes(recipes: Recipe[], filters: Filters, favourites: ReadonlySet<string>): Recipe[] {
-  const words = fold(filters.text).split(/\s+/).filter(Boolean);
-  const found = recipes.filter((recipe) => {
-    if (filters.base && recipe.base !== filters.base) return false;
-    if (filters.style && recipe.style !== filters.style) return false;
-    if (filters.taste && !recipe.taste.includes(filters.taste)) return false;
-    if (filters.strength && strengthBand(analyseRecipe(recipe).alcoholGrams) !== filters.strength) return false;
-    if (filters.need && !NEEDS[filters.need](recipe)) return false;
-    if (filters.favourites && !favourites.has(recipe.id)) return false;
-    return words.every((word) => indexOf(recipe).all.includes(word));
-  });
+const alcohol = (recipe: Recipe): number => analyseRecipe(recipe).alcoholGrams;
+const ORDER: Record<Sort, ((a: Recipe, b: Recipe) => number) | null> = {
+  name: null, // the list is already in this order
+  few: (a, b) => a.lines.length - b.lines.length,
+  light: (a, b) => alcohol(a) - alcohol(b),
+  strong: (a, b) => alcohol(b) - alcohol(a),
+};
+
+const wordsIn = (text: string): string[] => normalize(text).split(' ').filter(Boolean);
+const NOTHING: ReadonlySet<string> = new Set();
+
+/** Everything except the text search. */
+function passes(recipe: Recipe, filters: Filters, favourites: ReadonlySet<string>, ready: ReadonlySet<string>): boolean {
+  if (filters.base && recipe.base !== filters.base) return false;
+  if (filters.style && recipe.style !== filters.style) return false;
+  if (filters.taste && !recipe.taste.includes(filters.taste)) return false;
+  if (filters.strength && strengthBand(alcohol(recipe)) !== filters.strength) return false;
+  if (filters.need && !NEEDS[filters.need](recipe)) return false;
+  if (filters.ready && !ready.has(recipe.id)) return false;
+  return !(filters.favourites && !favourites.has(recipe.id));
+}
+
+export function filterRecipes(recipes: Recipe[], filters: Filters, favourites: ReadonlySet<string>, ready: ReadonlySet<string> = NOTHING): Recipe[] {
+  const words = wordsIn(filters.text);
+  const found = recipes.filter((recipe) => passes(recipe, filters, favourites, ready) && words.every((word) => indexOf(recipe).all.includes(word)));
+  const order = ORDER[filters.sort];
+  if (order) return found.sort(order);
   if (!words.length) return found;
 
   // Name matches first, then ingredient matches, each still alphabetical.
@@ -73,6 +114,43 @@ export function filterRecipes(recipes: Recipe[], filters: Filters, favourites: R
     return words.every((word) => name.includes(word)) ? 1 : 2;
   };
   return found.sort((a, b) => rank(a) - rank(b));
+}
+
+// --- Typing mistakes --------------------------------------------------------
+/** How many letters must be added, dropped, changed or swapped to match. */
+export function distance(a: string, b: string): number {
+  let before: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const same = a[i - 1] === b[j - 1];
+      row[j] = Math.min(last[j]! + 1, row[j - 1]! + 1, last[j - 1]! + (same ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j]!, before[j - 2]! + 1);
+    }
+    before = last;
+    last = row;
+  }
+  return last[b.length]!;
+}
+
+/** Best matches for misspelled text. Short words must be right; long ones may be two letters off. */
+export function closest(recipes: Recipe[], filters: Filters, favourites: ReadonlySet<string>, ready: ReadonlySet<string> = NOTHING): Recipe[] {
+  const words = wordsIn(filters.text);
+  const scored = recipes.flatMap((recipe) => {
+    if (!passes(recipe, filters, favourites, ready)) return [];
+    const index = indexOf(recipe);
+    let total = 0;
+    for (const word of words) {
+      if (index.all.includes(word)) continue;
+      const allowed = word.length < 4 ? 0 : word.length < 7 ? 1 : 2;
+      const best = Math.min(...index.words.filter((w) => Math.abs(w.length - word.length) <= allowed).map((w) => distance(word, w)));
+      if (best > allowed) return [];
+      total += best + (index.name.split(' ').some((w) => distance(word, w) <= allowed) ? 0 : 5);
+    }
+    return [{ recipe, total }];
+  });
+  return scored.sort((a, b) => a.total - b.total).slice(0, 12).map((s) => s.recipe);
 }
 
 /** Drinks to try next: same style first, then shared base and tastes. */

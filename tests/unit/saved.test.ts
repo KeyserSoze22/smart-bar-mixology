@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RECIPES } from '../../src/data/recipes';
-import { EMPTY, sanitize, sanitizeRecipe } from '../../src/state/saved';
+import { EMPTY, localSettings, sanitize, sanitizeRecipe } from '../../src/state/saved';
 
 const mine = { id: 'my-test', name: 'Test', lines: [{ id: 'gin', amount: 2, unit: 'oz' }] };
 
@@ -40,6 +40,11 @@ describe('sanitizeRecipe', () => {
     ['no usable ingredients', { ...mine, lines: [{ id: 'motor-oil', amount: 1, unit: 'oz' }] }],
     ['an id that could replace a built-in drink', { ...mine, id: 'negroni' }],
   ])('rejects %s', (_, input) => expect(sanitizeRecipe(input)).toBeNull());
+  it('keeps the picture, rim and optional parts of a copied recipe', () => {
+    const copy = sanitizeRecipe({ ...mine, art: 'lime', rim: 'salt', foam: true, lines: [{ ...mine.lines[0], optional: true }] });
+    expect(copy).toMatchObject({ art: 'lime', rim: 'salt', foam: true, lines: [{ optional: true }] });
+    expect(sanitizeRecipe({ ...mine, art: '<svg>', rim: 'x' })).toMatchObject({ art: 'none' });
+  });
   it('never shakes anything fizzy', () => {
     const lines = [...mine.lines, { id: 'soda-water', amount: 3, unit: 'oz' }];
     expect(sanitizeRecipe({ ...mine, method: 'shake', lines })?.lines[1]?.when).toBe('top');
@@ -47,6 +52,14 @@ describe('sanitizeRecipe', () => {
   });
   it('only accepts plain hex colors', () => expect(sanitizeRecipe({ ...mine, colors: ['url(https://example.com)', '#ff0000'] })?.colors).toEqual(['#ff0000']));
 });
+
+it.each([
+  ['en-US', 'oz', 'us'],
+  ['en', 'oz', 'us'],
+  ['en-GB', 'ml', 'uk'],
+  ['en-AU', 'ml', 'au'],
+  ['zh-Hant-TW', 'ml', 'us'],
+])('starts %s in %s', (language, units, region) => expect(localSettings(language)).toMatchObject({ units, region }));
 
 it('states the right number of recipes in the README', () => {
   const zero = RECIPES.filter((r) => r.base === 'none').length;

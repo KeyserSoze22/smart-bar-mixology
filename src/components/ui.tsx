@@ -5,11 +5,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ROLE_LABELS } from '../data/labels';
 import type { Recipe } from '../data/types';
-import { buzz, tap } from '../lib/device';
+import { buzz, chime, prepareSound, tap } from '../lib/device';
 import { analyseRecipe, balance, drinkCount, REGIONS, STRENGTH_LABELS, strengthBand, type Analysis } from '../lib/strength';
 import { formatVolume, type UnitSystem } from '../lib/units';
 import { goBack } from '../state/router';
-import { actions, useSaved } from '../state/store';
+import { actions, useReady, useSaved } from '../state/store';
 import { DrinkArt } from './DrinkArt';
 
 // --- Icons ------------------------------------------------------------------
@@ -31,6 +31,8 @@ const ICONS = {
   minus: 'M5 12h14',
   close: 'm6 6 12 12M18 6 6 18',
   check: 'm5 12.5 4.5 4.5L19 7.5',
+  shake: 'M8.5 9h7l-1 11.5h-5L8.5 9ZM9 9l1-4h4l1 4M11 5V3h2v2M4.5 11v5M19.5 11v5',
+  stir: 'M6 8h12l-1.2 12.5H7.2L6 8ZM6.6 13h10.8M14.5 13l3-10.5',
   timer: 'M12 20.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15ZM12 9v4l2.5 1.5M9.5 3h5',
   edit: 'M5 19h3.5L19 8.5 15.5 5 5 15.5V19Z',
   trash: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7',
@@ -84,22 +86,82 @@ export function Stats({ analysis }: { analysis: Analysis }) {
 }
 
 // --- Brief messages ---------------------------------------------------------
-let message = '';
+interface Message {
+  text: string;
+  action?: { label: string; run: () => void };
+}
+let message: Message = { text: '' };
+let shown = false;
+let snapshot = { ...message, shown };
 let clearMessage: ReturnType<typeof setTimeout> | undefined;
 const watchers = new Set<() => void>();
-const setMessage = (text: string) => {
-  message = text;
+const publish = () => {
+  snapshot = { ...message, shown };
   for (const watcher of watchers) watcher();
 };
-/** Shows a short confirmation at the bottom of the screen. */
-export function toast(text: string): void {
+const hideToast = () => {
+  shown = false; // the words stay while it fades out
+  publish();
+};
+/** Shows a short confirmation at the bottom of the screen, with an optional button such as Undo. */
+export function toast(text: string, action?: Message['action']): void {
   clearTimeout(clearMessage);
-  setMessage(text);
-  clearMessage = setTimeout(() => setMessage(''), 2600);
+  message = { text, action };
+  shown = true;
+  publish();
+  clearMessage = setTimeout(hideToast, action ? 6000 : 2600);
 }
 export function Toast() {
-  const text = useSyncExternalStore((w) => (watchers.add(w), () => watchers.delete(w)), () => message);
-  return <div className="toast" role="status" aria-live="polite" data-show={Boolean(text)}>{text}</div>;
+  const { text, action, shown: show } = useSyncExternalStore((w) => (watchers.add(w), () => watchers.delete(w)), () => snapshot);
+  return (
+    <div className="toast" role="status" aria-live="polite" data-show={show}>
+      <span>{text}</span>
+      {show && action && <button type="button" onClick={() => { hideToast(); action.run(); }}>{action.label}</button>}
+    </div>
+  );
+}
+
+// --- Sheet ------------------------------------------------------------------
+/**
+ * A panel that slides up on phones and sits in the middle on wide screens.
+ * Opening it adds a browser history entry, so the phone's back button or gesture
+ * closes the sheet instead of leaving the screen.
+ */
+export function useSheet(): { open: boolean; show: () => void; close: () => void } {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const closed = () => setOpen(false);
+    window.addEventListener('popstate', closed);
+    return () => window.removeEventListener('popstate', closed);
+  }, [open]);
+  return {
+    open,
+    show: () => {
+      window.history.pushState({ sheet: true }, '');
+      setOpen(true);
+    },
+    close: () => window.history.back(),
+  };
+}
+
+export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+  return (
+    // The browser keeps focus inside and closes on Escape; tapping outside closes too.
+    <dialog ref={dialog} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === dialog.current) onClose(); }}>
+      <div className="sheet-body">
+        <header className="page-head"><h2>{title}</h2><IconButton icon="close" label="Close" onClick={onClose} /></header>
+        <div className="sheet-content">{children}</div>
+        <footer className="sheet-footer">{footer}</footer>
+      </div>
+    </dialog>
+  );
 }
 
 // --- Number stepper ---------------------------------------------------------
@@ -111,7 +173,7 @@ export function Stepper({ value, min, max, step = 1, label, format, onChange }: 
   return (
     <div className="stepper" role="group" aria-label={label}>
       <button type="button" aria-label={`Less: ${label}`} disabled={value <= min} onClick={() => move(-step)}><Icon name="minus" /></button>
-      <output aria-live="polite">{format ? format(value) : value}</output>
+      <output aria-live="polite"><span key={value}>{format ? format(value) : value}</span></output>
       <button type="button" aria-label={`More: ${label}`} disabled={value >= max} onClick={() => move(step)}><Icon name="plus" /></button>
     </div>
   );
@@ -171,8 +233,8 @@ export function BalanceMeter({ analysis }: { analysis: Analysis }) {
 }
 
 // --- Step timer -------------------------------------------------------------
-/** Counts down from the step's time, then vibrates and reports back. */
-export function StepTimer({ seconds, onDone }: { seconds: number; onDone: () => void }) {
+/** Counts down from the step's time, then vibrates, plays a tone and reports back. */
+export function StepTimer({ seconds, motion, onDone }: { seconds: number; motion: 'shake' | 'stir' | 'wait'; onDone: () => void }) {
   const [left, setLeft] = useState<number | null>(null);
   const done = useRef(onDone);
   useEffect(() => {
@@ -189,14 +251,15 @@ export function StepTimer({ seconds, onDone }: { seconds: number; onDone: () => 
       clearInterval(id); // finish exactly once, even if the page was frozen
       setLeft(null);
       buzz();
+      chime();
       done.current();
     }, 200);
     return () => clearInterval(id);
   }, [running, seconds]);
   const show = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`);
   return (
-    <button type="button" className="timer" aria-pressed={running} aria-label={running ? `Stop timer, ${show(left)} left` : `Start ${show(seconds)} timer`} onClick={() => setLeft(running ? null : seconds)}>
-      <Icon name={running ? 'close' : 'timer'} />
+    <button type="button" className="timer" aria-pressed={running} aria-label={running ? `Stop timer, ${show(left)} left` : `Start ${show(seconds)} timer`} data-motion={running ? motion : undefined} style={{ '--time': `${seconds}s` } as React.CSSProperties} onClick={() => { prepareSound(); setLeft(running ? null : seconds); }}>
+      <Icon name={running ? (motion === 'wait' ? 'timer' : motion) : 'timer'} />
       <span>{show(left ?? seconds)}</span>
     </button>
   );
@@ -206,13 +269,14 @@ export function StepTimer({ seconds, onDone }: { seconds: number; onDone: () => 
 /** Sets the card's tint from the drink's own colour. */
 export const tint = (recipe: Recipe) => ({ '--drink': recipe.colors[Math.floor(recipe.colors.length / 2)] }) as React.CSSProperties;
 
-export function DrinkCard({ recipe, note }: { recipe: Recipe; note?: string }) {
+export function DrinkCard({ recipe, note, ready }: { recipe: Recipe; note?: string; ready?: boolean }) {
   const { favourites, settings } = useSaved();
   const analysis = analyseRecipe(recipe);
   const favourite = favourites.includes(recipe.id);
   return (
     <article className="card" style={tint(recipe)}>
       <a href={`#/drink/${recipe.id}`}>
+        {ready && <span className="card-ready" title="You have everything for this"><Icon name="check" /><span className="hidden">Ready to make: </span></span>}
         <DrinkArt {...recipe} />
         <h3>{recipe.name}</h3>
         <p>{note ?? STRENGTH_LABELS[strengthBand(analysis.alcoholGrams)]}</p>
@@ -225,9 +289,11 @@ export function DrinkCard({ recipe, note }: { recipe: Recipe; note?: string }) {
   );
 }
 
-export const DrinkGrid = ({ recipes, note }: { recipes: Recipe[]; note?: (recipe: Recipe) => string | undefined }) => (
-  <div className="grid">{recipes.map((r) => <DrinkCard key={r.id} recipe={r} note={note?.(r)} />)}</div>
-);
+/** `mark` shows which drinks the shelf can make; My Bar already says so. */
+export function DrinkGrid({ recipes, note, mark }: { recipes: Recipe[]; note?: (recipe: Recipe) => string | undefined; mark?: boolean }) {
+  const ready = useReady();
+  return <div className="grid">{recipes.map((r) => <DrinkCard key={r.id} recipe={r} note={note?.(r)} ready={mark && ready.has(r.id)} />)}</div>;
+}
 
 // --- Two-tap confirmation ---------------------------------------------------
 /** For destructive actions: the first tap asks, the second one does it. */

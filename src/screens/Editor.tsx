@@ -1,7 +1,7 @@
 // ============================================================================
 // RECIPE EDITOR: write your own drink, or finish one started in the lab
 // ============================================================================
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
 import { BalanceMeter, Icon, Page, RatioBar, toast } from '../components/ui';
 import { AISLE_LABELS, INGREDIENTS, ingredient } from '../data/ingredients';
@@ -10,14 +10,16 @@ import { METHOD_LABELS, STYLE_LABELS } from '../data/labels';
 import type { Aisle, Base, GlassId, Ice, IngredientId, Line, Method, Recipe, Style, Unit } from '../data/types';
 import { analyse, standardDrinks } from '../lib/strength';
 import { sanitizeRecipe } from '../state/saved';
-import { go } from '../state/router';
 import { actions, useSaved } from '../state/store';
 
 /** Handed over from the lab when the person taps "Save as my recipe". */
 let draft: Partial<Recipe> | null = null;
 export const startDraft = (recipe: Partial<Recipe>): void => {
   draft = recipe;
+  unfinished.delete('new');
 };
+/** Forms left without saving, so an accidental Back loses nothing. */
+const unfinished = new Map<string, Partial<Recipe>>();
 
 const BLANK: Partial<Recipe> = { name: '', method: 'shake', style: 'sour', glass: 'coupe', ice: 'none', colors: ['#e2a63c'], garnish: '', blurb: '', lines: [{ id: 'gin', amount: 2, unit: 'oz' }, { id: 'lemon-juice', amount: 0.75, unit: 'oz' }, { id: 'simple-syrup', amount: 0.75, unit: 'oz' }] };
 /** Volumes are stored in ounces but typed in the person's own units. */
@@ -85,13 +87,19 @@ export function Editor({ id }: { id: string }) {
   const { custom, settings } = useSaved();
   const existing = custom.find((r) => r.id === id);
   // Take the lab's draft once; opening the editor later starts blank.
-  const [recipe, setRecipe] = useState<Partial<Recipe>>(() => {
-    const start = existing ?? (id === 'new' ? draft : null) ?? (settings.show === 'zero' ? { ...BLANK, glass: 'highball' as const, ice: 'cubes' as const, lines: BLANK_ZERO } : BLANK);
-    return structuredClone(start);
-  });
+  const start = (): Partial<Recipe> => structuredClone(existing ?? (id === 'new' ? draft : null) ?? (settings.show === 'zero' ? { ...BLANK, glass: 'highball' as const, ice: 'cubes' as const, lines: BLANK_ZERO } : BLANK));
+  const [recipe, setRecipe] = useState<Partial<Recipe>>(() => unfinished.get(id) ?? start());
+  const [touched, setTouched] = useState(() => unfinished.has(id));
+  useEffect(() => {
+    if (touched) unfinished.set(id, recipe);
+    else unfinished.delete(id);
+  }, [id, recipe, touched]);
   const [problem, setProblem] = useState('');
   const lines = recipe.lines ?? [];
-  const change = (patch: Partial<Recipe>) => setRecipe({ ...recipe, ...patch });
+  const change = (patch: Partial<Recipe>) => {
+    setRecipe({ ...recipe, ...patch });
+    setTouched(true);
+  };
   const changeLine = (i: number, patch: Partial<Line>) => change({ lines: lines.map((l, at) => (at === i ? { ...l, ...patch } : l)) });
   const scale = (line: Line): number => (line.unit === 'oz' ? PER_OZ[settings.units] : 1);
   const zero = settings.show === 'zero';
@@ -105,13 +113,15 @@ export function Editor({ id }: { id: string }) {
     if (!checked) return setProblem('Something in this recipe could not be saved. Check the amounts.');
     actions.saveRecipe(checked);
     draft = null;
+    unfinished.delete(id);
+    setTouched(false);
     toast('Recipe saved');
     // Replace this address so Back does not return to the form.
     window.location.replace(`#/drink/${checked.id}`);
   };
 
   return (
-    <Page title={existing ? 'Edit recipe' : 'New recipe'} back>
+    <Page title={existing ? 'Edit recipe' : 'New recipe'} back actions={touched && <button type="button" className="button quiet" onClick={() => { setRecipe(start()); setTouched(false); setProblem(''); }}>Start over</button>}>
       <form className="columns editor" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <section>
           <label className="field"><span>Name</span><input value={recipe.name ?? ''} maxLength={60} onChange={(e) => { change({ name: e.target.value }); setProblem(''); }} autoComplete="off" /></label>
@@ -135,7 +145,7 @@ export function Editor({ id }: { id: string }) {
 
         <section>
           <div className="hero compact" style={{ '--drink': recipe.colors?.[0] } as React.CSSProperties}>
-            <DrinkArt glass={recipe.glass ?? 'coupe'} ice={recipe.ice} colors={recipe.colors ?? ['#e2a63c']} />
+            <DrinkArt glass={recipe.glass ?? 'coupe'} ice={recipe.ice} colors={recipe.colors ?? ['#e2a63c']} art={recipe.art} foam={recipe.foam} rim={recipe.rim} />
             <div>
               <RatioBar analysis={analysis} units={settings.units} />
               <p>{analysis.alcoholGrams < 1 ? 'Alcohol-free' : `${standardDrinks(analysis.alcoholGrams, settings.region)}, about ${Math.round(analysis.abv)}%`}</p>
@@ -154,7 +164,6 @@ export function Editor({ id }: { id: string }) {
           <button type="submit" className="button primary">Save recipe</button>
         </section>
       </form>
-      {existing && <button type="button" className="text-button" onClick={() => go(`/drink/${existing.id}`)}>Cancel</button>}
     </Page>
   );
 }

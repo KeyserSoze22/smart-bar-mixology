@@ -8,7 +8,7 @@ import { ingredient } from '../data/ingredients';
 import type { IngredientId, Recipe, Role } from '../data/types';
 import { FORMULAS, labLines, type Formula } from '../lib/lab';
 import { analyse, balance, type Analysis } from '../lib/strength';
-import { formatVolume } from '../lib/units';
+import { formatVolume, fraction } from '../lib/units';
 import { go } from '../state/router';
 import { useSettings } from '../state/store';
 import { startDraft } from './Editor';
@@ -65,6 +65,7 @@ export function Lab() {
   const lines = labLines(formula, picks, amounts);
   const analysis = analyse(lines, formula.method);
   const colour = blend(lines);
+  const changed = formula.slots.some((slot, i) => (amounts[i] ?? slot.amount) !== slot.amount);
 
   const save = () => {
     const recipe: Partial<Recipe> = { name: '', method: formula.method, style: formula.style, glass: formula.glass, ice: formula.ice, lines, colors: [colour], blurb: '' };
@@ -80,9 +81,10 @@ export function Lab() {
       </div>
 
       <section className="hero" style={{ '--drink': colour } as React.CSSProperties}>
-        <DrinkArt glass={formula.glass} ice={formula.ice} colors={[colour]} crop />
+        <DrinkArt key={formula.id} glass={formula.glass} ice={formula.ice} colors={[colour]} crop />
         <div>
           <p className="big-ratio">{formula.ratio}</p>
+          {changed && <p className="yours">Yours: {lines.map((l) => (units === 'oz' ? fraction(l.amount) : formatVolume(l.amount, units))).join(' : ')} <button type="button" className="text-button" onClick={() => choose(formula)}>Reset</button></p>}
           <p>{formula.about}</p>
           <p className="small">{formula.examples}</p>
         </div>
