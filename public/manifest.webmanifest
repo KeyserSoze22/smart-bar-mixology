@@ -16,8 +16,8 @@
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
+    { "name": "Random drink", "url": "./#/random" },
     { "name": "My bar", "url": "./#/bar" },
-    { "name": "Ratio lab", "url": "./#/lab" },
     { "name": "Shopping list", "url": "./#/list" }
   ]
 }

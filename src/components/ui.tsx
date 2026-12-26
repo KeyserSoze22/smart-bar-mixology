@@ -25,6 +25,7 @@ const ICONS = {
   search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 20 20',
   back: 'M14.5 5 8 12l6.5 7',
   next: 'M9.5 5 16 12l-6.5 7',
+  spark: 'M12 3c.7 5.4 3.6 8.3 9 9-5.4.7-8.3 3.6-9 9-.7-5.4-3.6-8.3-9-9 5.4-.7 8.3-3.6 9-9Z',
   star: 'm12 4 2.4 5 5.6.7-4.1 3.8 1 5.5-4.9-2.7L7.1 19l1-5.5L4 9.7 9.6 9 12 4Z',
   share: 'M12 15V4M8 7.5 12 4l4 3.5M6 12v7h12v-7',
   filter: 'M4 6h16M7 12h10M10 18h4',
@@ -234,7 +235,7 @@ export function BalanceMeter({ analysis }: { analysis: Analysis }) {
 }
 
 // --- Step timer -------------------------------------------------------------
-/** Counts down from the step's time, then vibrates, plays a tone and reports back. */
+/** Grows into a dial with a moon circling it while it runs. Counts down from the step's time, then vibrates, plays a tone and reports back. */
 export function StepTimer({ seconds, motion, onDone }: { seconds: number; motion: 'shake' | 'stir' | 'wait'; onDone: () => void }) {
   const [left, setLeft] = useState<number | null>(null);
   const done = useRef(onDone);
@@ -260,6 +261,14 @@ export function StepTimer({ seconds, motion, onDone }: { seconds: number; motion
   const show = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`);
   return (
     <button type="button" className="timer" aria-pressed={running} aria-label={running ? `Stop timer, ${show(left)} left` : `Start ${show(seconds)} timer`} data-motion={running ? motion : undefined} style={{ '--time': `${seconds}s` } as React.CSSProperties} onClick={() => { prepareSound(); setLeft(running ? null : seconds); }}>
+      {running && (
+        <svg className="dial" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <circle className="dial-planet" cx="50" cy="50" r="33" />
+          <circle className="dial-track" cx="50" cy="50" r="44" />
+          <circle className="dial-left" cx="50" cy="50" r="44" pathLength="100" transform="rotate(-90 50 50)" />
+          <circle className="dial-moon" cx="50" cy="6" r="4.5" />
+        </svg>
+      )}
       <Icon name={running ? (motion === 'wait' ? 'timer' : motion) : 'timer'} />
       <span>{show(left ?? seconds)}</span>
     </button>

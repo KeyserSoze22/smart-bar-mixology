@@ -13,6 +13,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> UISceneConfiguration {
         let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
         configuration.delegateClass = SceneDelegate.self
+        // A shortcut that starts the app arrives here; the app reads it once it has loaded.
+        if let shortcutItem = options.shortcutItem { SceneDelegate.open(shortcutItem) }
         return configuration
     }
 

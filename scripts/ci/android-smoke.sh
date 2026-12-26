@@ -31,7 +31,15 @@ for _ in $(seq 150); do
 done
 
 # --- Helpers
-fail() { echo "FAILED: $1"; "$ADB" logcat -d > smoke/logcat.txt; "$ADB" exec-out screencap -p > smoke/android-failed.png; exit 1; }
+fail() { echo "FAILED: $1"; # --- Open it from an icon shortcut, starting from closed: the list must appear
+"$ADB" shell dumpsys shortcut | grep -A40 "$APP_ID" > smoke/shortcuts.txt || true
+grep -q "smartbar://random" smoke/shortcuts.txt || fail "the icon shortcuts are missing"
+"$ADB" shell am force-stop "$APP_ID"
+"$ADB" shell am start -W -a android.intent.action.VIEW -d smartbar://list -n "$APP_ID/.MainActivity" >/dev/null
+wait_for "Plan some drinks"
+photo android-4-shortcut
+
+"$ADB" logcat -d > smoke/logcat.txt; "$ADB" exec-out screencap -p > smoke/android-failed.png; exit 1; }
 # Reads the screen until the words appear. The emulator is slow, and a screen that
 # is still loading reads as empty, so a fixed wait would give false alarms.
 wait_for() {

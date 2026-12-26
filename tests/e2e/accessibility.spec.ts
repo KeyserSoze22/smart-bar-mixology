@@ -9,8 +9,8 @@ import { expect, open, test } from './helpers';
 // Finished screens only; colours halfway through a fade are not what people read.
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-const SCREENS = ['', 'drink/bramble', 'drink/mint-lime-cooler', 'bar', 'lab', 'list', 'learn', 'learn/syrups', 'learn/fixes', 'learn/sensible', 'edit', 'settings'];
-const DATA = { have: ['gin', 'lemon', 'lime', 'mint', 'soda-water', 'white-rum'], favourites: ['negroni'], menu: [{ id: 'mojito', servings: 4 }], ticked: ['+Ice'], extras: ['Ice'], notes: { bramble: 'More lemon' } };
+const SCREENS = ['', 'drink/bramble', 'drink/mint-lime-cooler', 'bar', 'lab', 'list', 'learn', 'learn/syrups', 'learn/fixes', 'learn/sensible', 'edit', 'settings', 'sky'];
+const DATA = { have: ['gin', 'lemon', 'lime', 'mint', 'soda-water', 'white-rum'], favourites: ['negroni'], menu: [{ id: 'mojito', servings: 4 }], ticked: ['+Ice'], extras: ['Ice'], notes: { bramble: 'More lemon' }, tried: { negroni: 'great', bramble: 'good', mojito: 'no' } };
 
 for (const theme of ['light', 'dark'] as const) {
   for (const hash of SCREENS) {
@@ -38,6 +38,22 @@ test('the filter sheet passes and keeps focus inside', async ({ page }) => {
   const { violations } = await new AxeBuilder({ page }).include('dialog').analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
   expect(await page.evaluate(() => document.activeElement?.closest('dialog') !== null)).toBe(true);
+});
+
+test('the running timer and the share sheet pass', async ({ page }) => {
+  await open(page, 'drink/negroni');
+  for (const theme of ['light', 'dark']) {
+    await page.goto('./#/drink/negroni');
+    await page.reload();
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    await page.getByRole('button', { name: /^Start .+ timer$/ }).click();
+    const timer = await new AxeBuilder({ page }).include('.steps').analyze();
+    expect(timer.violations.map((v) => v.id), theme).toEqual([]);
+    await page.getByRole('button', { name: 'Share recipe' }).click();
+    await expect(page.getByRole('img', { name: 'Picture of the Negroni recipe' })).toBeVisible();
+    const sheet = await new AxeBuilder({ page }).include('dialog').analyze();
+    expect(sheet.violations.map((v) => v.id), theme).toEqual([]);
+  }
 });
 
 test('the age question passes too', async ({ page }) => {

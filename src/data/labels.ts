@@ -3,7 +3,11 @@
 // The words shown for each internal id, kept in one place so filters, cards and
 // search always agree.
 // ============================================================================
+import type { Verdict } from '../state/saved';
 import type { Base, Method, Role, Style, Taste } from './types';
+
+/** Answers to "Have you tried it?". */
+export const VERDICT_LABELS: Record<Verdict, string> = { no: 'Not for me', good: 'Good', great: 'Great' };
 
 export const BASE_LABELS: Record<Base, string> = {
   gin: 'Gin',

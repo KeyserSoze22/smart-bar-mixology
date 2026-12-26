@@ -12,7 +12,7 @@ import { Preferences } from '@capacitor/preferences';
 import { RECIPES } from '../data/recipes';
 import type { Recipe } from '../data/types';
 import { matchRecipe } from '../lib/match';
-import { EMPTY, localSettings, MAX_RECENT, sanitize, type Saved, type Settings } from './saved';
+import { EMPTY, localSettings, MAX_RECENT, sanitize, type Saved, type Settings, type Verdict } from './saved';
 
 const KEY = 'smart-bar-v5';
 let state: Saved = structuredClone(EMPTY);
@@ -127,9 +127,18 @@ export const actions = {
     else delete notes[id];
     update({ notes });
   },
+  /** null means "not tried yet". Changing the verdict keeps the drink's place in the sky. */
+  setTried: (id: string, verdict: Verdict | null) => {
+    const tried = { ...state.tried };
+    if (verdict) tried[id] = verdict;
+    else delete tried[id];
+    update({ tried });
+  },
   saveRecipe: (recipe: Recipe) => update({ custom: [...state.custom.filter((r) => r.id !== recipe.id), recipe] }),
-  deleteRecipe: (id: string) =>
-    update({ custom: state.custom.filter((r) => r.id !== id), favourites: state.favourites.filter((x) => x !== id), menu: state.menu.filter((m) => m.id !== id), recent: state.recent.filter((x) => x !== id) }),
+  deleteRecipe: (id: string) => {
+    actions.setTried(id, null);
+    update({ custom: state.custom.filter((r) => r.id !== id), favourites: state.favourites.filter((x) => x !== id), menu: state.menu.filter((m) => m.id !== id), recent: state.recent.filter((x) => x !== id) });
+  },
 
   set: (patch: Partial<Settings>) => update({ settings: { ...state.settings, ...patch } }),
 
