@@ -1,0 +1,18 @@
+# Monthly update proposals, grouped so there are only a few to review.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      native: { patterns: ['@capacitor*'] }
+      web: { patterns: ['*'], exclude-patterns: ['@capacitor*'] }
+    ignore:
+      # Capacitor and TypeScript major versions need changes by hand.
+      - { dependency-name: '@capacitor*', update-types: ['version-update:semver-major'] }
+      - { dependency-name: typescript, update-types: ['version-update:semver-major', 'version-update:semver-minor'] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ['*'] }
