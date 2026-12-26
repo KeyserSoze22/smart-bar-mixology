@@ -43,9 +43,9 @@ android {
     }
     buildTypes {
         release {
-            if (keyFile.exists()) {
-                signingConfig signingConfigs.release
-            }
+            // Without your key the app is signed with a test key: fine for installing
+            // by hand, and refused by Google Play.
+            signingConfig keyFile.exists() ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

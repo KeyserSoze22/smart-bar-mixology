@@ -1,19 +1,21 @@
 # ============================================================================
-# MOBILE: prove that the iOS and Android apps build and start
+# MOBILE: build the phone apps, prove that they start, and offer them for download
 #
-#   android   debug APK, started on an emulator; the APK can be installed
-#   ios       simulator build, started on an iPhone simulator
+#   android   an optimized APK, started on an emulator
+#   ios       an unsigned IPA for iPhone and iPad, and a build started on a simulator
+#   release   for a version tag such as v5.1.0: puts both files on the Releases page
 #
-# Each job saves a screenshot of the running app. Nothing here is signed or sent
-# to a store, so no secrets are needed.
+# The APK is signed with a test key unless the ANDROID_KEYSTORE secrets exist. The
+# IPA must be signed with an Apple ID before an iPhone accepts it. See
+# docs/APP_STORES.md.
 # ============================================================================
 name: Mobile
 on:
   push:
     branches: [main]
-    paths: [src/**, public/**, ios/**, android/**, capacitor.config.ts, package-lock.json, .github/workflows/mobile.yml]
+    tags: ['v*.*.*']
   pull_request:
-    paths: [src/**, public/**, ios/**, android/**, capacitor.config.ts, package-lock.json, .github/workflows/mobile.yml]
+    paths: [src/**, public/**, ios/**, android/**, scripts/**, capacitor.config.ts, package-lock.json, .github/workflows/mobile.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,28 +29,43 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 21, cache: gradle }
       - run: npm ci
       - run: npm run native:sync -- android
-      # The release build is unsigned here; building it proves code shrinking works.
-      - run: ./gradlew assembleDebug assembleRelease --console=plain
+      # Only runs once the owner has added a key; pull requests from others never see it.
+      - name: Use the owner's signing key
+        if: env.HAS_KEY == 'true' && github.event_name != 'pull_request'
         working-directory: android
+        run: |
+          printf '%s' "$KEYSTORE" | base64 -d > upload.jks
+          printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=upload\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > key.properties
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - run: ./gradlew assembleRelease --console=plain
+        working-directory: android
+      - run: mkdir -p out && cp android/app/build/outputs/apk/release/app-release.apk out/smart-bar-mixology.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: smart-bar-android-debug, path: android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 30 }
+        with: { name: smart-bar-android, path: out/, retention-days: 30 }
       - name: Start the app on an emulator
-        run: bash scripts/ci/android-smoke.sh
+        run: bash scripts/ci/android-smoke.sh out/smart-bar-mixology.apk
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: android-screenshot, path: smoke/, retention-days: 30 }
 
   ios:
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix: { runner: [xcode-27, macos-26] }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,13 +74,21 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run native:sync -- ios
-      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Build for iPhone and iPad
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO -quiet build
+          mkdir -p out/Payload && cp -R build/device/Build/Products/Release-iphoneos/App.app out/Payload/
+          (cd out && zip -qry smart-bar-mixology-unsigned.ipa Payload && rm -r Payload)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'smart-bar-ios-${{ matrix.runner }}', path: out/, retention-days: 30 }
+      - name: Build for the simulator
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO -quiet build
       - name: Start the app on a simulator
         run: bash scripts/ci/ios-smoke.sh
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-screenshot
+          name: ios-screenshot-${{ matrix.runner }}
           path: |
             smoke/
             ios/App/CapApp-SPM/Package.swift
