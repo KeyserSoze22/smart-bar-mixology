@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The drink is a sour in its real proportions: 2 parts spirit, 3/4 citrus, 3/4 sweet. -->
+  <defs><clipPath id="bowl"><path d="M106 150C106 262 172 316 256 316S406 262 406 150Z"/></clipPath></defs>
+  <g clip-path="url(#bowl)">
+    <rect x="96" y="176" width="320" height="34" fill="#f4a3b5"/>
+    <rect x="96" y="210" width="320" height="34" fill="#c4da4e"/>
+    <rect x="96" y="244" width="320" height="80" fill="#f0a040"/>
+  </g>
+  <path d="M106 150C106 262 172 316 256 316S406 262 406 150Z" fill="none" stroke="#ffffff" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M256 316V416M178 420Q256 398 334 420" fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="394" cy="146" r="50" fill="#e8492a"/>
+  <circle cx="394" cy="146" r="39" fill="#ffe3d3"/>
+  <circle cx="394" cy="146" r="34" fill="#ff8a62"/>
+  <path d="M394 112V180M364.500 129L423.500 163M423.500 129L364.500 163" stroke="#ffe3d3" stroke-width="6"/>
+</svg>
