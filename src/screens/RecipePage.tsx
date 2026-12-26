@@ -1,0 +1,234 @@
+// ============================================================================
+// ONE RECIPE
+// Picture and numbers first, then ingredients, method, pitcher maths and notes.
+// Tapping an ingredient or a step ticks it off while you work.
+// ============================================================================
+import { useEffect, useRef, useState } from 'react';
+import { DrinkArt } from '../components/DrinkArt';
+import { BalanceMeter, DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Stats, Stepper, StepTimer, Switch, tint, toast } from '../components/ui';
+import { GLASSES } from '../data/glassware';
+import { ingredient, inSentence } from '../data/ingredients';
+import { METHOD_LABELS } from '../data/labels';
+import type { Line, Recipe } from '../data/types';
+import { batch, canBatch } from '../lib/batch';
+import { isNative, shareText, tap, WEB_URL } from '../lib/device';
+import { matchRecipe, shelfId } from '../lib/match';
+import { similar } from '../lib/search';
+import { analyseRecipe } from '../lib/strength';
+import { listWords, stepsFor } from '../lib/steps';
+import { formatLine, formatVolume, type UnitSystem } from '../lib/units';
+import { go } from '../state/router';
+import { actions, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
+import { startDraft } from './Editor';
+
+/** Ticks for one kind of row. They reset when you leave the recipe. */
+function useTicks(): [ReadonlySet<number>, (i: number) => void, () => void] {
+  const [ticks, setTicks] = useState<ReadonlySet<number>>(new Set());
+  const toggle = (i: number) => {
+    tap();
+    setTicks((old) => {
+      const next = new Set(old);
+      if (!next.delete(i)) next.add(i);
+      return next;
+    });
+  };
+  return [ticks, toggle, () => setTicks(new Set())];
+}
+
+/** Plain text for sharing: easy to read in any message app. */
+function recipeText(recipe: Recipe, units: UnitSystem, servings: number): string {
+  const lines = recipe.lines.map((l) => `${formatLine(l, units, servings)} ${ingredient(l.id).name}${l.optional ? ' (optional)' : ''}`);
+  const steps = stepsFor(recipe).map((s, i) => `${i + 1}. ${s.text}`);
+  const link = recipe.custom ? '' : `\n\n${WEB_URL}#/drink/${recipe.id}`;
+  return `${recipe.name}${servings > 1 ? ` (${servings} drinks)` : ''}\n\n${lines.join('\n')}\n\n${steps.join('\n')}${link}`;
+}
+
+const WHEN: Partial<Record<NonNullable<Line['when']>, string>> = { muddle: 'muddled', top: 'to top', float: 'floated', sink: 'poured in to sink', rinse: 'to rinse the glass', side: 'on the side' };
+
+/** Saves shortly after you stop typing, and at once when you leave. */
+function NoteBox({ id, note }: { id: string; note: string }) {
+  const [text, setText] = useState(note);
+  const latest = useRef(note);
+  const save = () => {
+    if (latest.current !== note) actions.setNote(id, latest.current);
+  };
+  useEffect(() => {
+    if (text === note) return;
+    const timer = setTimeout(() => actions.setNote(id, text), 600);
+    return () => clearTimeout(timer);
+  }, [id, note, text]);
+  return <textarea id="note" rows={3} maxLength={2000} value={text} placeholder="What you changed, or who liked it" onChange={(e) => { latest.current = e.target.value; setText(e.target.value); }} onBlur={save} />;
+}
+
+export function RecipePage({ id }: { id: string }) {
+  const recipes = useRecipes();
+  const saved = useSaved();
+  const have = useSetOf(saved.have);
+  // A drink already on the list opens at the size you planned.
+  const [servings, setServings] = useState(() => saved.menu.find((m) => m.id === id)?.servings ?? 1);
+  const [ingredientsDone, tickIngredient, clearIngredients] = useTicks();
+  const [stepsDone, tickStep, clearSteps] = useTicks();
+
+  const [finished, setFinished] = useState(0); // counts, so finishing again sends another comet
+
+  const recipe = recipes.find((r) => r.id === id);
+  const exists = Boolean(recipe);
+  useEffect(() => {
+    if (exists) actions.visit(id);
+  }, [id, exists]);
+  if (!recipe) {
+    return <Page title="Drink not found" back><Empty title="That drink is not here" action={<a className="button" href="#/">See all drinks</a>}>It may have been renamed or deleted, or hidden by zero-proof mode.</Empty></Page>;
+  }
+
+  const { units, keepAwake } = saved.settings;
+  const analysis = analyseRecipe(recipe);
+  const steps = stepsFor(recipe);
+  const match = matchRecipe(recipe, have);
+  const swaps = new Map(match.swaps.map((s) => [s.need, s.use]));
+  const favourite = saved.favourites.includes(id);
+  const onMenu = saved.menu.find((m) => m.id === id);
+  const pitcher = servings > 1 && canBatch(recipe) ? batch(recipe, servings) : null;
+  const anyDone = ingredientsDone.size + stepsDone.size > 0;
+
+  const addToList = () => {
+    tap();
+    const undo = undoPoint('menu');
+    actions.setServings(id, servings);
+    toast(onMenu ? `List changed to ${servings}` : 'Added to your list', onMenu ? { label: 'Undo', run: undo } : { label: 'View list', run: () => go('/list') });
+  };
+  const remove = () => {
+    const undo = undoPoint('custom', 'favourites', 'menu', 'recent');
+    actions.deleteRecipe(id);
+    go('/');
+    toast(`${recipe.name} deleted`, { label: 'Undo', run: undo });
+  };
+  /** Opens a copy in the editor; the original stays as it is. */
+  const makeOwn = () => {
+    startDraft({ ...recipe, name: `My ${recipe.name}`.slice(0, 60) });
+    go('/edit/new');
+  };
+  const finishStep = (i: number) => {
+    tickStep(i);
+    if (!stepsDone.has(i) && stepsDone.size === steps.length - 1) {
+      toast('That is everything. Enjoy.');
+      setFinished(finished + 1);
+    }
+  };
+
+  const share = async () => {
+    const result = await shareText(recipe.name, recipeText(recipe, units, servings));
+    if (result === 'copied') toast('Recipe copied');
+    if (result === 'failed') toast('Could not share from this browser');
+  };
+
+  return (
+    <Page
+      title={recipe.name}
+      back
+      className="recipe"
+      actions={
+        <>
+          <IconButton icon="star" filled={favourite} pressed={favourite} label="Favorite" onClick={() => { tap(); actions.toggleFavourite(id); }} />
+          <IconButton icon="share" label="Share recipe" onClick={() => void share()} />
+          {!isNative && <span className="only-wide"><IconButton icon="print" label="Print recipe" onClick={() => window.print()} /></span>}
+        </>
+      }
+    >
+      {finished > 0 && <i className="comet" key={finished} aria-hidden="true" />}
+      <section className="hero" style={tint(recipe)}>
+        <DrinkArt {...recipe} crop orbit />
+        <div>
+          <p className="hero-facts">{METHOD_LABELS[recipe.method]}, {GLASSES[recipe.glass].name.toLowerCase()}</p>
+          {recipe.blurb && <p className="lead">{recipe.blurb}</p>}
+          {recipe.aka && <p className="small">Also called {listWords(recipe.aka)}</p>}
+        </div>
+        <Stats analysis={analysis} />
+      </section>
+
+      <div className="columns">
+        <section aria-labelledby="ingredients">
+          <div className="section-head">
+            <h2 id="ingredients">Ingredients</h2>
+            <Stepper value={servings} min={1} max={24} label="Servings" format={(n) => (n === 1 ? '1 drink' : `${n} drinks`)} onChange={setServings} />
+          </div>
+          <RatioBar analysis={analysis} units={units} legend />
+          <ul className="lines">
+            {recipe.lines.map((line, i) => {
+              const item = ingredient(line.id);
+              const swap = swaps.get(line.id);
+              const missing = have.size > 0 && !swap && match.missing.includes(shelfId(line.id));
+              const notes = [line.when && WHEN[line.when], line.optional && 'optional'].filter(Boolean).join(', ');
+              return (
+                <li key={i}>
+                  <button type="button" aria-pressed={ingredientsDone.has(i)} onClick={() => tickIngredient(i)}>
+                    <i data-role={item.role} />
+                    <b>{formatLine(line, units, servings)}</b>
+                    <span>
+                      {item.name}{notes && <em>, {notes}</em>}
+                      {swap && <small className="swap">You could use {inSentence(swap)}</small>}
+                      {missing && <small className="missing">Not in your bar{item.subs?.length ? `; try ${inSentence(item.subs[0]!)}` : ''}</small>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <BalanceMeter analysis={analysis} />
+
+          {pitcher && (
+            <section className="panel pitcher" aria-labelledby="pitcher">
+              <h3 id="pitcher">Make it as a pitcher</h3>
+              <ol>
+                <li>Combine the {listWords(pitcher.jug.map((l) => inSentence(l.id)))} in a jug.</li>
+                <li>Add <b>{formatVolume(Math.round(pitcher.waterOz * 2) / 2, units)}</b> of cold water. It replaces the ice that melts when you mix one drink.</li>
+                <li>Chill for at least 2 hours. You will have about <b>{formatVolume(Math.round(pitcher.jugOz * 2) / 2, units)}</b>; pour <b>{formatVolume(pitcher.jugOz / servings, units)}</b> per drink.</li>
+                {pitcher.perGlass.length > 0 && <li>Add to each glass: {listWords(pitcher.perGlass.map((l) => `${formatLine(l, units)} ${inSentence(l.id)}`))}.</li>}
+              </ol>
+              <p className="small">{pitcher.keeps}</p>
+            </section>
+          )}
+        </section>
+
+        <section aria-labelledby="method">
+          <div className="section-head">
+            <h2 id="method">Method</h2>
+            {anyDone && <button type="button" className="text-button" onClick={() => { clearIngredients(); clearSteps(); }}>Reset ticks</button>}
+          </div>
+          <ol className="steps">
+            {steps.map((step, i) => (
+              <li key={i} data-done={stepsDone.has(i)}>
+                <button type="button" aria-pressed={stepsDone.has(i)} onClick={() => finishStep(i)}>{step.text}</button>
+                {step.seconds && <StepTimer seconds={step.seconds} motion={/shake/i.test(step.text) ? 'shake' : /stir/i.test(step.text) ? 'stir' : 'wait'} onDone={() => { if (!stepsDone.has(i)) finishStep(i); }} />}
+              </li>
+            ))}
+          </ol>
+          <Switch label="Keep the screen on" checked={keepAwake} onChange={(on) => actions.set({ keepAwake: on })} />
+          {recipe.why && <div className="why"><h3>Why it works</h3><p>{recipe.why}</p></div>}
+        </section>
+      </div>
+
+      <div className="recipe-actions">
+        {onMenu?.servings === servings ? (
+          <a className="button on-list" href="#/list"><Icon name="check" />{servings > 1 ? `${servings} on your list` : 'On your list'}</a>
+        ) : (
+          <button type="button" className="button primary" onClick={addToList}>
+            <Icon name="plus" />{onMenu ? `Change list from ${onMenu.servings} to ${servings}` : servings > 1 ? `Add ${servings} to shopping list` : 'Add to shopping list'}
+          </button>
+        )}
+        <button type="button" className="button" onClick={makeOwn}><Icon name="copy" />Make my own version</button>
+        {recipe.custom && <a className="button" href={`#/edit/${id}`}><Icon name="edit" />Edit</a>}
+        {recipe.custom && <button type="button" className="button quiet" onClick={remove}><Icon name="trash" />Delete</button>}
+      </div>
+
+      <section className="notes">
+        <h2><label htmlFor="note">Your notes</label></h2>
+        <NoteBox id={id} note={saved.notes[id] ?? ''} />
+      </section>
+
+      <section className="similar">
+        <h2>Try next</h2>
+        <DrinkGrid recipes={similar(recipe, recipes)} mark />
+      </section>
+    </Page>
+  );
+}

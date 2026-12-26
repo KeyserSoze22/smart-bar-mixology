@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="sky" cx=".78" cy=".1" r="1.1"><stop offset="0" stop-color="#4a2196"/><stop offset=".5" stop-color="#1c1354"/><stop offset="1" stop-color="#0a0824"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#sky)"/><g transform="translate(20.47999999999999 20.47999999999999) scale(0.92)">
+  <!-- A sour in its real proportions (2 parts spirit, 3/4 citrus, 3/4 sweet), ringed like Saturn, with an orange for a sun. -->
+  <defs>
+    <clipPath id="bowl"><path d="M112 156C112 262 176 314 256 314S400 262 400 156Z"/></clipPath>
+    <radialGradient id="planet" cx=".32" cy=".26" r=".85"><stop offset="0" stop-color="#b58cff"/><stop offset=".55" stop-color="#6a3fd6"/><stop offset="1" stop-color="#2b1a78"/></radialGradient>
+  </defs>
+  <g fill="#ffffff"><circle cx="96" cy="70" r="5"/><circle cx="452" cy="300" r="5"/><circle cx="70" cy="356" r="4"/><circle cx="300" cy="44" r="4" opacity=".8"/><circle cx="420" cy="428" r="4" opacity=".8"/>
+    <path d="M140 408Q140 424 156 424Q140 424 140 440Q140 424 124 424Q140 424 140 408Z"/></g>
+  <circle cx="252" cy="222" r="150" fill="url(#planet)"/>
+  <path d="M34 262a222 54 0 0 1 444 0" transform="rotate(-15 256 262)" fill="none" stroke="#7ff0cb" stroke-width="13" stroke-linecap="round" opacity=".6"/>
+  <g clip-path="url(#bowl)">
+    <rect x="96" y="180" width="320" height="34" fill="#ff9fb8"/>
+    <rect x="96" y="214" width="320" height="34" fill="#cbe65a"/>
+    <rect x="96" y="248" width="320" height="80" fill="#ffa63d"/>
+  </g>
+  <path d="M112 156C112 262 176 314 256 314S400 262 400 156Z" fill="none" stroke="#ffffff" stroke-width="19" stroke-linejoin="round"/>
+  <path d="M256 314V414M180 418Q256 397 332 418" fill="none" stroke="#ffffff" stroke-width="19" stroke-linecap="round"/>
+  <path d="M478 262a222 54 0 0 1 -444 0" transform="rotate(-15 256 262)" fill="none" stroke="#7ff0cb" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="130" cy="347" r="17" fill="#ffffff"/>
+  <circle cx="390" cy="150" r="48" fill="#ff7a2e"/>
+  <circle cx="390" cy="150" r="38" fill="#fff0d9"/>
+  <circle cx="390" cy="150" r="33" fill="#ffb14d"/>
+  <path d="M390 117V183M361.400 133.500L418.600 166.500M418.600 133.500L361.400 166.500" stroke="#fff0d9" stroke-width="6"/>
+</g></svg>

@@ -1,0 +1,164 @@
+// ============================================================================
+// SAVED DATA SHAPE AND VALIDATION
+// Everything the app remembers, and the gatekeeper that checks it.
+//
+// Saved data can be damaged, come from an older version, or arrive in a backup
+// file somebody else made. sanitize() never trusts it: anything with the wrong
+// type, an unknown ingredient or an absurd size is dropped, and the rest is kept.
+// ============================================================================
+import { FIZZY, INGREDIENTS } from '../data/ingredients';
+import { GLASSES } from '../data/glassware';
+import { BASE_LABELS, METHOD_LABELS, STYLE_LABELS } from '../data/labels';
+import type { GarnishArt, Line, Recipe } from '../data/types';
+import type { Region } from '../lib/strength';
+import type { UnitSystem } from '../lib/units';
+
+export type Theme = 'auto' | 'light' | 'dark';
+
+export interface Settings {
+  units: UnitSystem;
+  region: Region;
+  theme: Theme;
+  keepAwake: boolean;
+  haptics: boolean;
+  /** A short tone when a timer ends. */
+  sound: boolean;
+  /** False once the "set up your bar" card has been closed. */
+  hint: boolean;
+  /** null until the first-run question is answered. */
+  show: null | 'all' | 'zero';
+}
+
+export interface Saved {
+  version: 1;
+  have: string[];
+  favourites: string[];
+  /** Last drinks opened, newest first. */
+  recent: string[];
+  menu: { id: string; servings: number }[];
+  ticked: string[];
+  extras: string[];
+  custom: Recipe[];
+  notes: Record<string, string>;
+  settings: Settings;
+}
+
+export const EMPTY: Saved = {
+  version: 1,
+  have: [],
+  favourites: [],
+  recent: [],
+  menu: [],
+  ticked: [],
+  extras: [],
+  custom: [],
+  notes: {},
+  settings: { units: 'oz', region: 'us', theme: 'dark', keepAwake: false, haptics: true, sound: true, hint: true, show: null },
+};
+
+export const MAX_RECENT = 8;
+
+/** First-run units and drink sizes for the person's own country. */
+export function localSettings(language: string): Settings {
+  const country = /-([A-Z]{2})\b/.exec(language)?.[1];
+  return {
+    ...EMPTY.settings,
+    units: !country || country === 'US' ? 'oz' : 'ml',
+    region: country === 'GB' ? 'uk' : country === 'AU' || country === 'NZ' ? 'au' : 'us',
+  };
+}
+
+// --- Small checkers ---------------------------------------------------------
+type Unknown = Record<string, unknown>;
+const isObject = (v: unknown): v is Unknown => typeof v === 'object' && v !== null && !Array.isArray(v);
+const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
+const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
+const strings = (v: unknown, maxItems: number, maxLength = 80): string[] =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && x.length > 0).map((x) => x.slice(0, maxLength)))].slice(0, maxItems) : [];
+const number = (v: unknown, min: number, max: number, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback);
+const known = (id: string): boolean => Object.hasOwn(INGREDIENTS, id);
+
+const UNITS = ['oz', 'dash', 'drop', 'barspoon', 'tsp', 'pinch', 'leaf', 'sprig', 'slice', 'piece', 'cube', 'scoop'] as const;
+const TIMINGS = ['muddle', 'top', 'float', 'sink', 'rinse', 'side'] as const;
+const ART = ['none', 'lime', 'lemon', 'orange', 'grapefruit', 'peel', 'cherry', 'mint', 'olive', 'celery', 'pineapple', 'berry', 'strawberry', 'cucumber', 'dust', 'beans', 'chili', 'basil', 'rosemary', 'cinnamon'] as const satisfies readonly GarnishArt[];
+const RIMS = ['salt', 'chili', 'sugar'] as const;
+const keys = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[];
+
+/** Checks one of the user's own recipes. Returns null if it cannot be used. */
+export function sanitizeRecipe(input: unknown): Recipe | null {
+  if (!isObject(input)) return null;
+  const name = text(input.name, 60).trim();
+  const id = text(input.id, 60);
+  if (!name || !/^my-[a-z0-9-]+$/.test(id) || !Array.isArray(input.lines)) return null;
+
+  const lines = input.lines.slice(0, 20).flatMap((raw): Line[] => {
+    if (!isObject(raw) || typeof raw.id !== 'string' || !known(raw.id)) return [];
+    const line: Line = { id: raw.id as Line['id'], amount: number(raw.amount, 0.01, 64, 1), unit: oneOf(raw.unit, UNITS, 'oz') };
+    if (TIMINGS.includes(raw.when as never)) line.when = raw.when as Line['when'];
+    if (raw.optional === true) line.optional = true;
+    return [line];
+  });
+  if (!lines.length) return null;
+
+  // Never shake, stir or blend anything fizzy: add it at the end instead.
+  const method = oneOf(input.method, keys(METHOD_LABELS), 'shake');
+  if (method !== 'build') for (const line of lines) if (FIZZY.has(line.id) && (!line.when || line.when === 'muddle')) line.when = 'top';
+
+  const colors = strings(input.colors, 4).filter((c) => /^#[0-9a-f]{6}$/i.test(c));
+  return {
+    id,
+    name,
+    custom: true,
+    base: oneOf(input.base, keys(BASE_LABELS), 'aperitif'),
+    style: oneOf(input.style, keys(STYLE_LABELS), 'sour'),
+    method,
+    glass: oneOf(input.glass, keys(GLASSES), 'rocks'),
+    ice: oneOf(input.ice, ['none', 'cubes', 'large', 'crushed', 'blended'] as const, 'cubes'),
+    taste: [],
+    lines,
+    garnish: text(input.garnish, 80) || 'None',
+    blurb: text(input.blurb, 400),
+    why: '',
+    colors: colors.length ? colors : ['#d9a45c', '#ecc890'],
+    art: oneOf(input.art, ART, 'none'),
+    ...(input.foam === true ? { foam: true } : {}),
+    ...(RIMS.includes(input.rim as never) ? { rim: input.rim as Recipe['rim'] } : {}),
+    ref: 'house',
+  };
+}
+
+/** Turns anything into valid saved data. */
+export function sanitize(input: unknown): Saved {
+  if (!isObject(input)) return structuredClone(EMPTY);
+  const s = isObject(input.settings) ? input.settings : {};
+  const notes: Record<string, string> = {};
+  if (isObject(input.notes)) {
+    for (const [id, note] of Object.entries(input.notes).slice(0, 1000)) {
+      // Own keys only, so a crafted "__proto__" entry cannot do anything.
+      if (/^[a-z0-9-]{1,60}$/.test(id) && text(note, 2000)) notes[id] = text(note, 2000);
+    }
+  }
+  return {
+    version: 1,
+    have: strings(input.have, 500).filter(known),
+    favourites: strings(input.favourites, 1000),
+    recent: strings(input.recent, MAX_RECENT),
+    menu: Array.isArray(input.menu)
+      ? input.menu.slice(0, 60).flatMap((m) => (isObject(m) && text(m.id, 60) ? [{ id: text(m.id, 60), servings: Math.round(number(m.servings, 1, 99, 1)) }] : []))
+      : [],
+    ticked: strings(input.ticked, 500),
+    extras: strings(input.extras, 100, 60),
+    custom: Array.isArray(input.custom) ? input.custom.slice(0, 500).flatMap((r) => sanitizeRecipe(r) ?? []) : [],
+    notes,
+    settings: {
+      units: oneOf(s.units, ['oz', 'ml', 'cl'] as const, 'oz'),
+      region: oneOf(s.region, ['us', 'uk', 'au'] as const, 'us'),
+      theme: oneOf(s.theme, ['auto', 'light', 'dark'] as const, 'dark'),
+      keepAwake: s.keepAwake === true,
+      haptics: s.haptics !== false,
+      sound: s.sound !== false,
+      hint: s.hint !== false,
+      show: s.show === 'all' || s.show === 'zero' ? s.show : null,
+    },
+  };
+}

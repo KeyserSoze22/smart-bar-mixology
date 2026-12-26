@@ -1,17 +1,25 @@
-# Temporary & backup files
+# Dependencies and build output
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+store/screenshots/
+smoke/
+build/
+
+# Signing material must never be committed
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+key.properties
+.env*
+
+# Scratch and OS
 *.bak*
 *.tmp
-_temp*
-
-# Scratch & OS
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# Separate documents / unrelated projects
-*.pdf
-destin_vacation_itinerary.html
-destin_drinks_and_bar_guide.html
-Smart Bar Mixology.html
-fence_crm_setup_checklist.html
-playground/

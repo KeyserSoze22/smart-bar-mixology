@@ -1,0 +1,37 @@
+# How the recipes were chosen and checked
+
+## Sources
+79 recipes were compared with the official list of the [International Bartenders Association](https://iba-world.com/cocktails/all-cocktails/) (IBA), read in December 2026. The rest are long-established drinks, modern recipes in general use, and house recipes built on the ratios below. In the data, `ref` says which: `iba`, `classic`, `modern` or `house`.
+
+The official list is in milliliters. This app uses 1 oz = 30 ml, the usual bar rounding, and rounds to a quarter ounce. Where a recipe differs on purpose, "Why it works" on that recipe says so.
+
+Only the amounts were compared. All descriptions and instructions here were written for this app.
+
+## Ratios
+| Family | Ratio | Example |
+| --- | --- | --- |
+| Sour | 2 spirit : ¾ sour : ¾ sweet | Daiquiri |
+| Daisy | 2 spirit : ¾ sour : ¾ liqueur | Margarita |
+| Collins | 2 spirit : 1 sour : ¾ sweet, topped with soda | Tom Collins |
+| Highball | 1 spirit : 2 to 3 mixer | Gin and Tonic |
+| Old Fashioned | 2 spirit : ¼ sweet, bitters | Old Fashioned |
+| Manhattan | 2 spirit : 1 vermouth, bitters | Manhattan |
+| Equal parts | 1 : 1 : 1 | Negroni |
+
+## Numbers in the app are estimates
+- **Strength** uses a typical strength for each style. Your bottle may differ; the label is right.
+- **Water from ice** uses a formula for stirred and shaken drinks credited to bar scientist Dave Arnold. We could not check the formula against his original text. Its results fall in or close to the finished strengths he publishes.
+- **Balance** compares sugar with acid, using typical values. It ignores bitterness, bubbles and temperature, so taste first.
+- **Standard drinks** use 14 g of alcohol for the US, 10 g for Australia and 8 g for a UK unit.
+
+Do not use the numbers to decide whether you can drive. If you have been drinking, don't.
+
+## What changed from version 4
+- Large vessels with about 5 oz of spirit became single drinks of a normal size.
+- Branded, venue and trademarked drink names became generic ones, and near-duplicates were merged.
+- Prices were removed. They were fixed numbers typed into the code, not live prices.
+
+The old version is kept under the Git tag `v4.4-legacy`.
+
+## Adding a recipe
+Add an entry in `src/data/recipes/`, then run `npm run check`. The tests check ingredients, balance, strength, glass size, spelling and brand names.
