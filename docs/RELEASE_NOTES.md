@@ -9,7 +9,8 @@
 - Rebuilt from the ground up: 170 brand-neutral recipes, each one normal drink
 - See what you can make with what you own, and what to buy next
 - Ratio lab, pitcher amounts, one shopping list, short guides, your own recipes
-- Search that forgives typing mistakes, Undo, light and dark
+- A cosmic look: every drink is a planet lit in its own color. Dark by default, light in Settings
+- Search that forgives typing mistakes, and Undo
 - Works offline. No account, no ads, no tracking
 
 Updating the Android app from an earlier test build? Save a backup in Settings first, uninstall, then install this one and restore.

@@ -145,8 +145,11 @@ export async function saveFile(name: string, contents: string): Promise<boolean>
 /** Keeps the clock and battery readable when the app's theme differs from the phone's. */
 export function matchStatusBar(theme: 'auto' | 'light' | 'dark'): void {
   if (!isNative) return;
+  // Before version 140, Android's WebView stops short of the clock, which then sits on
+  // the window's own dark color whatever the theme is.
+  const webView = Number(/Chrome\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 999);
   // DARK means light icons for a dark page.
-  const style = { auto: SystemBarsStyle.Default, light: SystemBarsStyle.Light, dark: SystemBarsStyle.Dark }[theme];
+  const style = webView < 140 ? SystemBarsStyle.Dark : { auto: SystemBarsStyle.Default, light: SystemBarsStyle.Light, dark: SystemBarsStyle.Dark }[theme];
   void SystemBars.setStyle({ style }).catch(() => {});
 }
 

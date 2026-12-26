@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ROLE_LABELS } from '../data/labels';
 import type { Recipe } from '../data/types';
+import { glow } from '../lib/color';
 import { buzz, chime, prepareSound, tap } from '../lib/device';
 import { analyseRecipe, balance, drinkCount, REGIONS, STRENGTH_LABELS, strengthBand, type Analysis } from '../lib/strength';
 import { formatVolume, type UnitSystem } from '../lib/units';
@@ -266,8 +267,9 @@ export function StepTimer({ seconds, motion, onDone }: { seconds: number; motion
 }
 
 // --- Drink card -------------------------------------------------------------
-/** Sets the card's tint from the drink's own colour. */
-export const tint = (recipe: Recipe) => ({ '--drink': recipe.colors[Math.floor(recipe.colors.length / 2)] }) as React.CSSProperties;
+/** Hands a panel its drink's color, and the brighter version used as light. */
+export const tintOf = (color: string) => ({ '--drink': color, '--glow': glow(color) }) as React.CSSProperties;
+export const tint = (recipe: Recipe) => tintOf(recipe.colors[Math.floor(recipe.colors.length / 2)]!);
 
 export function DrinkCard({ recipe, note, ready }: { recipe: Recipe; note?: string; ready?: boolean }) {
   const { favourites, settings } = useSaved();

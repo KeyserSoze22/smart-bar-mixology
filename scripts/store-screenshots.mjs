@@ -23,7 +23,7 @@ const SCREENS = [
   ['3-my-bar', 'bar'],
   ['4-lab', 'lab'],
   ['5-list', 'list'],
-  ['6-dark', 'drink/jungle-bird', 'dark'],
+  ['6-light', 'drink/jungle-bird', 'light'],
 ];
 const README = { '1-drinks': 'drinks', '2-recipe': 'recipe', '4-lab': 'lab' };
 const EXAMPLE = {
@@ -52,10 +52,10 @@ async function photograph({ width, height, scale }, hash, theme, paths) {
 
 for (const [size, view] of Object.entries(SIZES)) {
   await mkdir(`store/screenshots/${size}`, { recursive: true });
-  await Promise.all(SCREENS.map(([name, hash, theme = 'light']) => photograph(view, hash, theme, [`store/screenshots/${size}/${name}.png`])));
+  await Promise.all(SCREENS.map(([name, hash, theme = 'dark']) => photograph(view, hash, theme, [`store/screenshots/${size}/${name}.png`])));
 }
 await mkdir('docs/images', { recursive: true });
-await Promise.all(SCREENS.filter(([name]) => README[name]).map(([name, hash]) => photograph({ width: 390, height: 760, scale: 1.5 }, hash, 'light', [`docs/images/${README[name]}.png`])));
+await Promise.all(SCREENS.filter(([name]) => README[name]).map(([name, hash]) => photograph({ width: 390, height: 760, scale: 1.5 }, hash, 'dark', [`docs/images/${README[name]}.png`])));
 
 await browser.close();
 await server.close();

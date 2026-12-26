@@ -130,7 +130,7 @@ export function Drinks() {
 
       {!filtering && today && (
         <a className="today" href={`#/drink/${today.id}`} style={tint(today)}>
-          <DrinkArt {...today} />
+          <DrinkArt {...today} orbit />
           <div>
             <p className="kicker">Drink of the day</p>
             <h2>{today.name}</h2>

@@ -1,6 +1,5 @@
 /* Privacy page only. Kept separate so the page works without the app. */
-:root { color-scheme: light dark; --bg: #f3f6f1; --ink: #12241f; --link: #14523f; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0c1714; --ink: #edf3ec; --link: #8bd6b6; } }
+:root { color-scheme: dark; --bg: #07071a; --ink: #f2f1fc; --link: #7ff0cb; } /* the app's dark theme */
 body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.55 system-ui, sans-serif; }
 main { max-width: 64ch; margin: 0 auto; padding: 32px 20px 64px; }
 h1 { line-height: 1.15; }

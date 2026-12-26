@@ -51,7 +51,7 @@ function Screen({ route: { screen, param }, zero }: { route: Route; zero: boolea
 function AgeQuestion() {
   return (
     <main id="main" className="welcome">
-      <DrinkArt glass="coupe" colors={['#e2703a', '#f4b46a']} art="orange" />
+      <DrinkArt glass="coupe" colors={['#e2703a', '#f4b46a']} art="orange" orbit />
       <h1>Smart Bar Mixology</h1>
       <p>Balanced cocktail recipes, made with whatever is on your shelf.</p>
       <h2>Are you old enough to drink alcohol where you live?</h2>
@@ -69,11 +69,17 @@ export function App() {
   const { settings, menu } = useSaved();
   useScrollMemory(route);
 
-  // "Auto" leaves the attribute off so the stylesheet follows the system.
+  // Dark unless changed in Settings. The browser's own bar takes the page color,
+  // and with "Auto" both follow the device when it switches.
   useEffect(() => {
-    if (settings.theme === 'auto') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = settings.theme;
+    const root = document.documentElement;
+    root.dataset.theme = settings.theme;
     matchStatusBar(settings.theme);
+    const paintBar = () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
+    paintBar();
+    const device = window.matchMedia('(prefers-color-scheme: light)');
+    device.addEventListener('change', paintBar);
+    return () => device.removeEventListener('change', paintBar);
   }, [settings.theme]);
 
   // The screen only stays on while a recipe is open.

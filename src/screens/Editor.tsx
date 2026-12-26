@@ -3,7 +3,7 @@
 // ============================================================================
 import { useEffect, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
-import { BalanceMeter, Icon, Page, RatioBar, toast } from '../components/ui';
+import { BalanceMeter, Icon, Page, RatioBar, toast, tintOf } from '../components/ui';
 import { AISLE_LABELS, INGREDIENTS, ingredient } from '../data/ingredients';
 import { GLASSES } from '../data/glassware';
 import { METHOD_LABELS, STYLE_LABELS } from '../data/labels';
@@ -144,7 +144,7 @@ export function Editor({ id }: { id: string }) {
         </section>
 
         <section>
-          <div className="hero compact" style={{ '--drink': recipe.colors?.[0] } as React.CSSProperties}>
+          <div className="hero compact" style={tintOf(recipe.colors?.[0] ?? '#d9a45c')}>
             <DrinkArt glass={recipe.glass ?? 'coupe'} ice={recipe.ice} colors={recipe.colors ?? ['#e2a63c']} art={recipe.art} foam={recipe.foam} rim={recipe.rim} />
             <div>
               <RatioBar analysis={analysis} units={settings.units} />

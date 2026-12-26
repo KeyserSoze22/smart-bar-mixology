@@ -69,6 +69,8 @@ export function RecipePage({ id }: { id: string }) {
   const [ingredientsDone, tickIngredient, clearIngredients] = useTicks();
   const [stepsDone, tickStep, clearSteps] = useTicks();
 
+  const [finished, setFinished] = useState(0); // counts, so finishing again sends another comet
+
   const recipe = recipes.find((r) => r.id === id);
   const exists = Boolean(recipe);
   useEffect(() => {
@@ -107,7 +109,10 @@ export function RecipePage({ id }: { id: string }) {
   };
   const finishStep = (i: number) => {
     tickStep(i);
-    if (!stepsDone.has(i) && stepsDone.size === steps.length - 1) toast('That is everything. Enjoy.');
+    if (!stepsDone.has(i) && stepsDone.size === steps.length - 1) {
+      toast('That is everything. Enjoy.');
+      setFinished(finished + 1);
+    }
   };
 
   const share = async () => {
@@ -129,8 +134,9 @@ export function RecipePage({ id }: { id: string }) {
         </>
       }
     >
+      {finished > 0 && <i className="comet" key={finished} aria-hidden="true" />}
       <section className="hero" style={tint(recipe)}>
-        <DrinkArt {...recipe} crop />
+        <DrinkArt {...recipe} crop orbit />
         <div>
           <p className="hero-facts">{METHOD_LABELS[recipe.method]}, {GLASSES[recipe.glass].name.toLowerCase()}</p>
           {recipe.blurb && <p className="lead">{recipe.blurb}</p>}

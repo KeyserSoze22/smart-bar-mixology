@@ -53,7 +53,7 @@ export const EMPTY: Saved = {
   extras: [],
   custom: [],
   notes: {},
-  settings: { units: 'oz', region: 'us', theme: 'auto', keepAwake: false, haptics: true, sound: true, hint: true, show: null },
+  settings: { units: 'oz', region: 'us', theme: 'dark', keepAwake: false, haptics: true, sound: true, hint: true, show: null },
 };
 
 export const MAX_RECENT = 8;
@@ -153,7 +153,7 @@ export function sanitize(input: unknown): Saved {
     settings: {
       units: oneOf(s.units, ['oz', 'ml', 'cl'] as const, 'oz'),
       region: oneOf(s.region, ['us', 'uk', 'au'] as const, 'us'),
-      theme: oneOf(s.theme, ['auto', 'light', 'dark'] as const, 'auto'),
+      theme: oneOf(s.theme, ['auto', 'light', 'dark'] as const, 'dark'),
       keepAwake: s.keepAwake === true,
       haptics: s.haptics !== false,
       sound: s.sound !== false,

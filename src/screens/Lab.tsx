@@ -3,7 +3,7 @@
 // ============================================================================
 import { useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
-import { BalanceMeter, Icon, Page, RatioBar, Stats, Stepper } from '../components/ui';
+import { BalanceMeter, Icon, Page, RatioBar, Stats, Stepper, tintOf } from '../components/ui';
 import { ingredient } from '../data/ingredients';
 import type { IngredientId, Recipe, Role } from '../data/types';
 import { FORMULAS, labLines, type Formula } from '../lib/lab';
@@ -80,8 +80,8 @@ export function Lab() {
         {FORMULAS.map((f) => <button key={f.id} type="button" className="chip" aria-pressed={f.id === formula.id} onClick={() => choose(f)}>{f.name}</button>)}
       </div>
 
-      <section className="hero" style={{ '--drink': colour } as React.CSSProperties}>
-        <DrinkArt key={formula.id} glass={formula.glass} ice={formula.ice} colors={[colour]} crop />
+      <section className="hero" style={tintOf(colour)}>
+        <DrinkArt key={formula.id} glass={formula.glass} ice={formula.ice} colors={[colour]} crop orbit />
         <div>
           <p className="big-ratio">{formula.ratio}</p>
           {changed && <p className="yours">Yours: {lines.map((l) => (units === 'oz' ? fraction(l.amount) : formatVolume(l.amount, units))).join(' : ')} <button type="button" className="text-button" onClick={() => choose(formula)}>Reset</button></p>}

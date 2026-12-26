@@ -36,7 +36,7 @@ export function SettingsPage() {
 
         <section>
           <h2>Display</h2>
-          <div className="setting"><span>Theme</span><Choice label="Theme" value={settings.theme} options={[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]} onChange={(theme) => actions.set({ theme })} /></div>
+          <div className="setting"><span>Theme</span><Choice label="Theme" value={settings.theme} options={[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']]} onChange={(theme) => actions.set({ theme })} /></div>
           <Switch label="Keep the screen on" hint="While a recipe is open" checked={settings.keepAwake} onChange={(keepAwake) => actions.set({ keepAwake })} />
           <Switch label="Vibration" hint="On taps and when a timer ends" checked={settings.haptics} onChange={(haptics) => actions.set({ haptics })} />
           <Switch label="Timer sound" hint="A short tone when time is up" checked={settings.sound} onChange={(sound) => actions.set({ sound })} />

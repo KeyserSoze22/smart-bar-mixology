@@ -219,6 +219,22 @@ test('keeps notes without leaving the box, and lists recent drinks', async ({ pa
   await expect(page.locator('.recent')).toHaveText(['Mojito', 'Negroni']);
 });
 
+test('is dark by default, even on a device set to light, and remembers a change', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page, 'settings');
+  const bar = page.locator('meta[name="theme-color"]');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(bar).toHaveAttribute('content', '#07071a');
+  await page.getByRole('button', { name: 'Light', exact: true }).click();
+  await expect(bar).toHaveAttribute('content', '#f5f3fb');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  // Auto follows the device, also while the app is open.
+  await page.getByRole('button', { name: 'Auto', exact: true }).click();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(bar).toHaveAttribute('content', '#07071a');
+});
+
 test('moves focus to the new screen', async ({ page }) => {
   await open(page);
   await page.locator('.card a').first().click();

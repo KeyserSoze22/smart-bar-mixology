@@ -14,11 +14,12 @@ const config: CapacitorConfig = {
   appId: 'io.github.keysersoze22.smartbarmixology',
   appName: 'Smart Bar',
   webDir: 'dist',
-  // Same green as the splash screen, so nothing flashes while the app loads.
-  android: { allowMixedContent: false, backgroundColor: '#14523f' },
+  // The dark theme's page color, so nothing flashes while the app loads.
+  backgroundColor: '#07071a',
+  android: { allowMixedContent: false },
   plugins: {
     // The app hides the splash itself once it has drawn; this is only the longest wait.
-    SplashScreen: { launchAutoHide: true, launchShowDuration: 3000, launchFadeOutDuration: 150, backgroundColor: '#14523f' },
+    SplashScreen: { launchAutoHide: true, launchShowDuration: 3000, launchFadeOutDuration: 150, backgroundColor: '#120d38' },
   },
 };
 

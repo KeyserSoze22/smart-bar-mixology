@@ -32,6 +32,6 @@
 ## Before you say it is done
 1. `npm run check`
 2. `npm run build`, then `npm run e2e`
-3. Look at the screen you changed, on a phone width, in light and dark.
+3. Look at the screen you changed, on a phone width, in dark (the default) and light.
 
 Notes for native work: `ios/` and `android/` are generated once and then edited, so do not delete and re-add them. On Windows, `cap sync ios` needs Developer Mode for symbolic links; the build server and a Mac do not.

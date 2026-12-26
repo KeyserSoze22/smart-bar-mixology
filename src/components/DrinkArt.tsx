@@ -9,6 +9,7 @@
 // ============================================================================
 import { memo, useId, type ReactNode } from 'react';
 import type { GarnishArt, GlassId, Ice } from '../data/types';
+import { glow } from '../lib/color';
 
 interface Shape {
   /** Inside of the bowl. */
@@ -217,16 +218,22 @@ export interface DrinkArtProps {
   rim?: 'salt' | 'chili' | 'sugar';
   /** Trims the empty space above short glasses, for when art stands alone. */
   crop?: boolean;
+  /** Adds a ring and a moon. For one large drawing, not a whole list. */
+  orbit?: boolean;
 }
 
 const RIM_COLOURS = { salt: '#ffffff', sugar: '#ffffff', chili: '#cf4a22' };
 
-export const DrinkArt = memo(function DrinkArt({ glass, colors, ice = 'none', art = 'none', foam, rim, crop }: DrinkArtProps) {
+export const DrinkArt = memo(function DrinkArt({ glass, colors, ice = 'none', art = 'none', foam, rim, crop, orbit }: DrinkArtProps) {
   const id = useId();
   const shape = SHAPES[glass];
   const [left, right, rimY] = shape.rim;
   const surface = colors.at(-1)!;
   const y = crop ? Math.max(0, rimY - 27) : 0;
+  // The planet takes the drink's color and sits behind the bowl, a little off center.
+  const light = glow(colors[Math.floor(colors.length / 2)]!);
+  const planet = { x: 64, y: (rimY + shape.bottom) / 2 - 3 };
+  const tilt = `rotate(${parseInt(light.slice(3, 5), 16) % 2 ? -17 : 15} ${planet.x} ${planet.y})`;
   return (
     <svg viewBox={`0 ${y} 120 ${140 - y}`} className="art" aria-hidden="true" focusable="false">
       <defs>
@@ -234,6 +241,11 @@ export const DrinkArt = memo(function DrinkArt({ glass, colors, ice = 'none', ar
         <linearGradient id={`${id}l`} x1="0" y1="1" x2="0" y2="0">
           {colors.map((colour, i) => <stop key={i} offset={colors.length === 1 ? 0 : i / (colors.length - 1)} stopColor={colour} />)}
         </linearGradient>
+        <radialGradient id={`${id}p`} cx=".32" cy=".26" r=".82">
+          <stop offset="0" stopColor={light} stopOpacity=".95" />
+          <stop offset=".5" stopColor={light} stopOpacity=".42" />
+          <stop offset="1" stopColor={light} stopOpacity=".05" />
+        </radialGradient>
         {shape.solid && (
           <linearGradient id={`${id}s`} x1="0" x2="1">
             <stop offset="0" stopColor={shape.solid[1]} />
@@ -242,6 +254,11 @@ export const DrinkArt = memo(function DrinkArt({ glass, colors, ice = 'none', ar
           </linearGradient>
         )}
       </defs>
+
+      <g className="art-sky">
+        <circle className="art-planet" cx={planet.x} cy={planet.y} r="45" fill={`url(#${id}p)`} />
+        {orbit && <path className="art-orbit" pathLength="100" d={`M${planet.x - 66} ${planet.y}a66 15 0 0 1 132 0`} transform={tilt} fill="none" stroke={light} strokeWidth="1.8" strokeLinecap="round" opacity=".7" />}
+      </g>
 
       {shape.stem && (
         <g className="art-stem">
@@ -276,6 +293,12 @@ export const DrinkArt = memo(function DrinkArt({ glass, colors, ice = 'none', ar
       )}
       {!shape.solid && <path d={`M${left + 8} ${rimY + 10}L${left + 11} ${Math.min(shape.bottom - 14, rimY + 40)}`} stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity=".5" clipPath={`url(#${id}c)`} />}
       <g className="art-garnish"><Garnish art={art} shape={shape} /></g>
+      {orbit && (
+        <g className="art-sky" transform={tilt}>
+          <path className="art-orbit" pathLength="100" d={`M${planet.x + 66} ${planet.y}a66 15 0 0 1 -132 0`} fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" opacity=".85" />
+          <circle className="art-moon" cx={planet.x - 40} cy={planet.y + 12} r="4.2" fill="#fff" />
+        </g>
+      )}
     </svg>
   );
 });

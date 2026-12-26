@@ -10,7 +10,7 @@
         <item name="android:windowBackground">@color/app_background</item>
     </style>
 
-    <!-- Splash: the app icon on its own green, then the normal theme. -->
+    <!-- Splash: the app icon on its own dark sky, then the normal theme. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
