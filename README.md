@@ -1,68 +1,59 @@
-# 🍸 Smart Bar Mixology
+# Smart Bar Mixology
 
-> **Intelligent Batch Cocktail Calculator, Live Liquor Pricing, & 46 Authentic Vacation & Beach Bar Recipes.**
+Balanced cocktail recipes for whatever is on your shelf. 170 recipes, 16 zero-proof, no brands, no ads, no account. Works offline.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-brightgreen?style=for-the-badge&logo=github)](https://keysersoze22.github.io/smart-bar-mixology/)
+**Open it: https://keysersoze22.github.io/smart-bar-mixology/**
 
-A fast, responsive Progressive Web App (PWA) designed for vacation rentals, beach condos, group parties, and home mixology. Features exact 1-gallon batch pitcher math, 32-oz vessel scaling, live retail bottle inventory pricing, restaurant/bar menu cost comparisons, and instant filtering by cocktail style.
+| Drinks | Recipe | Ratio lab |
+| --- | --- | --- |
+| ![The list of drinks, each with its own picture and ratio bar](docs/images/drinks.png) | ![A recipe with its ratio, balance and steps](docs/images/recipe.png) | ![Changing the parts of a sour](docs/images/lab.png) |
 
-🔗 **Live App:** [https://keysersoze22.github.io/smart-bar-mixology/](https://keysersoze22.github.io/smart-bar-mixology/)
+## What it does
 
-![Smart Bar Mixology Preview](icon-512.svg)
+- **Drinks:** search by name or ingredient. Filter by spirit, style, taste, strength, or what suits a crowd.
+- **Recipes:** oz, ml or cl; 1 to 24 servings; pitcher instructions with the right amount of water; timers; estimated strength and standard drinks.
+- **My bar:** tick what you own to see what you can make now, what works with a swap, and which bottle to buy next.
+- **Lab:** start from a classic ratio, change the parts, watch the balance move, and save the result as your own recipe.
+- **List:** plan several drinks and get one shopping list, grouped by aisle.
+- **Learn:** ratios, techniques, syrups, glasses and how to fix a drink that tastes wrong.
 
----
+Every ingredient is a style, such as "London dry gin" or "orange liqueur". A test fails if a brand name appears.
 
-## ✨ Features
+## Install it
 
-- **🍸 46 Authentic Cocktail Recipes:**
-  - **Beach Bar & Punch Classics (14):** 32-oz Beach Buckets, Ultimate Porch Punch, Craft Margaritas (Grand Sunset, Strawberry, Mango, Jalapeño, Dragon Fruit), Mudslides, Rum Runners, and Painkillers.
-  - **Coastal Irish Pub Classics (12):** The Famous Irish Wake, Emory Chenoweth, Iced Irish Coffee, Dublin Mules, Craft Martinis, and Tavern Old Fashioneds.
-  - **Coastal Steamer & Bay Specialties (8):** The Steamer "BLT" (Bourbon, Lemonade & Sweet Tea), Bahama Mamas, Seafood Bloody Marys, and the Coastal Bushwacker.
-  - **Resort & Vacation Classics (12):** 1944 Mai Tai, Piña Colada, Classic Mojito, Paloma, Moscow Mule, Espresso Martini, and Dark 'n Stormy.
-  - **Zero-Proof Mocktails (4):** Non-alcoholic options for all ages.
+On the website, choose **Add to Home Screen** (iPhone) or **Install app** (Android, desktop). An Android test build is attached to each [Mobile run](https://github.com/KeyserSoze22/smart-bar-mixology/actions/workflows/mobile.yml). For the stores, see [docs/APP_STORES.md](docs/APP_STORES.md).
 
-- **💰 Live Liquor & Ingredient Pricing vs. Bar Menu Costs:**
-  - **Real Bar Menu Pricing:** Compares every cocktail against what beachfront bars, pubs, and taverns charge ($14.00 – $24.00+).
-  - **DIY Vacation Batch Cost:** Exact calculated cost per pour (~$2.40 – $4.10 for full 32-oz vessels).
-  - **Group Savings Calculator:** Live percentage and dollar savings per drink and for your entire group tab.
-  - **Retail Bottle Benchmarks:** Live pricing and yield math for 1.75L economy handles and 750ml premium bottles.
+## Work on it
 
-- **🧂 Master Filter & Sort Hub:**
-  - Filter drinks by **WHAT they are**: Margaritas (7), Whiskey & Bourbon (6), Beach Buckets & Punches (6), Tiki & Tropical (7), Martinis & Sours (5), Mules & Highballs (7), Creamy Dessert (3), Bloody Marys (3), or Mocktails (4).
-  - Filter by Base Spirit (Rum, Tequila, Vodka, Whiskey, Gin, Non-Alcoholic) and Venue.
-  - Sort by **Biggest Bar Savings ($$$)**, Highest Bar Price, Lowest DIY Batch Cost, Name (A–Z), or Alcohol Potency.
+Needs Node 24 or newer.
 
-- **🚀 Navigation & Mobile QOL Suite:**
-  - **Horizontal Pill Carousels:** One-tap switching with active gradient glow and auto-scroll centering.
-  - **Recipe Steppers (`◀ Prev` / `Next ▶`):** Flip sequentially through cocktails directly on the card with live drink counters.
-  - **Touch Swipe Gestures:** Swipe left/right on phones to browse adjacent cocktails.
-  - **Universal Live Search (`/` or `Ctrl+K`):** Instant search across all 46 drinks, spirits, ingredients, and venues.
-  - **Dynamic Scrollspy:** Desktop sticky navigation and mobile bottom dock highlight active sections in real-time.
-  - **Floating Quick Cart & Back to Top:** Never lose track of selected drinks while browsing.
+```
+npm install
+npm run dev          open the app with live reload
+npm run check        types, lint and unit tests
+npm run build        finished website in dist/
+npm run e2e          browser tests of the finished build (run npx playwright install chromium once)
+npm run native:sync  copy the app into ios/ and android/
+```
 
-- **📲 Progressive Web App (PWA):**
-  - Installable on iOS (Safari Add to Home Screen) and Android / Chrome (1-tap install).
-  - Offline Service Worker caching with `sw.js` and `manifest.webmanifest`.
+A merge to `main` publishes the website after all checks pass.
 
----
+| Folder | Contents |
+| --- | --- |
+| `src/data` | Recipes, ingredients, glasses and guides |
+| `src/lib` | Strength, balance, matching, batching and shopping math |
+| `src/screens`, `src/components` | What you see, including the drink illustrations |
+| `src/state` | Saved data, settings and navigation |
+| `ios`, `android` | Native app projects (Capacitor) |
 
-## 🚀 Live Demo & Deployment
+How recipes were chosen and checked: [docs/RECIPES.md](docs/RECIPES.md).
 
-The app is published live on GitHub Pages:
-👉 **[https://keysersoze22.github.io/smart-bar-mixology/](https://keysersoze22.github.io/smart-bar-mixology/)**
+## Privacy
 
-You can also run it locally by opening `index.html` directly in any web browser or via a local static server.
+Everything you save stays on your device. The app contacts no other site. See the [privacy policy](https://keysersoze22.github.io/smart-bar-mixology/privacy.html).
 
----
+## License
 
-## 🛠️ Tech Stack
+[MIT](LICENSE). The bundled fonts, Bricolage Grotesque and Hanken Grotesk, use the SIL Open Font License.
 
-- Single-page application architecture (Vanilla JavaScript, HTML5, Modern CSS3 with CSS Variables).
-- Zero build tools or external bundle dependencies required.
-- Native Service Worker (`sw.js`) and Web App Manifest (`manifest.webmanifest`).
-
----
-
-## 📄 License
-
-MIT License. Free for personal vacation planning, home entertaining, and mixology.
+Please drink responsibly.
