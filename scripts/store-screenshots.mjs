@@ -40,7 +40,7 @@ const base = server.resolvedUrls.local[0];
 const browser = await chromium.launch();
 
 async function photograph({ width, height, scale }, hash, theme, paths) {
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'reduce' }); // finished drinks, not half-poured ones
   const page = await context.newPage();
   await page.addInitScript((data) => localStorage.setItem('smart-bar-v5', data), JSON.stringify({ ...EXAMPLE, settings: { show: 'all', theme } }));
   await page.goto(`${base}#/${hash}`);
