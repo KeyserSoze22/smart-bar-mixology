@@ -131,7 +131,7 @@ export function RecipePage({ id }: { id: string }) {
               <h3 id="pitcher">Make it as a pitcher</h3>
               <ol>
                 <li>Combine the {listWords(pitcher.jug.map((l) => inSentence(l.id)))} in a jug.</li>
-                <li>Add <b>{formatVolume(pitcher.waterOz, units)}</b> of cold water. It replaces the ice that melts when you mix one drink.</li>
+                <li>Add <b>{formatVolume(Math.round(pitcher.waterOz * 2) / 2, units)}</b> of cold water. It replaces the ice that melts when you mix one drink.</li>
                 <li>Chill for at least 2 hours. You will have about <b>{formatVolume(Math.round(pitcher.jugOz * 2) / 2, units)}</b>; pour <b>{formatVolume(pitcher.jugOz / servings, units)}</b> per drink.</li>
                 {pitcher.perGlass.length > 0 && <li>Add to each glass: {listWords(pitcher.perGlass.map((l) => `${formatLine(l, units)} ${inSentence(l.id)}`))}.</li>}
               </ol>
