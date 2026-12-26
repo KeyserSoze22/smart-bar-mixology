@@ -40,6 +40,11 @@ describe('sanitizeRecipe', () => {
     ['no usable ingredients', { ...mine, lines: [{ id: 'motor-oil', amount: 1, unit: 'oz' }] }],
     ['an id that could replace a built-in drink', { ...mine, id: 'negroni' }],
   ])('rejects %s', (_, input) => expect(sanitizeRecipe(input)).toBeNull());
+  it('never shakes anything fizzy', () => {
+    const lines = [...mine.lines, { id: 'soda-water', amount: 3, unit: 'oz' }];
+    expect(sanitizeRecipe({ ...mine, method: 'shake', lines })?.lines[1]?.when).toBe('top');
+    expect(sanitizeRecipe({ ...mine, method: 'build', lines })?.lines[1]?.when).toBeUndefined();
+  });
   it('only accepts plain hex colors', () => expect(sanitizeRecipe({ ...mine, colors: ['url(https://example.com)', '#ff0000'] })?.colors).toEqual(['#ff0000']));
 });
 

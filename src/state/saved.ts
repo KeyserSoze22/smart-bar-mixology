@@ -6,7 +6,7 @@
 // file somebody else made. sanitize() never trusts it: anything with the wrong
 // type, an unknown ingredient or an absurd size is dropped, and the rest is kept.
 // ============================================================================
-import { INGREDIENTS } from '../data/ingredients';
+import { FIZZY, INGREDIENTS } from '../data/ingredients';
 import { GLASSES } from '../data/glassware';
 import { BASE_LABELS, METHOD_LABELS, STYLE_LABELS } from '../data/labels';
 import type { Line, Recipe } from '../data/types';
@@ -78,6 +78,10 @@ export function sanitizeRecipe(input: unknown): Recipe | null {
   });
   if (!lines.length) return null;
 
+  // Never shake, stir or blend anything fizzy: add it at the end instead.
+  const method = oneOf(input.method, keys(METHOD_LABELS), 'shake');
+  if (method !== 'build') for (const line of lines) if (FIZZY.has(line.id) && (!line.when || line.when === 'muddle')) line.when = 'top';
+
   const colors = strings(input.colors, 4).filter((c) => /^#[0-9a-f]{6}$/i.test(c));
   return {
     id,
@@ -85,7 +89,7 @@ export function sanitizeRecipe(input: unknown): Recipe | null {
     custom: true,
     base: oneOf(input.base, keys(BASE_LABELS), 'aperitif'),
     style: oneOf(input.style, keys(STYLE_LABELS), 'sour'),
-    method: oneOf(input.method, keys(METHOD_LABELS), 'shake'),
+    method,
     glass: oneOf(input.glass, keys(GLASSES), 'rocks'),
     ice: oneOf(input.ice, ['none', 'cubes', 'large', 'crushed', 'blended'] as const, 'cubes'),
     taste: [],

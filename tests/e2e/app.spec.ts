@@ -107,6 +107,25 @@ test('turns a ratio into a saved recipe, then edits and deletes it', async ({ pa
   await expect(page.getByText('Nothing matches')).toBeVisible();
 });
 
+test('writes a recipe by hand in milliliters, with soda added last', async ({ page }) => {
+  await open(page, 'edit', { settings: { units: 'ml' } });
+  await page.getByLabel('Name').fill('Garden Fizz');
+  const amount = page.getByLabel('Amount 1', { exact: true });
+  await expect(amount).toHaveValue('60');
+  await amount.fill('');
+  await amount.pressSequentially('0.05');
+  await expect(amount).toHaveValue('0.05');
+  await amount.fill('45');
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
+  await page.getByLabel('Ingredient 4').selectOption('soda-water');
+  await page.getByLabel('Measure 4').selectOption('oz');
+  await page.getByLabel('Amount 4').fill('90');
+  await page.getByRole('button', { name: 'Save recipe' }).click();
+  await expect(page.locator('.lines b').first()).toHaveText('45 ml');
+  await expect(page.getByText('Add the gin, lemon juice and simple syrup to the shaker.')).toBeVisible();
+  await expect(page.getByText(/^Top with the soda water/)).toBeVisible();
+});
+
 test('saves a backup and restores it', async ({ page }) => {
   await open(page, 'settings', { favourites: ['negroni'] });
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()]);

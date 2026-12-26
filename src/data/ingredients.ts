@@ -213,3 +213,6 @@ export const inSentence = (id: string): string => {
   if (say) return say;
   return PROPER.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1);
 };
+
+/** Sparkling drinks. Shaking one can burst the shaker, so they always go in last. */
+export const FIZZY: ReadonlySet<string> = new Set(['sparkling-wine', 'stout', 'lager', 'soda-water', 'tonic', 'cola', 'ginger-beer', 'ginger-ale', 'lemon-lime-soda', 'grapefruit-soda', 'root-beer']);

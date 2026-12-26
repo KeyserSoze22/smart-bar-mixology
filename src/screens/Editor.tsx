@@ -43,6 +43,31 @@ const newId = (name: string): string => {
   return `my-${slug || 'drink'}-${Date.now().toString(36).slice(-5)}`;
 };
 
+/**
+ * A number box that keeps exactly what was typed. Without its own text, "0.05"
+ * would lose its zero on the way, because 0 counts as empty.
+ */
+function AmountInput({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  const shown = value ? String(Number(value.toFixed(3))) : '';
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <input
+      aria-label={label}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      maxLength={7}
+      value={typed ?? shown}
+      onChange={(e) => {
+        const text = e.target.value.replace(',', '.').replace(/[^\d.]/g, '');
+        setTyped(text);
+        onChange(Number(text) || 0);
+      }}
+      onBlur={() => setTyped(null)}
+    />
+  );
+}
+
 function Select<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Record<T, string>; onChange: (value: T) => void }) {
   return (
     <label className="field"><span>{label}</span>
@@ -96,10 +121,10 @@ export function Editor({ id }: { id: string }) {
           <ul className="edit-lines">
             {lines.map((line, i) => (
               <li key={i}>
-                <select aria-label={`Ingredient ${i + 1}`} value={line.id} onChange={(e) => changeLine(i, { id: e.target.value as IngredientId })}>
+                <select aria-label={`Ingredient ${i + 1}`} value={line.id} onChange={(e) => changeLine(i, { id: e.target.value as IngredientId, when: undefined })}>
                   {INGREDIENT_GROUPS.map((g) => ({ ...g, ids: zero ? g.ids.filter((x) => ingredient(x).abv === 0) : g.ids })).filter((g) => g.ids.length).map((g) => <optgroup key={g.label} label={g.label}>{g.ids.map((x) => <option key={x} value={x}>{ingredient(x).name}</option>)}</optgroup>)}
                 </select>
-                <input aria-label={`Amount ${i + 1}`} type="number" inputMode="decimal" min="0" max="64" step="any" value={line.amount ? Number((line.amount * scale(line)).toFixed(3)) : ''} onChange={(e) => changeLine(i, { amount: Number(e.target.value) / scale(line) })} />
+                <AmountInput label={`Amount ${i + 1}`} value={line.amount * scale(line)} onChange={(amount) => changeLine(i, { amount: amount / scale(line) })} />
                 <select aria-label={`Measure ${i + 1}`} value={line.unit} onChange={(e) => changeLine(i, { unit: e.target.value as Unit })}><option value="oz">{settings.units}</option>{UNIT_LABELS.map(([u, name]) => <option key={u} value={u}>{name}</option>)}</select>
                 <button type="button" className="icon-button" aria-label={`Remove ${ingredient(line.id).name}`} onClick={() => change({ lines: lines.filter((_, at) => at !== i) })}><Icon name="close" /></button>
               </li>

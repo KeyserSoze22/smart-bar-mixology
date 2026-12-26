@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { GLASSES } from '../../src/data/glassware';
 import { GUIDES } from '../../src/data/guides';
-import { INGREDIENTS, ingredient, inSentence } from '../../src/data/ingredients';
+import { FIZZY, INGREDIENTS, ingredient, inSentence } from '../../src/data/ingredients';
 import { RECIPES } from '../../src/data/recipes';
 import { analyse, analyseRecipe, balance } from '../../src/lib/strength';
 import { stepsFor } from '../../src/lib/steps';
@@ -108,4 +108,9 @@ describe('dilution model', () => {
 it('uses US spelling in everything people read', () => {
   const text = JSON.stringify([RECIPES, INGREDIENTS, GUIDES]);
   expect(text.match(/\w*(colour|flavour|savoury|favourite|litre|\bgrey\b|centre)\w*/gi) ?? []).toEqual([]);
+});
+
+it('never shakes, stirs or blends anything fizzy', () => {
+  const risky = RECIPES.filter((r) => ['shake', 'stir', 'blend'].includes(r.method) && !r.steps).flatMap((r) => r.lines.filter((l) => FIZZY.has(l.id) && (!l.when || l.when === 'muddle')).map((l) => `${r.id}: ${l.id}`));
+  expect(risky).toEqual([]);
 });
