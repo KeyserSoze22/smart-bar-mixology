@@ -36,10 +36,11 @@ fail() { echo "FAILED: $1"; "$ADB" logcat -d > smoke/logcat.txt; "$ADB" exec-out
 # is still loading reads as empty, so a fixed wait would give false alarms.
 wait_for() {
   for _ in $(seq 30); do
-    if "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; then
-      "$ADB" shell cat /sdcard/ui.xml > smoke/ui.xml
-      grep -q "$1" smoke/ui.xml && return 0
-    fi
+    # The dump can report success without writing its file while the screen is still
+    # moving, so an old file is removed first and a missing one means "try again".
+    "$ADB" shell rm -f /sdcard/ui.xml
+    "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    if "$ADB" shell cat /sdcard/ui.xml > smoke/ui.xml 2>/dev/null && grep -q "$1" smoke/ui.xml; then return 0; fi
     sleep 2
   done
   fail "\"$1\" did not appear"
