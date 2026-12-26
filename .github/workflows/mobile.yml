@@ -79,12 +79,13 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO -quiet build
           mkdir -p out/Payload && cp -R build/device/Build/Products/Release-iphoneos/App.app out/Payload/
           (cd out && zip -qry smart-bar-mixology-unsigned.ipa Payload && rm -r Payload)
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: 'smart-bar-ios-${{ matrix.runner }}', path: out/, retention-days: 30 }
       - name: Build for the simulator
         run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO -quiet build
       - name: Start the app on a simulator
         run: bash scripts/ci/ios-smoke.sh
+      # Only reached when the app started, so a release never carries an untested file.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'smart-bar-ios-${{ matrix.runner }}', path: out/, retention-days: 30 }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -95,7 +96,9 @@ jobs:
           retention-days: 30
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Free Mac runners are sometimes unavailable. The APK is published regardless, and
+    # the iPhone file joins it when at least one Mac built and tested it.
+    if: startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success' && !cancelled()
     needs: [android, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -108,7 +111,11 @@ jobs:
         run: |
           mkdir files
           gh run download "$GITHUB_RUN_ID" -n smart-bar-android -D files
-          gh run download "$GITHUB_RUN_ID" -n smart-bar-ios -D files
+          if gh run download "$GITHUB_RUN_ID" -p 'smart-bar-ios-*' -D ios-files; then
+            cp "$(find ios-files -name '*.ipa' | head -1)" files/
+          else
+            echo "::warning::No iPhone file in this release: no Mac finished the build"
+          fi
           (cd files && sha256sum -- * > SHA256SUMS.txt)
           gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Smart Bar Mixology ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE_NOTES.md
         env:
