@@ -1,6 +1,6 @@
 {
   "name": "smart-bar-mixology",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "private": true,
   "type": "module",
   "description": "Brand-neutral cocktail app: balanced recipes, a what-can-I-make bar, a ratio lab, batching and shopping lists. Works offline on web, iOS and Android.",
@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "size": "node scripts/check-size.mjs",
     "check": "npm run typecheck && npm run lint && npm run test",
     "assets": "node scripts/make-assets.mjs",
     "store:screenshots": "node scripts/store-screenshots.mjs",

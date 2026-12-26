@@ -10,11 +10,13 @@ import { BalanceMeter, Choice, DrinkGrid, Empty, Icon, IconButton, Page, RatioBa
 import { GLASSES } from '../data/glassware';
 import { ingredient, inSentence } from '../data/ingredients';
 import { METHOD_LABELS, VERDICT_LABELS } from '../data/labels';
+import { STORIES } from '../data/stories';
 import type { Line, Recipe } from '../data/types';
 import { batch, canBatch } from '../lib/batch';
 import { isNative, tap, WEB_URL } from '../lib/device';
 import { matchRecipe, shelfId } from '../lib/match';
 import { similar } from '../lib/search';
+import { oneSwapAway } from '../lib/swaps';
 import { analyseRecipe } from '../lib/strength';
 import { listWords, stepsFor } from '../lib/steps';
 import { formatLine, formatVolume, type UnitSystem } from '../lib/units';
@@ -87,6 +89,7 @@ export function RecipePage({ id }: { id: string }) {
   const analysis = analyseRecipe(recipe);
   const steps = stepsFor(recipe);
   const match = matchRecipe(recipe, have);
+  const relatives = oneSwapAway(recipe, recipes);
   const swaps = new Map(match.swaps.map((s) => [s.need, s.use]));
   const favourite = saved.favourites.includes(id);
   const onMenu = saved.menu.find((m) => m.id === id);
@@ -209,6 +212,7 @@ export function RecipePage({ id }: { id: string }) {
           </ol>
           <Switch label="Keep the screen on" checked={keepAwake} onChange={(on) => actions.set({ keepAwake: on })} />
           {recipe.why && <div className="why"><h3>Why it works</h3><p>{recipe.why}</p></div>}
+          {STORIES[id] && <div className="why"><h3>The story</h3><p>{STORIES[id]}</p></div>}
         </section>
       </div>
 
@@ -234,6 +238,17 @@ export function RecipePage({ id }: { id: string }) {
         <h2><label htmlFor="note">Your notes</label></h2>
         <NoteBox id={id} note={saved.notes[id] ?? ''} />
       </section>
+
+      {relatives.length > 0 && (
+        <section>
+          <h2>One swap away</h2>
+          <ul className="swaps">
+            {relatives.map(({ out, in: into, makes }) => (
+              <li key={makes.id}><a href={`#/drink/${makes.id}`}><DrinkArt {...makes} crop /><span><b>{makes.name}</b><small>{ingredient(into).name} for {inSentence(out)}</small></span><Icon name="next" /></a></li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="similar">
         <h2>Try next</h2>

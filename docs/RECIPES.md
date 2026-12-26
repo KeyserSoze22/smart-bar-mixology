@@ -17,6 +17,12 @@ Only the amounts were compared. All descriptions and instructions here were writ
 | Old Fashioned | 2 spirit : ¼ sweet, bitters | Old Fashioned |
 | Manhattan | 2 spirit : 1 vermouth, bitters | Manhattan |
 | Equal parts | 1 : 1 : 1 | Negroni |
+| Martini | 5 spirit : 1 vermouth | Dry Martini |
+
+"One swap away" on a recipe is worked out from these proportions by `src/lib/swaps.ts`: same number of parts, one ingredient different, and nearly the same shares. Teaching drinks as families that share a ratio is an old idea. Michael Ruhlman's *The Book of Cocktail Ratios* (2023) is a good book about it. Nothing here is copied from it, and none of the ratios above should be read as his.
+
+## Stories
+The histories in `src/data/stories.ts` were written for this app and checked in December 2026 against Wikipedia, Difford's Guide, Punch, Imbibe and VinePair. Cocktail history is full of legends, so a story says "usually credited to" or "is said to" where the evidence is thin. Corrections are welcome; please bring a source.
 
 ## Numbers in the app are estimates
 - **Strength** uses a typical strength for each style. Your bottle may differ; the label is right.

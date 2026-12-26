@@ -23,15 +23,17 @@ const SCREENS = [
   ['3-my-bar', 'bar'],
   ['4-lab', 'lab'],
   ['5-list', 'list'],
-  ['6-light', 'drink/jungle-bird', 'light'],
+  ['6-sky', 'sky'],
+  ['7-light', 'drink/jungle-bird', 'light'],
 ];
-const README = { '1-drinks': 'drinks', '2-recipe': 'recipe', '4-lab': 'lab' };
+const README = { '1-drinks': 'drinks', '2-recipe': 'recipe', '4-lab': 'lab', '6-sky': 'sky' };
 const EXAMPLE = {
   version: 1,
   have: ['gin', 'white-rum', 'dark-rum', 'bourbon', 'orange-liqueur', 'red-aperitivo', 'sweet-vermouth', 'blackberry-liqueur', 'aromatic-bitters', 'lime', 'lemon', 'mint', 'pineapple-juice', 'soda-water', 'honey-syrup', 'demerara-syrup'],
   favourites: ['bramble', 'negroni'],
   menu: [{ id: 'paloma', servings: 4 }, { id: 'mojito', servings: 6 }, { id: 'mint-lime-cooler', servings: 4 }],
   extras: ['Ice'],
+  tried: Object.fromEntries(['negroni', 'dry-martini', 'manhattan', 'old-fashioned', 'boulevardier', 'rob-roy', 'daiquiri', 'gimlet', 'bramble', 'whiskey-sour', 'sidecar', 'margarita', 'paloma', 'tom-collins', 'mojito', 'mint-julep', 'mai-tai', 'jungle-bird', 'pina-colada', 'bellini', 'french-75', 'espresso-martini', 'irish-coffee'].map((id) => [id, 'good'])),
 };
 
 // --- Take them --------------------------------------------------------------
@@ -43,6 +45,7 @@ async function photograph({ width, height, scale }, hash, theme, paths) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'reduce' }); // finished drinks, not half-poured ones
   const page = await context.newPage();
   await page.addInitScript((data) => localStorage.setItem('smart-bar-v5', data), JSON.stringify({ ...EXAMPLE, settings: { show: 'all', theme } }));
+  await page.addInitScript(() => { Date.prototype.getHours = () => 23; }); // always the night sky
   await page.goto(`${base}#/${hash}`);
   await page.locator('h1').waitFor();
   await page.evaluate(() => document.fonts.ready);

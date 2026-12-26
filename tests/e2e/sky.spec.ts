@@ -131,3 +131,15 @@ test('a crash offers a backup and a way back in', async ({ page, problems }) => 
   expect(problems.every((p) => p.includes('broken on purpose')), problems.join('\n')).toBe(true);
   problems.length = 0; // these errors were the point of the test
 });
+
+test('tells the story and leads to a drink one swap away', async ({ page }) => {
+  await open(page, 'drink/negroni');
+  await expect(page.getByRole('heading', { name: 'The story' })).toBeVisible();
+  await page.getByRole('link', { name: /Boulevardier.*Bourbon for gin/s }).click();
+  await expect(page.getByRole('heading', { name: 'Boulevardier', level: 1 })).toBeVisible();
+  await page.goto('./#/drink/spicy-margarita'); // no story and no empty box
+  await expect(page.getByRole('heading', { name: 'Spicy Margarita', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The story' })).toHaveCount(0);
+  await page.goto('./#/learn/history');
+  await expect(page.getByRole('heading', { name: /Prohibition/ })).toBeVisible();
+});

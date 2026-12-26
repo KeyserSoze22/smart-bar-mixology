@@ -22,6 +22,10 @@
 | An ingredient, its swaps or strength | `src/data/ingredients.ts` |
 | Method wording | `src/lib/steps.ts` (steps are generated, not typed per recipe) |
 | Strength, dilution or balance | `src/lib/strength.ts` |
+| Where a drink came from | `src/data/stories.ts`: own words, a source for every fact, people and cities but no bars or brands |
+| Constellations in "Your sky" | `src/data/constellations.ts` |
+| The share picture | `src/lib/card.ts` |
+| App icon shortcuts | `src/lib/shortcuts.ts`, plus `shortcuts.xml` and `Info.plist`; a test keeps them equal |
 | Drink pictures | `src/components/DrinkArt.tsx` |
 | Colors and layout | `src/styles/app.css` (tokens are at the top) |
 | Animation | Section 9 of `src/styles/app.css`, and `src/lib/motion.ts` for screen changes |
@@ -31,7 +35,7 @@
 
 ## Before you say it is done
 1. `npm run check`
-2. `npm run build`, then `npm run e2e`
+2. `npm run build`, then `npm run size` and `npm run e2e`
 3. Look at the screen you changed, on a phone width, in dark (the default) and light.
 
 Notes for native work: `ios/` and `android/` are generated once and then edited, so do not delete and re-add them. On Windows, `cap sync ios` needs Developer Mode for symbolic links; the build server and a Mac do not.
