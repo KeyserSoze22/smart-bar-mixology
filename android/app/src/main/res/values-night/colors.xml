@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Same as the dark --bg in src/styles/app.css. Shows behind the clock and the
+    <!-- Same as the dark page background in src/styles/app.css. Shows behind the clock and the
          gesture bar on phones whose WebView is older than version 140. -->
     <color name="app_background">#0c1714</color>
 </resources>
