@@ -8,6 +8,7 @@
 //   #/list        shopping list   #/learn/syrups    a guide
 //   #/settings    settings        #/edit/my-123     recipe editor
 //   #/sky         recipes tried   #/random          jumps to a random drink
+//   #/party       host's menu     #/menu/<code>     what guests see
 // ============================================================================
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
@@ -16,6 +17,8 @@ import { changeScreen } from '../lib/motion';
 export interface Route {
   screen: string;
   param: string;
+  /** The same part before decoding, for addresses that pack several things into it. */
+  raw: string;
 }
 
 const read = (): string => window.location.hash || '#/';
@@ -40,7 +43,7 @@ const subscribe = (listener: () => void): (() => void) => {
 export function useRoute(): Route {
   const hash = useSyncExternalStore(subscribe, () => shown);
   const [screen = '', param = ''] = hash.replace(/^#\/?/, '').split('/');
-  return { screen: decode(screen), param: decode(param) };
+  return { screen: decode(screen), param: decode(param), raw: param };
 }
 
 /** A hand-edited address can contain a broken escape; treat it as plain text. */

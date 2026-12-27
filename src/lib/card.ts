@@ -1,6 +1,7 @@
 // ============================================================================
-// SHARE CARD
-// Draws a recipe as a picture that looks right in any message app.
+// SHARE CARDS
+// Draws a recipe, or a party menu with its code, as a picture that looks right in any
+// message app.
 //
 // Workflow: paint the night sky, copy the drink's drawing from the screen onto it,
 // then write the name, ratio bar and amounts. Everything happens on the device.
@@ -8,6 +9,8 @@
 import type { Recipe } from '../data/types';
 import { ingredient } from '../data/ingredients';
 import { glow } from './color';
+import { APP_NAME } from './edition';
+import { inSentence } from '../data/ingredients';
 import type { Analysis } from './strength';
 import { formatLine, type UnitSystem } from './units';
 
@@ -87,13 +90,30 @@ function paintSky(pen: CanvasRenderingContext2D, light: string): void {
   pen.globalAlpha = 1;
 }
 
-export async function drawCard(recipe: Recipe, analysis: Analysis, units: UnitSystem, servings: number, drawing: SVGSVGElement): Promise<Blob | null> {
+/** A blank canvas, with the fonts loaded that both cards use. */
+async function canvasAndPen(): Promise<{ canvas: HTMLCanvasElement; pen: CanvasRenderingContext2D } | null> {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const pen = canvas.getContext('2d');
   if (!pen) return null;
-  const [{ picture, ratio }] = await Promise.all([photograph(drawing), document.fonts.load(`700 80px ${DISPLAY}`), document.fonts.load(`400 40px ${BODY}`), document.fonts.load(`700 40px ${BODY}`)]);
+  await Promise.all([document.fonts.load(`700 80px ${DISPLAY}`), document.fonts.load(`400 40px ${BODY}`), document.fonts.load(`700 40px ${BODY}`)]);
+  return { canvas, pen };
+}
+
+/** Signs the picture with the app's name and turns it into a file. */
+function finish(canvas: HTMLCanvasElement, pen: CanvasRenderingContext2D): Promise<Blob | null> {
+  pen.textAlign = 'center';
+  pen.fillStyle = INK_2;
+  pen.font = `600 28px ${DISPLAY}`;
+  pen.fillText(APP_NAME, WIDTH / 2, 1312);
+  return new Promise((done) => canvas.toBlob(done, 'image/png'));
+}
+
+export async function drawCard(recipe: Recipe, analysis: Analysis, units: UnitSystem, servings: number, drawing: SVGSVGElement): Promise<Blob | null> {
+  const [blank, { picture, ratio }] = await Promise.all([canvasAndPen(), photograph(drawing)]);
+  if (!blank) return null;
+  const { canvas, pen } = blank;
 
   // --- Sky and drink
   paintSky(pen, glow(recipe.colors[Math.floor(recipe.colors.length / 2)]!));
@@ -142,10 +162,62 @@ export async function drawCard(recipe: Recipe, analysis: Analysis, units: UnitSy
     pen.fillText(name, EDGE + amountWidth + 36, y);
   }
 
-  // --- Where it came from
+  return finish(canvas, pen);
+}
+
+/** Up to this many drinks get their ingredients too; longer menus list names in two columns. */
+const ROOMY = 8;
+
+/** A menu to send or print: the drinks, and the code that opens it on a phone. */
+export async function drawMenu(title: string, drinks: Recipe[], code: boolean[][]): Promise<Blob | null> {
+  const blank = await canvasAndPen();
+  if (!blank) return null;
+  const { canvas, pen } = blank;
+  paintSky(pen, '#8a5cff');
+
+  // --- Title
   pen.textAlign = 'center';
-  pen.fillStyle = INK_2;
-  pen.font = `600 28px ${DISPLAY}`;
-  pen.fillText('Smart Bar Mixology', WIDTH / 2, 1312);
-  return new Promise((done) => canvas.toBlob(done, 'image/png'));
+  pen.fillStyle = INK;
+  fit(pen, title, (s) => `700 ${s}px ${DISPLAY}`, 84, WIDTH - EDGE * 2);
+  pen.fillText(title, WIDTH / 2, 150);
+
+  // --- Drinks
+  const [top, bottom] = [205, 850];
+  if (drinks.length <= ROOMY) {
+    const row = Math.min(120, (bottom - top) / drinks.length);
+    const size = Math.min(48, row * 0.45);
+    const start = top + (bottom - top - row * drinks.length) / 2;
+    for (const [i, drink] of drinks.entries()) {
+      const y = start + row * i + row * 0.48;
+      pen.fillStyle = INK;
+      fit(pen, drink.name, (s) => `700 ${s}px ${BODY}`, size, WIDTH - EDGE * 2);
+      pen.fillText(drink.name, WIDTH / 2, y);
+      pen.fillStyle = INK_2;
+      const parts = [...new Set(drink.lines.map((l) => l.id))].filter((id) => id !== 'water').map(inSentence).join(', ');
+      fit(pen, parts, (s) => `400 ${s}px ${BODY}`, size * 0.72, WIDTH - EDGE * 2);
+      pen.fillText(parts, WIDTH / 2, y + size * 0.92);
+    }
+  } else {
+    const rows = Math.ceil(drinks.length / 2);
+    const row = Math.min(72, (bottom - top) / rows);
+    const wide = (WIDTH - EDGE * 2 - 40) / 2;
+    const start = top + (bottom - top - row * rows) / 2;
+    pen.fillStyle = INK;
+    for (const [i, drink] of drinks.entries()) {
+      fit(pen, drink.name, (s) => `700 ${s}px ${BODY}`, Math.min(38, row * 0.7), wide);
+      pen.fillText(drink.name, EDGE + wide / 2 + (i < rows ? 0 : wide + 40), start + row * ((i % rows) + 0.7));
+    }
+  }
+
+  // --- Code, on white so that any camera can read it. Whole pixels keep it sharp.
+  const square = Math.floor(350 / code.length);
+  const side = square * code.length;
+  const [x, y] = [Math.round((WIDTH - side) / 2), 880];
+  pen.fillStyle = '#ffffff';
+  pen.beginPath();
+  pen.roundRect(x - 8, y - 8, side + 16, side + 16, 24);
+  pen.fill();
+  pen.fillStyle = '#07071a';
+  code.forEach((line, r) => line.forEach((dark, c) => { if (dark) pen.fillRect(x + c * square, y + r * square, square, square); }));
+  return finish(canvas, pen);
 }

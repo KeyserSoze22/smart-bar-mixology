@@ -2,6 +2,7 @@
 // LIST: the drinks you plan to make, and one combined shopping list
 // ============================================================================
 import { useMemo, useState } from 'react';
+import { CostLine } from '../components/Cost';
 import { Empty, Icon, Page, Stepper, Switch, toast } from '../components/ui';
 import { AISLE_LABELS, ingredient } from '../data/ingredients';
 import type { Aisle } from '../data/types';
@@ -66,7 +67,10 @@ export function List() {
         <Empty title="Plan some drinks" action={<a className="button primary" href="#/">Browse drinks</a>}>Open a drink and tap “Add to shopping list”. The ingredients are added up here.</Empty>
       ) : (
         <section>
-          <h2>Drinks to make</h2>
+          <div className="section-head">
+            <h2>Drinks to make</h2>
+            <a className="text-button" href="#/party"><Icon name="qr" />Party menu</a>
+          </div>
           <ul className="menu">
             {menu.map(({ recipe, servings }) => (
               <li key={recipe.id}>
@@ -75,6 +79,7 @@ export function List() {
               </li>
             ))}
           </ul>
+          <CostLine entries={menu} />
         </section>
       )}
 

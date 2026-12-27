@@ -8,9 +8,9 @@ test('asks about age once, and "no" opens zero-proof mode', async ({ page }) => 
   await page.goto('./');
   await page.getByRole('button', { name: 'No, show zero-proof drinks' }).click();
   await expect(page.getByRole('heading', { name: /^All \d+ drinks$/ })).toBeVisible();
-  const strengths = await page.locator('.card p').allTextContents();
-  expect(strengths.length).toBeGreaterThan(10);
-  expect(new Set(strengths)).toEqual(new Set(['Alcohol-free']));
+  // Cards show the taste, because "Alcohol-free" would be true of every one.
+  await expect(page.locator('.card')).toHaveCount(40);
+  await expect(page.locator('.card p').filter({ hasText: /Alcohol-free|Light|Medium|Strong/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Lab' })).toHaveCount(0);
   // A direct link to an alcoholic drink stays hidden too.
   await page.goto('./#/drink/negroni');

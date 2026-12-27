@@ -5,7 +5,7 @@
 // ============================================================================
 import { shelf } from '../pour';
 
-export const gin = shelf('gin', [
+export const gin = /* @__PURE__ */ shelf('gin', [
   { id: 'dry-martini', name: 'Dry Martini', style: 'stirred', method: 'stir', glass: 'martini', ice: 'none', taste: ['strong', 'herbal'], ref: 'iba',
     pour: 'gin 2.5, dry-vermouth 0.5, orange-bitters 1 dash ?', garnish: 'Lemon twist or a green olive', colors: ['#f2f1dc', '#f8f7ea'], art: 'olive',
     blurb: 'Cold, clean and aromatic, with the vermouth softening the edges of the gin.',

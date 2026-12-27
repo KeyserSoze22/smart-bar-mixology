@@ -12,12 +12,19 @@ import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { getSettings } from '../state/store';
+import { WEB_URL, ZERO_EDITION } from './edition';
 import { shortcutScreen } from './shortcuts';
 
 export const isNative = Capacitor.isNativePlatform();
 
-/** Public address of the web app, used in shared links. */
-export const WEB_URL = 'https://keysersoze22.github.io/smart-bar-mixology/';
+/**
+ * Where a guest's phone should open a menu. On the web that is this very site, so test
+ * copies link to themselves. A phone app has no address, so it uses the public one.
+ */
+export function siteUrl(zero: boolean): string {
+  const here = isNative ? WEB_URL : new URL('.', window.location.href).href;
+  return zero && !ZERO_EDITION ? `${here}zero/` : here;
+}
 
 // --- Vibration --------------------------------------------------------------
 export function tap(): void {

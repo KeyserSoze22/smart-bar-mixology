@@ -86,8 +86,10 @@ export function Drinks() {
     go(`/drink/${pick.id}`);
   };
 
-  // Only offer bases that have something to show (zero-proof mode has one).
+  // Only offer choices that have something to show: zero-proof mode has one base and nothing smoky.
   const bases = Object.fromEntries((Object.entries(BASE_LABELS) as [Base, string][]).filter(([id]) => recipes.some((r) => r.base === id))) as Partial<Record<Base, string>>;
+  const styles = Object.fromEntries((Object.entries(STYLE_LABELS) as [Style, string][]).filter(([id]) => recipes.some((r) => r.style === id))) as Partial<Record<Style, string>>;
+  const tastes = Object.fromEntries((Object.entries(TASTE_LABELS) as [Taste, string][]).filter(([id]) => recipes.some((r) => r.taste.includes(id)))) as Partial<Record<Taste, string>>;
 
   return (
     <Page
@@ -132,8 +134,8 @@ export function Drinks() {
           </>}
         >
           <Chips<Need> label="Good for" labels={NEED_LABELS} value={filters.need} onChange={(need) => change({ need })} />
-          <Chips<Style> label="Style" labels={STYLE_LABELS} value={filters.style} onChange={(style) => change({ style })} />
-          <Chips<Taste> label="Taste" labels={TASTE_LABELS} value={filters.taste} onChange={(taste) => change({ taste })} />
+          <Chips<Style> label="Style" labels={styles} value={filters.style} onChange={(style) => change({ style })} />
+          <Chips<Taste> label="Taste" labels={tastes} value={filters.taste} onChange={(taste) => change({ taste })} />
           {saved.settings.show !== 'zero' && <Chips<StrengthBand> label="Alcohol per drink" labels={STRENGTH_LABELS} value={filters.strength} onChange={(strength) => change({ strength })} />}
           <Chips<Sort> label="Order" labels={SORT_LABELS} value={filters.sort} onChange={(sort) => change({ sort: sort ?? 'name' })} />
         </Sheet>
@@ -154,7 +156,7 @@ export function Drinks() {
       {!filtering && saved.settings.hint && saved.have.length === 0 && (
         <div className="hint">
           <Icon name="bar" />
-          <a href="#/bar"><b>What can you make tonight?</b><small>Tick the bottles you own and find out.</small></a>
+          <a href="#/bar"><b>What can you make tonight?</b><small>Tick what you have and find out.</small></a>
           <IconButton icon="close" label="Hide this tip" onClick={() => actions.set({ hint: false })} />
         </div>
       )}

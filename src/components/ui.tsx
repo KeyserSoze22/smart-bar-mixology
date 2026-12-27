@@ -3,9 +3,10 @@
 // Small building blocks used by several screens.
 // ============================================================================
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { ROLE_LABELS } from '../data/labels';
+import { ROLE_LABELS, TASTE_LABELS } from '../data/labels';
 import type { Recipe } from '../data/types';
 import { glow } from '../lib/color';
+import { APP_NAME } from '../lib/edition';
 import { buzz, chime, prepareSound, tap } from '../lib/device';
 import { analyseRecipe, balance, drinkCount, REGIONS, STRENGTH_LABELS, strengthBand, type Analysis } from '../lib/strength';
 import { formatVolume, type UnitSystem } from '../lib/units';
@@ -41,6 +42,8 @@ const ICONS = {
   print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7v-6Z',
   dice: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01',
   copy: 'M9 9h10v11H9zM15 9V4H5v11h4',
+  tag: 'M4 4h8l8.5 8.5-8 8L4 12V4ZM8.5 8.5h.01',
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5M20 14v2M14 20h2.5M20 19.5v.5',
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -60,7 +63,7 @@ export const IconButton = ({ icon, label, onClick, pressed, filled }: { icon: Ic
 // --- Page frame -------------------------------------------------------------
 export function Page({ title, back, actions: buttons, children, className }: { title: string; back?: boolean; actions?: ReactNode; children: ReactNode; className?: string }) {
   useEffect(() => {
-    document.title = `${title} | Smart Bar Mixology`;
+    document.title = `${title} | ${APP_NAME}`;
   }, [title]);
   return (
     <main id="main" className={`page ${className ?? ''}`} tabIndex={-1}>
@@ -80,7 +83,7 @@ export function Stats({ analysis }: { analysis: Analysis }) {
   const alcoholic = analysis.alcoholGrams >= 1;
   return (
     <dl className="stats">
-      <div><dt>{REGIONS[region].title}</dt><dd>{alcoholic ? drinkCount(analysis.alcoholGrams, region) : 'None'}</dd></div>
+      <div><dt>{alcoholic ? REGIONS[region].title : 'Alcohol'}</dt><dd>{alcoholic ? drinkCount(analysis.alcoholGrams, region) : 'None'}</dd></div>
       {alcoholic && <div><dt>Strength</dt><dd>about {Math.round(analysis.abv)}%</dd></div>}
       <div><dt>In the glass</dt><dd>about {formatVolume(Math.round(analysis.finalOz * 2) / 2, units)}</dd></div>
     </dl>
@@ -284,13 +287,15 @@ export function DrinkCard({ recipe, note, ready }: { recipe: Recipe; note?: stri
   const { favourites, settings } = useSaved();
   const analysis = analyseRecipe(recipe);
   const favourite = favourites.includes(recipe.id);
+  // With only alcohol-free drinks on show, the taste says more than "Alcohol-free" on every card.
+  const tastes = settings.show === 'zero' && recipe.taste.slice(0, 2).map((t, i) => (i ? TASTE_LABELS[t].toLowerCase() : TASTE_LABELS[t])).join(', ');
   return (
     <article className="card" style={tint(recipe)}>
       <a href={`#/drink/${recipe.id}`}>
         {ready && <span className="card-ready" title="You have everything for this"><Icon name="check" /><span className="hidden">Ready to make: </span></span>}
         <DrinkArt {...recipe} />
         <h3>{recipe.name}</h3>
-        <p>{note ?? STRENGTH_LABELS[strengthBand(analysis.alcoholGrams)]}</p>
+        <p>{note ?? (tastes || STRENGTH_LABELS[strengthBand(analysis.alcoholGrams)])}</p>
         <RatioBar analysis={analysis} units={settings.units} />
       </a>
       <button type="button" className="card-star" aria-pressed={favourite} aria-label={`Favorite ${recipe.name}`} onClick={() => { tap(); actions.toggleFavourite(recipe.id); }}>

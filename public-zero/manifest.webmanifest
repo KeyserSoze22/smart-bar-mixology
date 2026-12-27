@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Smart Bar Zero",
+  "short_name": "Bar Zero",
+  "description": "Balanced alcohol-free drinks for whatever is in your kitchen.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07071a",
+  "theme_color": "#07071a",
+  "categories": ["food", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Random drink", "url": "./#/random" },
+    { "name": "My bar", "url": "./#/bar" },
+    { "name": "Shopping list", "url": "./#/list" }
+  ]
+}

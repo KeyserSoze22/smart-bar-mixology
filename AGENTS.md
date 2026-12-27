@@ -11,6 +11,8 @@
 - One recipe is one normal drink. A test limits it to 2.2 US standard drinks.
 - Never encourage heavy drinking. The app stores reject it, and so do we.
 - The app contacts no other site and collects nothing. The content security policy in `vite.config.ts` and a browser test enforce this.
+- Smart Bar Zero (`…/zero/`) is for all ages: no alcoholic recipes, no link to the other app, no way to switch alcohol on. Browser tests enforce this.
+- The app never guesses a price. Costs come only from what the person typed, and name what is missing.
 - Removing something offers Undo (`undoPoint`) instead of asking first. Only "Erase everything" asks.
 - All movement sits inside `prefers-reduced-motion: no-preference`. Nothing may depend on an animation finishing.
 - Screen text is US English, plain and short. No emoji.
@@ -24,7 +26,11 @@
 | Strength, dilution or balance | `src/lib/strength.ts` |
 | Where a drink came from | `src/data/stories.ts`: own words, a source for every fact, people and cities but no bars or brands |
 | Constellations in "Your sky" | `src/data/constellations.ts` |
-| The share picture | `src/lib/card.ts` |
+| The share pictures | `src/lib/card.ts` |
+| Party menu: what is in the code | `src/lib/party.ts`. Old codes may be printed, so new versions must still read them |
+| Allergens on the guests' menu | `src/data/allergens.ts` |
+| Cost per drink | `src/lib/cost.ts`, `src/components/Cost.tsx` |
+| Smart Bar Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
 | App icon shortcuts | `src/lib/shortcuts.ts`, plus `shortcuts.xml` and `Info.plist`; a test keeps them equal |
 | Drink pictures | `src/components/DrinkArt.tsx` |
 | Colors and layout | `src/styles/app.css` (tokens are at the top) |

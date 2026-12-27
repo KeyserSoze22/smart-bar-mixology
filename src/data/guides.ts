@@ -19,6 +19,8 @@ export interface Guide {
   title: string;
   summary: string;
   entries: Entry[];
+  /** Hidden when only zero-proof drinks are shown. */
+  adults?: true;
 }
 
 export const GUIDES: Guide[] = [
@@ -26,6 +28,7 @@ export const GUIDES: Guide[] = [
     id: 'ratios',
     title: 'Ratios',
     summary: 'Ten formulas that cover most drinks',
+    adults: true,
     entries: [
       { title: 'Sour', tag: '2 : ¾ : ¾', text: 'Two parts spirit, three quarters citrus, three quarters syrup. Daiquiri, Gimlet, Whiskey Sour. Some bars pour 2 : 1 : 1, which is bigger and a little sharper.' },
       { title: 'Daisy', tag: '2 : ¾ : ¾', text: 'A sour sweetened with liqueur in place of syrup. Margarita, Sidecar. It tastes drier, because orange liqueur has under half the sugar of simple syrup.' },
@@ -43,6 +46,7 @@ export const GUIDES: Guide[] = [
     id: 'history',
     title: 'A short history',
     summary: 'From punch bowls to the craft revival',
+    adults: true,
     entries: [
       { title: 'Punch', tag: '1600s', text: 'Sailors and traders came home from India with a shared bowl of spirit, citrus, sugar, water and spice. Every sour is a small punch.' },
       { title: 'The first “cocktail”', tag: '1806', text: 'A New York newspaper explained the word to a puzzled reader: spirits of any kind, sugar, water and bitters. Today that is an Old Fashioned.' },
@@ -55,12 +59,27 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
+    id: 'zero-proof',
+    title: 'Without alcohol',
+    summary: 'What to use in its place',
+    entries: [
+      { title: 'What is missing', text: 'Alcohol carries aroma, adds a little burn and makes a drink feel full. Leave it out and something else has to do each of those jobs.' },
+      { title: 'Bite', text: 'Fresh ginger, chili or a splash of cider vinegar catches the back of the throat, so you sip and do not gulp.', points: ['Raspberry Shrub', 'Spicy Pineapple Cooler', 'Ginger Lime Mule'] },
+      { title: 'Grip', text: 'Strong tea, hibiscus and pomegranate contain tannin. It dries the mouth as oak and red wine do. Brew the tea double strength.', points: ['Hibiscus Sour', 'Black Tea Sour', 'Pomegranate Mule'] },
+      { title: 'Bitterness', text: 'Tonic, grapefruit and coffee stop a drink from tasting like a soda. This is what most alcohol-free drinks lack.', points: ['Bitter Orange Spritz', 'Garden Tonic', 'Espresso Tonic'] },
+      { title: 'Body', text: 'Egg white, fruit purée, honey or cream of coconut gives weight. A pinch of salt helps more than another spoon of sugar.', points: ['Mango Lime Fizz', 'Orange Blossom Fizz', 'Coconut Limeade'] },
+      { title: 'Check the label', text: 'Bitters are often around 45% alcohol and vanilla extract at least 35%. Some ginger beer and most kombucha contain a little. No zero-proof recipe here uses bitters, extract or kombucha.' },
+      { title: 'Serve it like you mean it', text: 'Same glass, same ice, same garnish. Whoever is not drinking should not get the plastic cup.' },
+      { title: 'Allergies', text: 'Orgeat contains almonds, some recipes use raw egg or dairy, and Worcestershire sauce contains fish. Check your labels.' },
+    ],
+  },
+  {
     id: 'fixes',
     title: 'Fix a drink',
     summary: 'Taste, then change one thing',
     entries: [
       { title: 'Too sour', text: 'Add a barspoon of simple syrup, stir and taste again. Small steps beat starting over.' },
-      { title: 'Too sweet', text: 'Add ¼ oz of lemon or lime. In a stirred drink, add a dash of bitters.' },
+      { title: 'Too sweet', text: 'Add ¼ oz of lemon or lime, or a pinch of salt. In a stirred drink with spirits, add a dash of bitters.' },
       { title: 'Too strong', text: 'Stir for another 10 seconds, or add ½ oz of cold water. Water is an ingredient.' },
       { title: 'Watery', text: 'Use more ice, not less. A full glass melts more slowly than a half-full one. Drain wet ice before you shake.' },
       { title: 'Flat or dull', text: 'Add two drops of salt water (one part salt, four parts water) or a squeeze of fresh citrus.' },
@@ -75,14 +94,14 @@ export const GUIDES: Guide[] = [
     entries: [
       { title: 'Measure', text: 'Use a jigger every time. A quarter ounce too much of anything is enough to unbalance a sour.' },
       { title: 'Shake', tag: '12 seconds', text: 'For anything with juice, cream or egg. Fill the shaker with ice and shake hard, end to end, until the outside frosts.' },
-      { title: 'Stir', tag: '30 seconds', text: 'For drinks made only of spirits, wine and bitters. Stirring keeps them clear and silky. Slide the spoon around the wall of the glass without churning.' },
+      { title: 'Stir', tag: '30 seconds', text: 'For drinks without juice, cream or egg. Stirring keeps them clear and silky. Slide the spoon around the wall of the glass without churning.' },
       { title: 'Dry shake', tag: '15 seconds', text: 'Shake egg white without ice first to build foam, then add ice and shake again to chill. Hold the lid firmly: pressure builds.' },
       { title: 'Build', text: 'Make the drink in the glass you will serve it in. Add bubbles last and stir once, gently.' },
       { title: 'Muddle', text: 'Press mint softly, just enough to smell it. Press fruit, cucumber and basil firmly.' },
       { title: 'Double-strain', text: 'Pour through the shaker’s strainer and a fine sieve together. It catches ice chips, seeds and leaf fragments.' },
       { title: 'Express a peel', text: 'Hold a strip of peel over the drink, skin side down, and pinch. The fine spray of oil is most of the aroma. Avoid the white pith.' },
       { title: 'Rim a glass', text: 'Wet only the outside edge with citrus, then roll it in salt or sugar. Do half the rim so there is a choice.' },
-      { title: 'Layer', text: 'Sweet liquids are dense and sink; spirits float. Pour slowly over the back of a spoon that touches the surface.' },
+      { title: 'Layer', text: 'Sweet liquids are dense and sink; light ones, such as cream, float. Pour slowly over the back of a spoon that touches the surface.' },
       { title: 'Blend', tag: '20 seconds', text: 'About one cup of crushed ice per drink. Start slow, finish fast, and serve at once.' },
     ],
   },
@@ -129,3 +148,6 @@ export const GUIDES: Guide[] = [
     ],
   },
 ];
+
+/** The guides that suit what is on show. Help with drinking stays, except in the edition without any. */
+export const guidesFor = (zero: boolean): Guide[] => GUIDES.filter((g) => !(zero && g.adults) && !(__ZERO_EDITION__ && g.id === 'sensible'));

@@ -11,14 +11,19 @@ import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { RECIPES } from '../data/recipes';
 import type { Recipe } from '../data/types';
+import type { Price } from '../lib/cost';
+import { ZERO_EDITION } from '../lib/edition';
 import { matchRecipe } from '../lib/match';
 import { EMPTY, localSettings, MAX_RECENT, sanitize, type Saved, type Settings, type Verdict } from './saved';
 
-const KEY = 'smart-bar-v5';
+/** Both editions share one web address, so each keeps its own data. */
+const KEY = ZERO_EDITION ? 'smart-bar-zero-v1' : 'smart-bar-v5';
+/** The zero-proof edition never asks about age, and nothing can switch alcohol on. */
+const locked = (saved: Saved): Saved => (ZERO_EDITION ? { ...saved, settings: { ...saved.settings, show: 'zero' } } : saved);
 let state: Saved = structuredClone(EMPTY);
 const listeners = new Set<() => void>();
 /** What a brand-new or erased app looks like, with local units. */
-const fresh = (): Saved => ({ ...structuredClone(EMPTY), settings: localSettings(navigator.language) });
+const fresh = (): Saved => locked({ ...structuredClone(EMPTY), settings: localSettings(navigator.language) });
 
 // --- Loading and saving -----------------------------------------------------
 /** Reads saved data once at start-up, before the first render. */
@@ -28,7 +33,7 @@ export async function loadState(): Promise<void> {
     // Phones may clear web storage when space is low, so native builds read the
     // copy kept in the system's own preferences.
     raw = Capacitor.isNativePlatform() ? (await Preferences.get({ key: KEY })).value : localStorage.getItem(KEY);
-    state = raw ? sanitize(JSON.parse(raw)) : fresh();
+    state = raw ? locked(sanitize(JSON.parse(raw), localSettings(navigator.language).currency)) : fresh();
   } catch {
     state = fresh(); // private mode or damaged data: start fresh
   }
@@ -134,6 +139,14 @@ export const actions = {
     else delete tried[id];
     update({ tried });
   },
+  /** null forgets the price. */
+  setPrice: (id: string, price: Price | null) => {
+    const prices = { ...state.prices };
+    if (price) prices[id] = price;
+    else delete prices[id];
+    update({ prices });
+  },
+  setParty: (party: string) => update({ party: party.slice(0, 40) }),
   saveRecipe: (recipe: Recipe) => update({ custom: [...state.custom.filter((r) => r.id !== recipe.id), recipe] }),
   deleteRecipe: (id: string) => {
     actions.setTried(id, null);
@@ -148,7 +161,7 @@ export const actions = {
     try {
       const parsed: unknown = JSON.parse(raw);
       if (typeof parsed !== 'object' || parsed === null || !('version' in parsed)) return false;
-      const next = sanitize(parsed);
+      const next = sanitize(parsed, state.settings.currency);
       update({ ...next, settings: { ...next.settings, show: state.settings.show } });
       return true;
     } catch {

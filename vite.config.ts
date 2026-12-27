@@ -1,8 +1,11 @@
 // ============================================================================
 // BUILD CONFIGURATION
 //
-//   npm run build        web build for GitHub Pages, with an offline worker
-//   vite build --mode native   the same app for iOS and Android, no worker
+//   vite build                 the web app for GitHub Pages, with an offline worker
+//   vite build --mode zero     Smart Bar Zero, into dist/zero (run it second)
+//   vite build --mode native   the web app for iOS and Android, no worker
+//
+// `npm run build` does the first two.
 //
 // Paths are relative so one build works on any host or inside a native shell.
 // ============================================================================
@@ -17,7 +20,7 @@ import pkg from './package.json' with { type: 'json' };
 // --- Offline support --------------------------------------------------------
 // After a web build, list every output file and stamp the list into sw.js. The
 // cache name is a hash of the contents, so any change ships a fresh cache.
-function offlineWorker(): Plugin {
+function offlineWorker(zero: boolean): Plugin {
   let outDir = 'dist';
   return {
     name: 'offline-worker',
@@ -27,11 +30,12 @@ function offlineWorker(): Plugin {
     },
     closeBundle() {
       const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
-      const files = walk(outDir).filter((f) => !/(sw\.js|\.map)$/.test(f)).sort();
+      const files = walk(outDir).filter((f) => !/(sw\.js|\.map)$/.test(f) && !relative(outDir, f).startsWith('zero')).sort();
       const hash = createHash('sha256');
       for (const file of files) hash.update(readFileSync(file));
       const list = files.map((f) => `./${relative(outDir, f).replaceAll('\\', '/')}`).map((f) => (f === './index.html' ? './' : f));
       const worker = readFileSync('src/sw.template.js', 'utf8')
+        .replaceAll("'__PREFIX__'", JSON.stringify(zero ? 'zero-bar' : 'smart-bar'))
         .replace("'__VERSION__'", JSON.stringify(hash.digest('hex').slice(0, 12)))
         .replace("['__FILES__']", JSON.stringify(list));
       writeFileSync(join(outDir, 'sw.js'), worker);
@@ -62,10 +66,25 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+// --- Smart Bar Zero ---------------------------------------------------------
+/** The alcohol-free edition's own name and description in the page's head. */
+function zeroHead(): Plugin {
+  const summary = 'Balanced alcohol-free drinks for whatever is in your kitchen.';
+  return {
+    name: 'zero-head',
+    transformIndexHtml: (html) =>
+      html
+        .replaceAll('Smart Bar Mixology', 'Smart Bar Zero')
+        .replaceAll('content="Smart Bar"', 'content="Bar Zero"')
+        .replaceAll(/Balanced cocktail and zero-proof recipes for whatever is on your shelf\./g, summary),
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [react(), contentSecurityPolicy(), ...(mode === 'native' ? [] : [offlineWorker()])],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  build: { target: 'es2022', assetsInlineLimit: 0 },
+  publicDir: mode === 'zero' ? 'public-zero' : 'public',
+  plugins: [react(), contentSecurityPolicy(), ...(mode === 'zero' ? [zeroHead()] : []), ...(mode === 'native' ? [] : [offlineWorker(mode === 'zero')])],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __ZERO_EDITION__: JSON.stringify(mode === 'zero') },
+  build: { target: 'es2022', assetsInlineLimit: 0, outDir: mode === 'zero' ? 'dist/zero' : 'dist' },
   test: { include: ['tests/unit/**/*.test.{ts,tsx}'] },
 }));

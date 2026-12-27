@@ -6,10 +6,11 @@
 // file somebody else made. sanitize() never trusts it: anything with the wrong
 // type, an unknown ingredient or an absurd size is dropped, and the rest is kept.
 // ============================================================================
-import { FIZZY, INGREDIENTS } from '../data/ingredients';
+import { FIZZY, ingredient, INGREDIENTS } from '../data/ingredients';
 import { GLASSES } from '../data/glassware';
 import { BASE_LABELS, METHOD_LABELS, STYLE_LABELS } from '../data/labels';
 import type { GarnishArt, Line, Recipe } from '../data/types';
+import { CURRENCIES, currencyOf, packOf, type Currency, type Prices } from '../lib/cost';
 import type { Region } from '../lib/strength';
 import type { UnitSystem } from '../lib/units';
 
@@ -20,6 +21,7 @@ export type Verdict = 'no' | 'good' | 'great';
 export interface Settings {
   units: UnitSystem;
   region: Region;
+  currency: Currency;
   theme: Theme;
   keepAwake: boolean;
   haptics: boolean;
@@ -44,6 +46,10 @@ export interface Saved {
   notes: Record<string, string>;
   /** Recipes tried, oldest first. One entry each, however often it is made. */
   tried: Record<string, Verdict>;
+  /** What the person paid for things, by ingredient. */
+  prices: Prices;
+  /** Title of the party menu. */
+  party: string;
   settings: Settings;
 }
 
@@ -58,17 +64,20 @@ export const EMPTY: Saved = {
   custom: [],
   notes: {},
   tried: {},
-  settings: { units: 'oz', region: 'us', theme: 'dark', keepAwake: false, haptics: true, sound: true, hint: true, show: null },
+  prices: {},
+  party: '',
+  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', keepAwake: false, haptics: true, sound: true, hint: true, show: null },
 };
 
 export const MAX_RECENT = 8;
 
-/** First-run units and drink sizes for the person's own country. */
+/** First-run units, drink sizes and money for the person's own country. */
 export function localSettings(language: string): Settings {
   const country = /-([A-Z]{2})\b/.exec(language)?.[1];
   return {
     ...EMPTY.settings,
     units: !country || country === 'US' ? 'oz' : 'ml',
+    currency: currencyOf(country),
     region: country === 'GB' ? 'uk' : country === 'AU' || country === 'NZ' ? 'au' : 'us',
   };
 }
@@ -85,7 +94,7 @@ const known = (id: string): boolean => Object.hasOwn(INGREDIENTS, id);
 
 const UNITS = ['oz', 'dash', 'drop', 'barspoon', 'tsp', 'pinch', 'leaf', 'sprig', 'slice', 'piece', 'cube', 'scoop'] as const;
 const TIMINGS = ['muddle', 'top', 'float', 'sink', 'rinse', 'side'] as const;
-const ART = ['none', 'lime', 'lemon', 'orange', 'grapefruit', 'peel', 'cherry', 'mint', 'olive', 'celery', 'pineapple', 'berry', 'strawberry', 'cucumber', 'dust', 'beans', 'chili', 'basil', 'rosemary', 'cinnamon'] as const satisfies readonly GarnishArt[];
+export const ART: readonly GarnishArt[] = ['none', 'lime', 'lemon', 'orange', 'grapefruit', 'peel', 'cherry', 'mint', 'olive', 'celery', 'pineapple', 'berry', 'strawberry', 'cucumber', 'dust', 'beans', 'chili', 'basil', 'rosemary', 'cinnamon'];
 const VERDICTS = ['no', 'good', 'great'] as const satisfies readonly Verdict[];
 const RIMS = ['salt', 'chili', 'sugar'] as const;
 const keys = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[];
@@ -110,12 +119,16 @@ export function sanitizeRecipe(input: unknown): Recipe | null {
   const method = oneOf(input.method, keys(METHOD_LABELS), 'shake');
   if (method !== 'build') for (const line of lines) if (FIZZY.has(line.id) && (!line.when || line.when === 'muddle')) line.when = 'top';
 
+  // "Alcohol-free" is decided by what is in the glass, not by what the file claims.
+  const base = oneOf(input.base, keys(BASE_LABELS), 'aperitif');
+  const alcohol = lines.some((l) => ingredient(l.id).abv > 0);
+
   const colors = strings(input.colors, 4).filter((c) => /^#[0-9a-f]{6}$/i.test(c));
   return {
     id,
     name,
     custom: true,
-    base: oneOf(input.base, keys(BASE_LABELS), 'aperitif'),
+    base: !alcohol ? 'none' : base === 'none' ? 'aperitif' : base,
     style: oneOf(input.style, keys(STYLE_LABELS), 'sour'),
     method,
     glass: oneOf(input.glass, keys(GLASSES), 'rocks'),
@@ -133,8 +146,8 @@ export function sanitizeRecipe(input: unknown): Recipe | null {
   };
 }
 
-/** Turns anything into valid saved data. */
-export function sanitize(input: unknown): Saved {
+/** Turns anything into valid saved data. Data from before 5.2 has no currency, so it gets the local one. */
+export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
   if (!isObject(input)) return structuredClone(EMPTY);
   const s = isObject(input.settings) ? input.settings : {};
   const notes: Record<string, string> = {};
@@ -150,6 +163,13 @@ export function sanitize(input: unknown): Saved {
       if (/^[a-z0-9-]{1,60}$/.test(id) && VERDICTS.includes(verdict as never)) tried[id] = verdict as Verdict;
     }
   }
+  const prices: Prices = {};
+  if (isObject(input.prices)) {
+    for (const [id, price] of Object.entries(input.prices).slice(0, 500)) {
+      if (!known(id) || !packOf(id) || !isObject(price) || number(price.paid, 0, 1e6, 0) <= 0) continue;
+      prices[id] = { paid: number(price.paid, 0, 1e6, 0), ...(typeof price.oz === 'number' && price.oz > 0 ? { oz: number(price.oz, 0.1, 1000, 1) } : {}) };
+    }
+  }
   return {
     version: 1,
     have: strings(input.have, 500).filter(known),
@@ -163,9 +183,12 @@ export function sanitize(input: unknown): Saved {
     custom: Array.isArray(input.custom) ? input.custom.slice(0, 500).flatMap((r) => sanitizeRecipe(r) ?? []) : [],
     notes,
     tried,
+    prices,
+    party: text(input.party, 40),
     settings: {
       units: oneOf(s.units, ['oz', 'ml', 'cl'] as const, 'oz'),
       region: oneOf(s.region, ['us', 'uk', 'au'] as const, 'us'),
+      currency: oneOf(s.currency, CURRENCIES, currency),
       theme: oneOf(s.theme, ['auto', 'light', 'dark'] as const, 'dark'),
       keepAwake: s.keepAwake === true,
       haptics: s.haptics !== false,

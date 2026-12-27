@@ -43,6 +43,20 @@ await Promise.all([
   png(square(0.9, SKY), 180, 'public/icons/apple-touch-icon.png', { opaque: true }),
 ]);
 
+// --- Smart Bar Zero ---------------------------------------------------------
+// The same art under a green sky, with fruit in place of the spirit's amber, so the
+// two apps are easy to tell apart on a home screen.
+const ZERO_SKY = '<radialGradient id="sky" cx=".78" cy=".1" r="1.1"><stop offset="0" stop-color="#0f7a6c"/><stop offset=".5" stop-color="#0b3a4a"/><stop offset="1" stop-color="#061426"/></radialGradient>';
+const zero = (svg) => svg.replace(SKY_DEFS, ZERO_SKY).replaceAll('#ffa63d', '#ff5d7a').replaceAll('#b58cff', '#8ff0d2').replaceAll('#6a3fd6', '#1fa58c').replaceAll('#2b1a78', '#0b4f55').replaceAll('stroke="#7ff0cb"', 'stroke="#ffd36b"');
+await mkdir('public-zero/icons', { recursive: true });
+await writeFile('public-zero/icons/icon.svg', zero(square(0.92, SKY, 112)));
+await Promise.all([
+  png(zero(square(0.92, SKY, 112)), 192, 'public-zero/icons/icon-192.png'),
+  png(zero(square(0.92, SKY, 112)), 512, 'public-zero/icons/icon-512.png'),
+  png(zero(square(0.72, SKY)), 512, 'public-zero/icons/maskable-512.png'),
+  png(zero(square(0.9, SKY)), 180, 'public-zero/icons/apple-touch-icon.png', { opaque: true }),
+]);
+
 // --- iOS --------------------------------------------------------------------
 const xcassets = 'ios/App/App/Assets.xcassets';
 if (existsSync(xcassets)) {

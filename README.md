@@ -1,12 +1,14 @@
 # Smart Bar Mixology
 
-Balanced cocktail recipes for whatever is on your shelf. 180 recipes, 16 zero-proof, no brands, no ads, no account. Works offline.
+Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-proof, no brands, no ads, no account. Works offline.
 
 **Open it: https://keysersoze22.github.io/smart-bar-mixology/**
 
-| Drinks | Recipe | Ratio lab | Your sky |
-| --- | --- | --- | --- |
-| ![The list of drinks, each with its own picture and ratio bar](docs/images/drinks.png) | ![A recipe with its ratio, balance and steps](docs/images/recipe.png) | ![Changing the parts of a sour](docs/images/lab.png) | ![Constellations shaped like glasses, one star for each recipe tried](docs/images/sky.png) |
+**Without alcohol, for all ages: https://keysersoze22.github.io/smart-bar-mixology/zero/**
+
+| Drinks | Recipe | Party menu | Ratio lab | Your sky |
+| --- | --- | --- | --- | --- |
+| ![The list of drinks, each with its own picture and ratio bar](docs/images/drinks.png) | ![A recipe with its ratio, balance and steps](docs/images/recipe.png) | ![A code that guests scan to see the menu](docs/images/party.png) | ![Changing the parts of a sour](docs/images/lab.png) | ![Constellations shaped like glasses, one star for each recipe tried](docs/images/sky.png) |
 
 ## What it does
 
@@ -19,6 +21,9 @@ Balanced cocktail recipes for whatever is on your shelf. 180 recipes, 16 zero-pr
 - **Lab:** start from a classic ratio, change the parts, watch the balance move, and save the result as your own recipe.
 - **Your own:** copy any recipe and change it, or start from nothing. Add notes to any drink.
 - **List:** plan several drinks and get one shopping list, grouped by aisle. Ticked items can go straight into your bar.
+- **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
+- **Cost:** type what you paid and see what a drink, or the whole party, costs.
+- **Smart Bar Zero:** the same app with only the 40 alcohol-free drinks and no age question.
 - **Learn:** ratios, techniques, syrups, glasses and how to fix a drink that tastes wrong.
 
 Every ingredient is a style, such as "London dry gin" or "orange liqueur". A test fails if a brand name appears.
@@ -41,7 +46,7 @@ Needs Node 24 or newer.
 npm install
 npm run dev          open the app with live reload
 npm run check        types, lint and unit tests
-npm run build        finished website in dist/
+npm run build        both finished websites, in dist/ and dist/zero/
 npm run size         check the download size of that build
 npm run e2e          browser tests of the finished build (run npx playwright install chromium once)
 npm run native:sync  copy the app into ios/ and android/
@@ -52,7 +57,7 @@ A merge to `main` publishes the website after all checks pass.
 | Folder | Contents |
 | --- | --- |
 | `src/data` | Recipes, ingredients, glasses and guides |
-| `src/lib` | Strength, balance, matching, batching and shopping math |
+| `src/lib` | Strength, balance, matching, batching, shopping and cost math, and the party menu |
 | `src/screens`, `src/components` | What you see, including the drink illustrations |
 | `src/state` | Saved data, settings and navigation |
 | `ios`, `android` | Native app projects (Capacitor) |

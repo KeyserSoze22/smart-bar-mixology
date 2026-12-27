@@ -4,6 +4,7 @@
 // ============================================================================
 import { useEffect } from 'react';
 import { DrinkArt } from './components/DrinkArt';
+import { APP_NAME, ZERO_EDITION } from './lib/edition';
 import { Icon, Toast, toast, type IconName } from './components/ui';
 import { keepScreenOn, matchStatusBar, onNewVersion } from './lib/device';
 import { prefersLessMotion, warp } from './lib/motion';
@@ -13,7 +14,9 @@ import { Editor } from './screens/Editor';
 import { Lab } from './screens/Lab';
 import { Learn } from './screens/Learn';
 import { List } from './screens/List';
+import { MenuPage } from './screens/MenuPage';
 import { MyBar } from './screens/MyBar';
+import { PartyPage } from './screens/PartyPage';
 import { RecipePage } from './screens/RecipePage';
 import { SettingsPage } from './screens/SettingsPage';
 import { SkyPage } from './screens/SkyPage';
@@ -28,14 +31,14 @@ const TABS: { screen: string; label: string; icon: IconName }[] = [
   { screen: 'learn', label: 'Learn', icon: 'learn' },
 ];
 
-function Screen({ route: { screen, param }, zero }: { route: Route; zero: boolean }) {
+function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: boolean }) {
   switch (screen) {
     case 'drink':
       return <RecipePage key={param} id={param} />;
     case 'bar':
       return <MyBar />;
     case 'lab':
-      return zero ? <Drinks /> : <Lab />;
+      return __ZERO_EDITION__ || zero ? <Drinks /> : <Lab />;
     case 'list':
       return <List />;
     case 'learn':
@@ -44,6 +47,10 @@ function Screen({ route: { screen, param }, zero }: { route: Route; zero: boolea
       return <Editor key={param} id={param} />;
     case 'sky':
       return <SkyPage />;
+    case 'party':
+      return <PartyPage />;
+    case 'menu':
+      return <MenuPage key={raw} code={raw} />;
     case 'random':
       return <RandomDrink />;
     case 'settings':
@@ -65,12 +72,12 @@ function RandomDrink() {
 }
 
 /** Asked once. Answering "no" opens the zero-proof side of the app. */
-function AgeQuestion() {
+function AgeQuestion({ invited }: { invited: boolean }) {
   return (
     <main id="main" className="welcome">
       <DrinkArt glass="coupe" colors={['#e2703a', '#f4b46a']} art="orange" orbit />
-      <h1>Smart Bar Mixology</h1>
-      <p>Balanced cocktail recipes, made with whatever is on your shelf.</p>
+      <h1>{APP_NAME}</h1>
+      <p>{invited ? 'Someone shared a drinks menu with you.' : 'Balanced cocktail recipes, made with whatever is on your shelf.'}</p>
       <h2>Are you old enough to drink alcohol where you live?</h2>
       <div className="welcome-buttons">
         <button type="button" className="button primary" onClick={() => actions.set({ show: 'all' })}>Yes, show all drinks</button>
@@ -110,18 +117,18 @@ export function App() {
   useEffect(() => onNewVersion(() => toast('A new version is ready', { label: 'Reload', run: () => window.location.reload() })), []);
 
   // The screen only stays on while a recipe is open.
-  useEffect(() => keepScreenOn(settings.keepAwake && route.screen === 'drink'), [settings.keepAwake, route.screen]);
+  useEffect(() => keepScreenOn(settings.keepAwake && ['drink', 'party'].includes(route.screen)), [settings.keepAwake, route.screen]);
 
-  if (settings.show === null) return <AgeQuestion />;
+  if (settings.show === null) return <AgeQuestion invited={route.screen === 'menu'} />;
 
   const zero = settings.show === 'zero';
   // A recipe belongs to the Drinks tab, so that tab stays lit.
-  const active = ['drink', 'edit'].includes(route.screen) ? '' : route.screen;
+  const active = ['drink', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen;
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <nav className="tabs" aria-label="Main">
-        <a className="wordmark" href="#/">Smart Bar<span>Mixology</span></a>
+        <a className="wordmark" href="#/">Smart Bar<span>{ZERO_EDITION ? 'Zero' : 'Mixology'}</span></a>
         {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
           <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={() => { if (route.screen === screen && !route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' }); }}>
             <Icon name={icon} />

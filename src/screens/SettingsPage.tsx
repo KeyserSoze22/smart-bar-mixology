@@ -5,11 +5,14 @@ import { useRef } from 'react';
 import { BASE_LABELS } from '../data/labels';
 import { RECIPES } from '../data/recipes';
 import { Choice, ConfirmButton, Icon, Page, Switch, toast } from '../components/ui';
-import { install, installMethod, isNative, saveFile, WEB_URL } from '../lib/device';
+import { CURRENCIES, type Currency } from '../lib/cost';
+import { install, installMethod, isNative, saveFile, siteUrl } from '../lib/device';
+import { WEB_URL, ZERO_EDITION } from '../lib/edition';
 import { REGIONS, type Region } from '../lib/strength';
 import { actions, useSaved } from '../state/store';
 
 const MAX_BACKUP_BYTES = 2_000_000;
+const ZERO_COUNT = RECIPES.filter((r) => r.base === 'none').length;
 
 export function SettingsPage() {
   const { settings } = useSaved();
@@ -29,9 +32,12 @@ export function SettingsPage() {
         <section>
           <h2>Measuring</h2>
           <div className="setting"><span>Units</span><Choice label="Units" value={settings.units} options={[['oz', 'oz'], ['ml', 'ml'], ['cl', 'cl']]} onChange={(units) => actions.set({ units })} /></div>
-          <label className="setting"><span>Count standard drinks for</span>
-            <select value={settings.region} onChange={(e) => actions.set({ region: e.target.value as Region })}>{Object.entries(REGIONS).map(([id, r]) => <option key={id} value={id}>{r.label}</option>)}</select>
+          <label className="setting"><span>Currency</span>
+            <select value={settings.currency} onChange={(e) => actions.set({ currency: e.target.value as Currency })}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select>
           </label>
+          {!ZERO_EDITION && <label className="setting"><span>Count standard drinks for</span>
+            <select value={settings.region} onChange={(e) => actions.set({ region: e.target.value as Region })}>{Object.entries(REGIONS).map(([id, r]) => <option key={id} value={id}>{r.label}</option>)}</select>
+          </label>}
         </section>
 
         <section>
@@ -40,7 +46,7 @@ export function SettingsPage() {
           <Switch label="Keep the screen on" hint="While a recipe is open" checked={settings.keepAwake} onChange={(keepAwake) => actions.set({ keepAwake })} />
           <Switch label="Vibration" hint="On taps and when a timer ends" checked={settings.haptics} onChange={(haptics) => actions.set({ haptics })} />
           <Switch label="Timer sound" hint="A short tone when time is up" checked={settings.sound} onChange={(sound) => actions.set({ sound })} />
-          <Switch label="Zero-proof only" hint="Hide every drink that contains alcohol" checked={settings.show === 'zero'} onChange={(on) => actions.set({ show: on ? 'zero' : null })} />
+          {!ZERO_EDITION && <Switch label="Zero-proof only" hint="Hide every drink that contains alcohol" checked={settings.show === 'zero'} onChange={(on) => actions.set({ show: on ? 'zero' : null })} />}
         </section>
 
         {(how === 'button' || how === 'ios') && (
@@ -50,9 +56,17 @@ export function SettingsPage() {
           </section>
         )}
 
+        {!ZERO_EDITION && (
+          <section>
+            <h2>Smart Bar Zero</h2>
+            <p>The same app with only the {ZERO_COUNT} alcohol-free drinks, and no age question. Good for families and for anyone who is not drinking. It keeps its own list and settings.</p>
+            <div><a className="button" href={siteUrl(true)} target="_blank" rel="noopener">Open Smart Bar Zero</a></div>
+          </section>
+        )}
+
         <section>
           <h2>Your data</h2>
-          <p>Your bar, lists, notes and recipes are stored only on this device. There is no account and nothing is sent anywhere.</p>
+          <p>Your bar, lists, prices, notes and recipes are stored only on this device. There is no account and nothing is sent anywhere.</p>
           <div className="inline">
             <button type="button" className="button" onClick={async () => { if (!(await saveFile('smart-bar-backup.json', actions.exportData()))) toast('Could not save the backup'); }}>Save a backup</button>
             <button type="button" className="button" onClick={() => file.current?.click()}>Restore a backup</button>
@@ -63,11 +77,11 @@ export function SettingsPage() {
 
         <section>
           <h2>About</h2>
-          <p>Version {__APP_VERSION__}. {RECIPES.length} recipes, {RECIPES.filter((r) => r.base === 'none').length} of them {BASE_LABELS.none.toLowerCase()}. Ingredients are described by style, never by brand, and no company sponsors this app.</p>
+          <p>Version {__APP_VERSION__}. {RECIPES.length} recipes, {ZERO_EDITION ? 'all' : ZERO_COUNT} of them {BASE_LABELS.none.toLowerCase()}. Ingredients are described by style, never by brand, and no company sponsors this app.</p>
           <p>
-            <a href={isNative ? `${WEB_URL}privacy.html` : './privacy.html'}>Privacy policy</a>{' · '}
-            <a href="https://github.com/KeyserSoze22/smart-bar-mixology" rel="noopener">Source code and support</a>{' · '}
-            <a href="#/learn/sensible">Drink sensibly</a>
+            <a href={isNative ? `${WEB_URL}privacy.html` : ZERO_EDITION ? '../privacy.html' : './privacy.html'}>Privacy policy</a>{' · '}
+            <a href="https://github.com/KeyserSoze22/smart-bar-mixology" rel="noopener">Source code and support</a>
+            {!ZERO_EDITION && <>{' · '}<a href="#/learn/sensible">Drink sensibly</a></>}
           </p>
         </section>
       </div>

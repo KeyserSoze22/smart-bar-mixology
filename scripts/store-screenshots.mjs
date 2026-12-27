@@ -4,6 +4,9 @@
 //
 //   npm run build && npm run store:screenshots
 //
+// The pages are shown under the public address, served from dist/, so that the party
+// menu's code in the picture opens the real website.
+//
 // Workflow: serve dist/, fill the app with example data, open each screen at
 // each size, and save to store/screenshots/ (ignored by Git) and docs/images/.
 // ============================================================================
@@ -24,25 +27,29 @@ const SCREENS = [
   ['4-lab', 'lab'],
   ['5-list', 'list'],
   ['6-sky', 'sky'],
-  ['7-light', 'drink/jungle-bird', 'light'],
+  ['7-party', 'party'],
+  ['8-light', 'drink/jungle-bird', 'light'],
 ];
-const README = { '1-drinks': 'drinks', '2-recipe': 'recipe', '4-lab': 'lab', '6-sky': 'sky' };
+const README = { '1-drinks': 'drinks', '2-recipe': 'recipe', '4-lab': 'lab', '6-sky': 'sky', '7-party': 'party' };
 const EXAMPLE = {
   version: 1,
   have: ['gin', 'white-rum', 'dark-rum', 'bourbon', 'orange-liqueur', 'red-aperitivo', 'sweet-vermouth', 'blackberry-liqueur', 'aromatic-bitters', 'lime', 'lemon', 'mint', 'pineapple-juice', 'soda-water', 'honey-syrup', 'demerara-syrup'],
   favourites: ['bramble', 'negroni'],
   menu: [{ id: 'paloma', servings: 4 }, { id: 'mojito', servings: 6 }, { id: 'mint-lime-cooler', servings: 4 }],
+  party: 'Friday at ours',
   extras: ['Ice'],
   tried: Object.fromEntries(['negroni', 'dry-martini', 'manhattan', 'old-fashioned', 'boulevardier', 'rob-roy', 'daiquiri', 'gimlet', 'bramble', 'whiskey-sour', 'sidecar', 'margarita', 'paloma', 'tom-collins', 'mojito', 'mint-julep', 'mai-tai', 'jungle-bird', 'pina-colada', 'bellini', 'french-75', 'espresso-martini', 'irish-coffee'].map((id) => [id, 'good'])),
 };
 
 // --- Take them --------------------------------------------------------------
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' });
-const base = server.resolvedUrls.local[0];
+const local = server.resolvedUrls.local[0];
+const base = 'https://keysersoze22.github.io/smart-bar-mixology/';
 const browser = await chromium.launch();
 
 async function photograph({ width, height, scale }, hash, theme, paths) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'reduce' }); // finished drinks, not half-poured ones
+  await context.route(`${base}**`, async (route) => route.fulfill({ response: await route.fetch({ url: route.request().url().replace(base, local) }) }));
   const page = await context.newPage();
   await page.addInitScript((data) => localStorage.setItem('smart-bar-v5', data), JSON.stringify({ ...EXAMPLE, settings: { show: 'all', theme } }));
   await page.addInitScript(() => { Date.prototype.getHours = () => 23; }); // always the night sky

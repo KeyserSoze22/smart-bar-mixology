@@ -2,9 +2,11 @@
 // MY BAR: tick what you own, see what you can make, and what to buy next
 // ============================================================================
 import { useMemo, useState } from 'react';
-import { Choice, DrinkGrid, Empty, Icon, Page, toast } from '../components/ui';
+import { PriceSheet } from '../components/Cost';
+import { Choice, DrinkGrid, Empty, Icon, Page, toast, useSheet } from '../components/ui';
 import { AISLE_LABELS, ingredient, inSentence } from '../data/ingredients';
 import type { Aisle, Recipe } from '../data/types';
+import { packOf } from '../lib/cost';
 import { tap } from '../lib/device';
 import { bestNextBuys, matchRecipe, shelfId, STOCKABLE, type Match } from '../lib/match';
 import { normalize } from '../lib/search';
@@ -32,6 +34,7 @@ export function MyBar() {
   };
   const zero = saved.settings.show === 'zero';
   const empty = have.size === 0;
+  const prices = useSheet();
 
   // --- What can be made ----------------------------------------------------
   const matches = useMemo(() => new Map<Recipe, Match>(recipes.map((r) => [r, matchRecipe(r, have)])), [recipes, have]);
@@ -47,6 +50,7 @@ export function MyBar() {
 
   // --- The shelf -----------------------------------------------------------
   const useful = useMemo(() => new Set(recipes.flatMap((r) => r.lines.map((l) => shelfId(l.id)))), [recipes]);
+  const priced = STOCKABLE.filter((id) => have.has(id) && useful.has(id) && packOf(id));
   const shelf = STOCKABLE.filter((id) => useful.has(id) && normalize(ingredient(id).name).includes(normalize(query)));
 
   /** Ticks an ingredient and says how many drinks that opened up. */
@@ -72,7 +76,8 @@ export function MyBar() {
   };
 
   return (
-    <Page title="My bar" actions={!empty && view === 'shelf' && <button type="button" className="button quiet" onClick={clear}>Clear</button>}>
+    <Page title="My bar" actions={!empty && view === 'shelf' && <>{priced.length > 0 && <button type="button" className="text-button" onClick={prices.show}><Icon name="tag" />Prices</button>}<button type="button" className="button quiet" onClick={clear}>Clear</button></>}>
+      {prices.open && <PriceSheet ids={priced} onClose={prices.close} />}
       {!empty && <Choice<View> label="View" value={view} options={[['drinks', `Can make (${groups.ready.length})`], ['shelf', `My shelf (${saved.have.length})`]]} onChange={setView} />}
       {empty && (
         <Empty title="What is on your shelf?" action={<button type="button" className="button primary" onClick={() => { tap(); actions.addHave(zero ? ZERO_STARTER : STARTER); setView('shelf'); }}>Start with the basics</button>}>
