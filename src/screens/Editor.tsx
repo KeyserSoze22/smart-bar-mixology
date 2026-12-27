@@ -7,9 +7,9 @@ import { BalanceMeter, Icon, Page, RatioBar, toast, tintOf } from '../components
 import { AISLE_LABELS, INGREDIENTS, ingredient } from '../data/ingredients';
 import { GLASSES } from '../data/glassware';
 import { METHOD_LABELS, STYLE_LABELS } from '../data/labels';
-import type { Aisle, Base, GlassId, Ice, IngredientId, Line, Method, Recipe, Style, Unit } from '../data/types';
+import type { Aisle, GlassId, Ice, IngredientId, Line, Method, Recipe, Style, Unit } from '../data/types';
+import { finishRecipe } from '../lib/own';
 import { analyse, standardDrinks } from '../lib/strength';
-import { sanitizeRecipe } from '../state/saved';
 import { actions, useSaved } from '../state/store';
 
 /** Handed over from the lab when the person taps "Save as my recipe". */
@@ -27,23 +27,6 @@ const PER_OZ = { oz: 1, ml: 30, cl: 3 };
 const BLANK_ZERO: Line[] = [{ id: 'lemon-juice', amount: 1, unit: 'oz' }, { id: 'simple-syrup', amount: 1, unit: 'oz' }, { id: 'soda-water', amount: 4, unit: 'oz', when: 'top' }];
 const UNIT_LABELS: [Unit, string][] = [['dash', 'dashes'], ['barspoon', 'barspoons'], ['leaf', 'leaves'], ['slice', 'slices'], ['piece', 'pieces'], ['pinch', 'pinches']];
 const ICE_LABELS: Record<Ice, string> = { none: 'No ice', cubes: 'Ice cubes', large: 'One large cube', crushed: 'Crushed ice', blended: 'Blended' };
-
-/** Guesses the base from the biggest spirit, so filters work without asking. */
-const BASE_OF: Partial<Record<IngredientId, Base>> = {
-  gin: 'gin', vodka: 'vodka', 'citrus-vodka': 'vodka', 'vanilla-vodka': 'vodka', 'white-rum': 'rum', 'gold-rum': 'rum', 'dark-rum': 'rum', 'overproof-rum': 'rum', 'agricole-rum': 'rum', cachaca: 'rum',
-  tequila: 'agave', reposado: 'agave', mezcal: 'agave', bourbon: 'whiskey', rye: 'whiskey', 'irish-whiskey': 'whiskey', 'blended-scotch': 'whiskey', 'smoky-scotch': 'whiskey', cognac: 'brandy', pisco: 'brandy', 'apple-brandy': 'brandy',
-};
-function guessBase(lines: Line[]): Base {
-  if (lines.every((l) => ingredient(l.id).abv === 0)) return 'none';
-  const top = [...lines].filter((l) => BASE_OF[l.id]).sort((a, b) => b.amount - a.amount)[0];
-  return top ? BASE_OF[top.id]! : 'aperitif';
-}
-
-/** "my-smoky-thing-k3f9": readable, unique and safe in an address. */
-const newId = (name: string): string => {
-  const slug = name.normalize('NFD').replace(/[^\w\s-]/g, '').trim().toLowerCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-').slice(0, 30).replace(/^-|-$/g, '');
-  return `my-${slug || 'drink'}-${Date.now().toString(36).slice(-5)}`;
-};
 
 /**
  * A number box that keeps exactly what was typed. Without its own text, "0.05"
@@ -109,7 +92,7 @@ export function Editor({ id }: { id: string }) {
   const save = () => {
     if (!recipe.name?.trim()) return setProblem('Give your drink a name.');
     if (usable.length === 0) return setProblem('Add at least one ingredient with an amount.');
-    const checked = sanitizeRecipe({ ...recipe, id: existing?.id ?? newId(recipe.name), base: guessBase(usable), lines: usable });
+    const checked = finishRecipe(recipe, usable, existing?.id);
     if (!checked) return setProblem('Something in this recipe could not be saved. Check the amounts.');
     actions.saveRecipe(checked);
     draft = null;

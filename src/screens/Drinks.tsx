@@ -96,6 +96,7 @@ export function Drinks() {
       title="Drinks"
       actions={
         <>
+          {saved.settings.show !== 'zero' && <IconButton icon="camera" label="Read a menu" onClick={() => go('/scan')} />}
           <IconButton icon="dice" label="Surprise me" onClick={surprise} />
           <IconButton icon="spark" label="Your sky" onClick={() => go('/sky')} />
           <span className="only-narrow"><IconButton icon="settings" label="Settings" onClick={() => go('/settings')} /></span>

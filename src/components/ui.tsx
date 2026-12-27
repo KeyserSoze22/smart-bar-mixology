@@ -43,6 +43,7 @@ const ICONS = {
   dice: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01',
   copy: 'M9 9h10v11H9zM15 9V4H5v11h4',
   tag: 'M4 4h8l8.5 8.5-8 8L4 12V4ZM8.5 8.5h.01',
+  camera: 'M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 16.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4',
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5M20 14v2M14 20h2.5M20 19.5v.5',
 } as const;
 export type IconName = keyof typeof ICONS;

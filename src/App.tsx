@@ -2,7 +2,7 @@
 // APP SHELL
 // Navigation, theme, the first-run age question, and choosing the screen.
 // ============================================================================
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { DrinkArt } from './components/DrinkArt';
 import { APP_NAME, ZERO_EDITION } from './lib/edition';
 import { Icon, Toast, toast, type IconName } from './components/ui';
@@ -22,6 +22,9 @@ import { SettingsPage } from './screens/SettingsPage';
 import { SkyPage } from './screens/SkyPage';
 import { useRoute, useScrollMemory, type Route } from './state/router';
 import { actions, useRecipes, useSaved } from './state/store';
+
+/** Loaded when it is opened. Smart Bar Zero does not have it: menus are mostly alcohol. */
+const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage'));
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
   { screen: '', label: 'Drinks', icon: 'drinks' },
@@ -47,6 +50,8 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
       return <Editor key={param} id={param} />;
     case 'sky':
       return <SkyPage />;
+    case 'scan':
+      return ScanPage && !zero ? <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">Read a menu</h1></main>}><ScanPage /></Suspense> : <Drinks />;
     case 'party':
       return <PartyPage />;
     case 'menu':
@@ -123,7 +128,7 @@ export function App() {
 
   const zero = settings.show === 'zero';
   // A recipe belongs to the Drinks tab, so that tab stays lit.
-  const active = ['drink', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen;
+  const active = ['drink', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>

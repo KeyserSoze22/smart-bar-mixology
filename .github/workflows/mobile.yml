@@ -1,8 +1,8 @@
 # ============================================================================
 # MOBILE: build the phone apps, prove that they start, and offer them for download
 #
-#   android   an optimized APK, started on an emulator
-#   ios       an unsigned IPA for iPhone and iPad, and a build started on a simulator
+#   android   an optimized APK, started on an emulator, where it also reads a menu
+#   ios       an unsigned IPA for iPhone and iPad, and the same check on a simulator
 #   release   for a version tag such as v5.1.0: puts both files on the Releases page
 #
 # The APK is signed with a test key unless the ANDROID_KEYSTORE secrets exist. The

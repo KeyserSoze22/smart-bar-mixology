@@ -6,9 +6,9 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 
 **Without alcohol, for all ages: https://keysersoze22.github.io/smart-bar-mixology/zero/**
 
-| Drinks | Recipe | Party menu | Ratio lab | Your sky |
-| --- | --- | --- | --- | --- |
-| ![The list of drinks, each with its own picture and ratio bar](docs/images/drinks.png) | ![A recipe with its ratio, balance and steps](docs/images/recipe.png) | ![A code that guests scan to see the menu](docs/images/party.png) | ![Changing the parts of a sour](docs/images/lab.png) | ![Constellations shaped like glasses, one star for each recipe tried](docs/images/sky.png) |
+| Drinks | Recipe | Read a menu | Party menu | Ratio lab | Your sky |
+| --- | --- | --- | --- | --- | --- |
+| ![The list of drinks, each with its own picture and ratio bar](docs/images/drinks.png) | ![A recipe with its ratio, balance and steps](docs/images/recipe.png) | ![Drinks from a photographed menu, each with guessed amounts](docs/images/scan.png) | ![A code that guests scan to see the menu](docs/images/party.png) | ![Changing the parts of a sour](docs/images/lab.png) | ![Constellations shaped like glasses, one star for each recipe tried](docs/images/sky.png) |
 
 ## What it does
 
@@ -22,6 +22,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Your own:** copy any recipe and change it, or start from nothing. Add notes to any drink.
 - **List:** plan several drinks and get one shopping list, grouped by aisle. Ticked items can go straight into your bar.
 - **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
+- **Read a menu:** photograph a printed drinks menu and get a best guess at how to make each drink. The photo is read on your device and is not saved.
 - **Cost:** type what you paid and see what a drink, or the whole party, costs.
 - **Smart Bar Zero:** the same app with only the 40 alcohol-free drinks and no age question.
 - **Learn:** ratios, techniques, syrups, glasses and how to fix a drink that tastes wrong.
@@ -57,7 +58,7 @@ A merge to `main` publishes the website after all checks pass.
 | Folder | Contents |
 | --- | --- |
 | `src/data` | Recipes, ingredients, glasses and guides |
-| `src/lib` | Strength, balance, matching, batching, shopping and cost math, and the party menu |
+| `src/lib` | Strength, balance, matching, batching, shopping and cost math, the party menu, and reading menus |
 | `src/screens`, `src/components` | What you see, including the drink illustrations |
 | `src/state` | Saved data, settings and navigation |
 | `ios`, `android` | Native app projects (Capacitor) |
@@ -70,6 +71,6 @@ Everything you save stays on your device. The app contacts no other site. See th
 
 ## License
 
-[MIT](LICENSE). The bundled fonts, Bricolage Grotesque and Hanken Grotesk, use the SIL Open Font License.
+[MIT](LICENSE). The bundled fonts, Bricolage Grotesque and Hanken Grotesk, use the SIL Open Font License. Menu photos are read by [Tesseract](https://github.com/tesseract-ocr/tesseract) through [Tesseract.js](https://github.com/naptha/tesseract.js), both under the Apache License 2.0.
 
 Please drink responsibly.

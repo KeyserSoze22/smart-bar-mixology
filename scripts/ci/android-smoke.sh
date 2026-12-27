@@ -5,7 +5,8 @@
 #   bash scripts/ci/android-smoke.sh path/to/app.apk
 #
 # Starts an emulator, installs the app, opens it, and waits for the first screen. Then
-# answers the age question, reopens the app, and opens it from an icon shortcut.
+# answers the age question, reopens the app, opens it from an icon shortcut, and has a
+# copy of the app read a picture of a menu.
 # Fails if the app crashes or draws nothing. Saves screenshots in smoke/.
 # ============================================================================
 set -euo pipefail
@@ -36,7 +37,7 @@ fail() { echo "FAILED: $1"; "$ADB" logcat -d > smoke/logcat.txt; "$ADB" exec-out
 # Reads the screen until the words appear. The emulator is slow, and a screen that
 # is still loading reads as empty, so a fixed wait would give false alarms.
 wait_for() {
-  for _ in $(seq 30); do
+  for _ in $(seq "${2:-30}"); do
     # The dump can report success without writing its file while the screen is still
     # moving, so an old file is removed first and a missing one means "try again".
     "$ADB" shell rm -f /sdcard/ui.xml
@@ -82,6 +83,24 @@ done
 wait_for "Plan some drinks"
 photo android-4-shortcut
 echo "Icon shortcuts work"
+
+# --- Reading a menu: the text reader must work inside the app, not only in a browser.
+# The copy is signed with a key made here and thrown away with the build server.
+WORK=$(mktemp -d)
+BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
+cp "$APK" "$WORK/changed.apk"
+unzip -q "$APK" assets/public/index.html -d "$WORK/files"
+node scripts/ci/add-reader-check.mjs "$WORK/files/assets/public"
+(cd "$WORK/files" && zip -qr "$WORK/changed.apk" assets)
+"$BUILD_TOOLS/zipalign" -p -f 4 "$WORK/changed.apk" "$WORK/check.apk"
+keytool -genkeypair -keystore "$WORK/check.jks" -storepass throwaway -alias check -keyalg RSA -validity 2 -dname CN=check 2>/dev/null
+"$BUILD_TOOLS/apksigner" sign --ks "$WORK/check.jks" --ks-pass pass:throwaway "$WORK/check.apk"
+"$ADB" uninstall "$APP_ID" >/dev/null
+"$ADB" install "$WORK/check.apk"
+"$ADB" shell am start -W -n "$APP_ID/.MainActivity" >/dev/null
+wait_for "Smoke Signal" 60
+photo android-5-menu
+echo "Reading a menu works"
 
 "$ADB" logcat -d > smoke/logcat.txt
 # Only this app's own lines count. Android's services log errors of their own.

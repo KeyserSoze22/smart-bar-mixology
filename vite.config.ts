@@ -30,15 +30,44 @@ function offlineWorker(zero: boolean): Plugin {
     },
     closeBundle() {
       const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
-      const files = walk(outDir).filter((f) => !/(sw\.js|\.map)$/.test(f) && !relative(outDir, f).startsWith('zero')).sort();
+      const files = walk(outDir).filter((f) => !/(sw\.js|\.map)$/.test(f) && !/^(zero|reader)\b/.test(relative(outDir, f))).sort();
       const hash = createHash('sha256');
       for (const file of files) hash.update(readFileSync(file));
       const list = files.map((f) => `./${relative(outDir, f).replaceAll('\\', '/')}`).map((f) => (f === './index.html' ? './' : f));
       const worker = readFileSync('src/sw.template.js', 'utf8')
         .replaceAll("'__PREFIX__'", JSON.stringify(zero ? 'zero-bar' : 'smart-bar'))
+        .replace("'__READER__'", JSON.stringify(READER))
         .replace("'__VERSION__'", JSON.stringify(hash.digest('hex').slice(0, 12)))
         .replace("['__FILES__']", JSON.stringify(list));
       writeFileSync(join(outDir, 'sw.js'), worker);
+    },
+  };
+}
+
+// --- Text reader --------------------------------------------------------------
+// The files that find words in a photo of a menu (Tesseract, Apache 2.0). They are
+// served from this site like everything else, but only fetched when someone uses them.
+const READER = `reader/${pkg.dependencies['tesseract.js']}/`;
+const READER_FILES: Record<string, string> = {
+  'worker.min.js': 'tesseract.js/dist/worker.min.js',
+  'tesseract-core-simd-lstm.js': 'tesseract.js-core/tesseract-core-simd-lstm.js',
+  'tesseract-core-simd-lstm.wasm': 'tesseract.js-core/tesseract-core-simd-lstm.wasm',
+  'eng.traineddata': '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+  'LICENSE.txt': 'tesseract.js-core/LICENSE',
+};
+function textReader(): Plugin {
+  return {
+    name: 'text-reader',
+    generateBundle() {
+      for (const [name, file] of Object.entries(READER_FILES)) this.emitFile({ type: 'asset', fileName: READER + name, source: readFileSync(join('node_modules', file)) });
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const file = READER_FILES[(request.url ?? '').split(READER)[1]?.split('?')[0] ?? ''];
+        if (!file) return next();
+        response.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'application/octet-stream');
+        response.end(readFileSync(join('node_modules', file)));
+      });
     },
   };
 }
@@ -83,8 +112,8 @@ function zeroHead(): Plugin {
 export default defineConfig(({ mode }) => ({
   base: './',
   publicDir: mode === 'zero' ? 'public-zero' : 'public',
-  plugins: [react(), contentSecurityPolicy(), ...(mode === 'zero' ? [zeroHead()] : []), ...(mode === 'native' ? [] : [offlineWorker(mode === 'zero')])],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version), __ZERO_EDITION__: JSON.stringify(mode === 'zero') },
+  plugins: [react(), contentSecurityPolicy(), ...(mode === 'zero' ? [zeroHead()] : [textReader()]), ...(mode === 'native' ? [] : [offlineWorker(mode === 'zero')])],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __READER_PATH__: JSON.stringify(READER), __ZERO_EDITION__: JSON.stringify(mode === 'zero') },
   build: { target: 'es2022', assetsInlineLimit: 0, outDir: mode === 'zero' ? 'dist/zero' : 'dist' },
   test: { include: ['tests/unit/**/*.test.{ts,tsx}'] },
 }));
