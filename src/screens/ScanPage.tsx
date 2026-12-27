@@ -9,7 +9,7 @@ import { DrinkArt } from '../components/DrinkArt';
 import { Empty, Icon, Page, tintOf, toast } from '../components/ui';
 import { inSentence } from '../data/ingredients';
 import type { GarnishArt, IngredientId, Recipe } from '../data/types';
-import { isNative, tap } from '../lib/device';
+import { dropCameraPhotos, isNative, tap } from '../lib/device';
 import { guess, type Guess } from '../lib/guess';
 import { readMenu, type MenuDrink } from '../lib/menuText';
 import { finishRecipe } from '../lib/own';
@@ -97,7 +97,10 @@ export default function ScanPage() {
   const album = useRef<HTMLInputElement>(null);
   const stop = useRef<AbortController | null>(null);
   useEffect(() => { lastText = text; }, [text]);
-  useEffect(() => () => stop.current?.abort(), []);
+  useEffect(() => {
+    void dropCameraPhotos(); // one may be left if the app was closed while reading
+    return () => stop.current?.abort();
+  }, []);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
 
   const results = useMemo(() => readMenu(text, recipes.filter((r) => !r.custom)).flatMap((drink) => {
@@ -125,6 +128,7 @@ export default function ScanPage() {
       if (control.signal.aborted) return;
       setProblem(error instanceof NotAPicture ? 'This file is not a picture this device can open.' : navigator.onLine ? 'The photo could not be read on this device. You can type or paste the menu instead.' : 'The text reader is not on this device yet. Connect to the internet once, or type the menu.');
     } finally {
+      void dropCameraPhotos();
       if (stop.current === control) {
         setProgress(null);
         setPhoto(null);

@@ -6,7 +6,7 @@
 #
 # Starts an emulator, installs the app, opens it, and waits for the first screen. Then
 # answers the age question, reopens the app, opens it from an icon shortcut, and has a
-# copy of the app read a picture of a menu.
+# copy of the app read a picture of a menu and open the camera.
 # Fails if the app crashes or draws nothing. Saves screenshots in smoke/.
 # ============================================================================
 set -euo pipefail
@@ -101,6 +101,20 @@ keytool -genkeypair -keystore "$WORK/check.jks" -storepass throwaway -alias chec
 wait_for "Smoke Signal" 60
 photo android-5-menu
 echo "Reading a menu works"
+
+# --- "Take a photo" must open the camera and not the file picker, which is what happens
+# without an error when the app may not share the file the camera has to fill.
+tap_text "Start over"
+wait_for "Take a photo"
+tap_text "Take a photo"
+for _ in $(seq 20); do
+  sleep 2
+  "$ADB" shell dumpsys window > smoke/window.txt
+  if grep mCurrentFocus smoke/window.txt | grep -qi camera; then CAMERA=yes; break; fi
+done
+photo android-6-camera
+[ "${CAMERA:-}" = yes ] || fail "the camera did not open"
+echo "The camera opens"
 
 "$ADB" logcat -d > smoke/logcat.txt
 # Only this app's own lines count. Android's services log errors of their own.

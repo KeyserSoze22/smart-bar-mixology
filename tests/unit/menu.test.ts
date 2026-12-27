@@ -3,6 +3,7 @@
 // The app's own recipes are the yardstick for the guesses: hide the amounts, guess
 // them from the ingredients alone, and compare.
 // ============================================================================
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { INGREDIENTS, ingredient } from '../../src/data/ingredients';
 import { COMMON, PAIRS, PRODUCTS } from '../../src/data/menuWords';
@@ -198,4 +199,16 @@ describe('photo', () => {
     for (const x of [40, 200, 440]) expect(page[x * 4]).toBeLessThan(70);
   });
   it('copes with a picture of a single pixel', () => expect(() => flatten(new Uint8ClampedArray(4), 1, 1)).not.toThrow());
+});
+
+// --- The camera in the phone apps ---------------------------------------------------
+// Without these lines the apps still build and start. The iPhone closes the app when the
+// camera is asked for, and Android shows a file list in place of the camera.
+describe('camera', () => {
+  const file = (path: string) => readFileSync(path, 'utf8');
+  it('is explained to the person on iPhone', () => expect(file('ios/App/App/Info.plist')).toMatch(/<key>NSCameraUsageDescription<\/key>\s*<string>[^<]{20,}<\/string>/));
+  it('can be found and handed a file on Android', () => {
+    expect(file('android/app/src/main/AndroidManifest.xml')).toContain('android.media.action.IMAGE_CAPTURE');
+    expect(file('android/app/src/main/res/xml/file_paths.xml')).toContain('<external-files-path name="menu-photos" path="Pictures/" />');
+  });
 });

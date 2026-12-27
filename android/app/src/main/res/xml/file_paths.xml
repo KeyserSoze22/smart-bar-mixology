@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the cache folder can be shared; that is where a backup is written. -->
+<!-- What other apps may be handed, one file at a time: a backup or a picture to share, and
+     the empty file that the camera app fills when you photograph a menu. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="backups" path="." />
+    <external-files-path name="menu-photos" path="Pictures/" />
 </paths>
