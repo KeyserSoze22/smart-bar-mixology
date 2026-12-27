@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown when the app's icon is held. src/lib/shortcuts.ts accepts only these addresses. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="random"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_random">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.keysersoze22.smartbarmixology"
+            android:targetClass="io.github.keysersoze22.smartbarmixology.MainActivity"
+            android:data="smartbar://random" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="bar"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_bar">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.keysersoze22.smartbarmixology"
+            android:targetClass="io.github.keysersoze22.smartbarmixology.MainActivity"
+            android:data="smartbar://bar" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="list"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_list">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.keysersoze22.smartbarmixology"
+            android:targetClass="io.github.keysersoze22.smartbarmixology.MainActivity"
+            android:data="smartbar://list" />
+    </shortcut>
+</shortcuts>

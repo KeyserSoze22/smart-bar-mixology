@@ -1,17 +1,20 @@
 # Smart Bar Mixology
 
-Balanced cocktail recipes for whatever is on your shelf. 170 recipes, 16 zero-proof, no brands, no ads, no account. Works offline.
+Balanced cocktail recipes for whatever is on your shelf. 180 recipes, 16 zero-proof, no brands, no ads, no account. Works offline.
 
 **Open it: https://keysersoze22.github.io/smart-bar-mixology/**
 
-| Drinks | Recipe | Ratio lab |
-| --- | --- | --- |
-| ![The list of drinks, each with its own picture and ratio bar](docs/images/drinks.png) | ![A recipe with its ratio, balance and steps](docs/images/recipe.png) | ![Changing the parts of a sour](docs/images/lab.png) |
+| Drinks | Recipe | Ratio lab | Your sky |
+| --- | --- | --- | --- |
+| ![The list of drinks, each with its own picture and ratio bar](docs/images/drinks.png) | ![A recipe with its ratio, balance and steps](docs/images/recipe.png) | ![Changing the parts of a sour](docs/images/lab.png) | ![Constellations shaped like glasses, one star for each recipe tried](docs/images/sky.png) |
 
 ## What it does
 
 - **Drinks:** search by name or ingredient, typing mistakes included. Filter by spirit, style, taste, strength, or what suits a crowd. A green tick marks what you can make now.
 - **Recipes:** oz, ml or cl; 1 to 24 servings; pitcher instructions with the right amount of water; timers; estimated strength and standard drinks.
+- **Stories and swaps:** where 94 of the drinks came from, and which classics are one swapped bottle apart.
+- **Your sky:** each recipe you try lights a star in a constellation. It counts recipes, never drinks.
+- **Share:** send a recipe as a picture or as text.
 - **My bar:** tick what you own to see what you can make now, what works with a swap, and which bottle to buy next.
 - **Lab:** start from a classic ratio, change the parts, watch the balance move, and save the result as your own recipe.
 - **Your own:** copy any recipe and change it, or start from nothing. Add notes to any drink.
@@ -39,6 +42,7 @@ npm install
 npm run dev          open the app with live reload
 npm run check        types, lint and unit tests
 npm run build        finished website in dist/
+npm run size         check the download size of that build
 npm run e2e          browser tests of the finished build (run npx playwright install chromium once)
 npm run native:sync  copy the app into ios/ and android/
 ```

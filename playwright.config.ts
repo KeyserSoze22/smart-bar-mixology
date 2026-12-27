@@ -13,7 +13,9 @@ export default defineConfig({
   workers: 4,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  timeout: 20_000,
+  // The build server scans the full drinks list for accessibility about ten times slower
+  // than a normal computer does. Each expected result still has its own short limit.
+  timeout: process.env.CI ? 60_000 : 20_000,
   reporter: process.env.CI ? [['github'], ['list']] : 'line',
   use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure' },
   projects: [

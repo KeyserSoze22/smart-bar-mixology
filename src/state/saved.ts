@@ -14,6 +14,8 @@ import type { Region } from '../lib/strength';
 import type { UnitSystem } from '../lib/units';
 
 export type Theme = 'auto' | 'light' | 'dark';
+/** What you thought of a drink you have tried. */
+export type Verdict = 'no' | 'good' | 'great';
 
 export interface Settings {
   units: UnitSystem;
@@ -40,6 +42,8 @@ export interface Saved {
   extras: string[];
   custom: Recipe[];
   notes: Record<string, string>;
+  /** Recipes tried, oldest first. One entry each, however often it is made. */
+  tried: Record<string, Verdict>;
   settings: Settings;
 }
 
@@ -53,6 +57,7 @@ export const EMPTY: Saved = {
   extras: [],
   custom: [],
   notes: {},
+  tried: {},
   settings: { units: 'oz', region: 'us', theme: 'dark', keepAwake: false, haptics: true, sound: true, hint: true, show: null },
 };
 
@@ -81,6 +86,7 @@ const known = (id: string): boolean => Object.hasOwn(INGREDIENTS, id);
 const UNITS = ['oz', 'dash', 'drop', 'barspoon', 'tsp', 'pinch', 'leaf', 'sprig', 'slice', 'piece', 'cube', 'scoop'] as const;
 const TIMINGS = ['muddle', 'top', 'float', 'sink', 'rinse', 'side'] as const;
 const ART = ['none', 'lime', 'lemon', 'orange', 'grapefruit', 'peel', 'cherry', 'mint', 'olive', 'celery', 'pineapple', 'berry', 'strawberry', 'cucumber', 'dust', 'beans', 'chili', 'basil', 'rosemary', 'cinnamon'] as const satisfies readonly GarnishArt[];
+const VERDICTS = ['no', 'good', 'great'] as const satisfies readonly Verdict[];
 const RIMS = ['salt', 'chili', 'sugar'] as const;
 const keys = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[];
 
@@ -138,6 +144,12 @@ export function sanitize(input: unknown): Saved {
       if (/^[a-z0-9-]{1,60}$/.test(id) && text(note, 2000)) notes[id] = text(note, 2000);
     }
   }
+  const tried: Record<string, Verdict> = {};
+  if (isObject(input.tried)) {
+    for (const [id, verdict] of Object.entries(input.tried).slice(0, 1000)) {
+      if (/^[a-z0-9-]{1,60}$/.test(id) && VERDICTS.includes(verdict as never)) tried[id] = verdict as Verdict;
+    }
+  }
   return {
     version: 1,
     have: strings(input.have, 500).filter(known),
@@ -150,6 +162,7 @@ export function sanitize(input: unknown): Saved {
     extras: strings(input.extras, 100, 60),
     custom: Array.isArray(input.custom) ? input.custom.slice(0, 500).flatMap((r) => sanitizeRecipe(r) ?? []) : [],
     notes,
+    tried,
     settings: {
       units: oneOf(s.units, ['oz', 'ml', 'cl'] as const, 'oz'),
       region: oneOf(s.region, ['us', 'uk', 'au'] as const, 'us'),

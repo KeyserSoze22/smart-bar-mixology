@@ -10,6 +10,7 @@ import { closest, filterRecipes, NO_FILTERS, SORT_LABELS, type Filters, type Sor
 import { analyseRecipe, STRENGTH_LABELS, type StrengthBand } from '../lib/strength';
 import { go } from '../state/router';
 import { tap } from '../lib/device';
+import { warp } from '../lib/motion';
 import { actions, useReady, useRecipes, useSaved, useSetOf } from '../state/store';
 
 /** Filters outlive the screen, so coming back from a recipe keeps them. */
@@ -76,6 +77,15 @@ export function Drinks() {
   const count = `${found.length} ${found.length === 1 ? 'drink' : 'drinks'}`;
   const today = drinkOfTheDay(recipes);
 
+  /** A random drink from the ones listed, so filters still count. */
+  const surprise = () => {
+    tap();
+    const pick = found[Math.floor(Math.random() * found.length)];
+    if (!pick) return;
+    warp();
+    go(`/drink/${pick.id}`);
+  };
+
   // Only offer bases that have something to show (zero-proof mode has one).
   const bases = Object.fromEntries((Object.entries(BASE_LABELS) as [Base, string][]).filter(([id]) => recipes.some((r) => r.base === id))) as Partial<Record<Base, string>>;
 
@@ -84,7 +94,8 @@ export function Drinks() {
       title="Drinks"
       actions={
         <>
-          <IconButton icon="dice" label="Surprise me" onClick={() => { tap(); const pick = found[Math.floor(Math.random() * found.length)]; if (pick) go(`/drink/${pick.id}`); }} />
+          <IconButton icon="dice" label="Surprise me" onClick={surprise} />
+          <IconButton icon="spark" label="Your sky" onClick={() => go('/sky')} />
           <span className="only-narrow"><IconButton icon="settings" label="Settings" onClick={() => go('/settings')} /></span>
         </>
       }

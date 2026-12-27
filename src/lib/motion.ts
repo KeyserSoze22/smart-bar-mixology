@@ -29,10 +29,37 @@ function slideIn(steps: number): void {
   document.getElementById('main')?.animate?.([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
 }
 
+// --- Warp jump --------------------------------------------------------------
+/**
+ * Stars streak past while a random drink opens. The new screen is already there
+ * underneath, so a slow phone never waits for the animation. Call it just before
+ * changing the address.
+ */
+export function warp(): void {
+  if (prefersLessMotion() || document.visibilityState === 'hidden') return;
+  const sky = document.createElement('div');
+  sky.className = 'warp';
+  sky.ariaHidden = 'true';
+  for (let i = 0; i < 44; i++) {
+    const streak = document.createElement('i');
+    // Steps of the golden angle spread the streaks evenly without looking regular.
+    streak.style.rotate = `${i * 137.5}deg`;
+    streak.style.setProperty('--start', `${4 + ((i * 7) % 11) * 1.6}vmax`);
+    streak.style.setProperty('--wait', `${(i % 9) * 22}ms`);
+    sky.append(streak);
+  }
+  document.body.append(sky);
+  root.dataset.warp = 'true';
+  setTimeout(() => {
+    sky.remove();
+    delete root.dataset.warp;
+  }, 900);
+}
+
 /** The drink an address shows, if it shows one. */
 const drinkIn = (address: string): string | undefined => /^#\/drink\/([^/]+)$/.exec(address)?.[1];
 /** Tabs are level 0; recipes, guides and forms sit one level deeper. */
-const depth = (address: string): number => (/^#\/(drink|edit|settings|learn\/.)/.test(address) ? 1 : 0);
+const depth = (address: string): number => (/^#\/(drink|edit|settings|sky|learn\/.)/.test(address) ? 1 : 0);
 
 /** The picture on a visible card for this drink, preferring the one tapped. */
 function cardArt(drink: string | undefined): SVGElement | null {
@@ -53,7 +80,8 @@ export function changeScreen(from: string, to: string, update: () => void): void
   const steps = depth(to) - depth(from);
   root.dataset.nav = steps > 0 ? 'forward' : steps < 0 ? 'back' : 'across';
   delete root.dataset.shared;
-  if (prefersLessMotion() || document.visibilityState === 'hidden') return update();
+  // The warp covers the change, so the screen underneath just switches.
+  if (prefersLessMotion() || document.visibilityState === 'hidden' || root.dataset.warp) return update();
   if (isWebKit || !document.startViewTransition) {
     update();
     return slideIn(steps);

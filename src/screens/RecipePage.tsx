@@ -5,20 +5,24 @@
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
-import { BalanceMeter, DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Stats, Stepper, StepTimer, Switch, tint, toast } from '../components/ui';
+import { ShareSheet } from '../components/ShareSheet';
+import { BalanceMeter, Choice, DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Stats, Stepper, StepTimer, Switch, tint, toast, useSheet } from '../components/ui';
 import { GLASSES } from '../data/glassware';
 import { ingredient, inSentence } from '../data/ingredients';
-import { METHOD_LABELS } from '../data/labels';
+import { METHOD_LABELS, VERDICT_LABELS } from '../data/labels';
+import { STORIES } from '../data/stories';
 import type { Line, Recipe } from '../data/types';
 import { batch, canBatch } from '../lib/batch';
-import { isNative, shareText, tap, WEB_URL } from '../lib/device';
+import { isNative, tap, WEB_URL } from '../lib/device';
 import { matchRecipe, shelfId } from '../lib/match';
 import { similar } from '../lib/search';
+import { oneSwapAway } from '../lib/swaps';
 import { analyseRecipe } from '../lib/strength';
 import { listWords, stepsFor } from '../lib/steps';
 import { formatLine, formatVolume, type UnitSystem } from '../lib/units';
 import { go } from '../state/router';
 import { actions, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
+import type { Verdict } from '../state/saved';
 import { startDraft } from './Editor';
 
 /** Ticks for one kind of row. They reset when you leave the recipe. */
@@ -69,6 +73,7 @@ export function RecipePage({ id }: { id: string }) {
   const [ingredientsDone, tickIngredient, clearIngredients] = useTicks();
   const [stepsDone, tickStep, clearSteps] = useTicks();
 
+  const sharing = useSheet();
   const [finished, setFinished] = useState(0); // counts, so finishing again sends another comet
 
   const recipe = recipes.find((r) => r.id === id);
@@ -84,6 +89,7 @@ export function RecipePage({ id }: { id: string }) {
   const analysis = analyseRecipe(recipe);
   const steps = stepsFor(recipe);
   const match = matchRecipe(recipe, have);
+  const relatives = oneSwapAway(recipe, recipes);
   const swaps = new Map(match.swaps.map((s) => [s.need, s.use]));
   const favourite = saved.favourites.includes(id);
   const onMenu = saved.menu.find((m) => m.id === id);
@@ -97,7 +103,7 @@ export function RecipePage({ id }: { id: string }) {
     toast(onMenu ? `List changed to ${servings}` : 'Added to your list', onMenu ? { label: 'Undo', run: undo } : { label: 'View list', run: () => go('/list') });
   };
   const remove = () => {
-    const undo = undoPoint('custom', 'favourites', 'menu', 'recent');
+    const undo = undoPoint('custom', 'favourites', 'menu', 'recent', 'tried');
     actions.deleteRecipe(id);
     go('/');
     toast(`${recipe.name} deleted`, { label: 'Undo', run: undo });
@@ -115,10 +121,11 @@ export function RecipePage({ id }: { id: string }) {
     }
   };
 
-  const share = async () => {
-    const result = await shareText(recipe.name, recipeText(recipe, units, servings));
-    if (result === 'copied') toast('Recipe copied');
-    if (result === 'failed') toast('Could not share from this browser');
+  const verdict = saved.tried[id];
+  const rate = (answer: Verdict | 'none') => {
+    tap();
+    actions.setTried(id, answer === 'none' ? null : answer);
+    if (!verdict && answer !== 'none') toast('A star was added to your sky', { label: 'View', run: () => go('/sky') });
   };
 
   return (
@@ -129,11 +136,12 @@ export function RecipePage({ id }: { id: string }) {
       actions={
         <>
           <IconButton icon="star" filled={favourite} pressed={favourite} label="Favorite" onClick={() => { tap(); actions.toggleFavourite(id); }} />
-          <IconButton icon="share" label="Share recipe" onClick={() => void share()} />
+          <IconButton icon="share" label="Share recipe" onClick={sharing.show} />
           {!isNative && <span className="only-wide"><IconButton icon="print" label="Print recipe" onClick={() => window.print()} /></span>}
         </>
       }
     >
+      {sharing.open && <ShareSheet recipe={recipe} analysis={analysis} units={units} servings={servings} text={recipeText(recipe, units, servings)} onClose={sharing.close} />}
       {finished > 0 && <i className="comet" key={finished} aria-hidden="true" />}
       <section className="hero" style={tint(recipe)}>
         <DrinkArt {...recipe} crop orbit />
@@ -189,7 +197,7 @@ export function RecipePage({ id }: { id: string }) {
           )}
         </section>
 
-        <section aria-labelledby="method">
+        <section aria-labelledby="method" style={tint(recipe)}>
           <div className="section-head">
             <h2 id="method">Method</h2>
             {anyDone && <button type="button" className="text-button" onClick={() => { clearIngredients(); clearSteps(); }}>Reset ticks</button>}
@@ -204,6 +212,7 @@ export function RecipePage({ id }: { id: string }) {
           </ol>
           <Switch label="Keep the screen on" checked={keepAwake} onChange={(on) => actions.set({ keepAwake: on })} />
           {recipe.why && <div className="why"><h3>Why it works</h3><p>{recipe.why}</p></div>}
+          {STORIES[id] && <div className="why"><h3>The story</h3><p>{STORIES[id]}</p></div>}
         </section>
       </div>
 
@@ -220,10 +229,26 @@ export function RecipePage({ id }: { id: string }) {
         {recipe.custom && <button type="button" className="button quiet" onClick={remove}><Icon name="trash" />Delete</button>}
       </div>
 
+      <section className="tried">
+        <h2>Have you tried it?</h2>
+        <Choice<Verdict | 'none'> label="Have you tried it?" value={verdict ?? 'none'} options={[['none', 'Not yet'], ...(Object.entries(VERDICT_LABELS) as [Verdict, string][])]} onChange={rate} />
+      </section>
+
       <section className="notes">
         <h2><label htmlFor="note">Your notes</label></h2>
         <NoteBox id={id} note={saved.notes[id] ?? ''} />
       </section>
+
+      {relatives.length > 0 && (
+        <section>
+          <h2>One swap away</h2>
+          <ul className="swaps">
+            {relatives.map(({ out, in: into, makes }) => (
+              <li key={makes.id}><a href={`#/drink/${makes.id}`}><DrinkArt {...makes} crop /><span><b>{makes.name}</b><small>{ingredient(into).name} for {inSentence(out)}</small></span><Icon name="next" /></a></li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="similar">
         <h2>Try next</h2>

@@ -4,4 +4,7 @@
     <string name="title_activity_main">Smart Bar</string>
     <string name="package_name">io.github.keysersoze22.smartbarmixology</string>
     <string name="custom_url_scheme">io.github.keysersoze22.smartbarmixology</string>
+    <string name="shortcut_random">Random drink</string>
+    <string name="shortcut_bar">My bar</string>
+    <string name="shortcut_list">Shopping list</string>
 </resources>

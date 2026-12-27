@@ -4,7 +4,8 @@
 #
 #   bash scripts/ci/android-smoke.sh path/to/app.apk
 #
-# Starts an emulator, installs the app, opens it, and waits for the first screen.
+# Starts an emulator, installs the app, opens it, and waits for the first screen. Then
+# answers the age question, reopens the app, and opens it from an icon shortcut.
 # Fails if the app crashes or draws nothing. Saves screenshots in smoke/.
 # ============================================================================
 set -euo pipefail
@@ -71,6 +72,21 @@ photo android-2-drinks
 wait_for "Drink of the day"
 photo android-3-reopened
 
+# --- Icon shortcuts: Android must list them, and one must open its own screen from closed
+"$ADB" shell dumpsys shortcut > smoke/shortcuts.txt
+for id in random bar list; do
+  grep -A60 "$APP_ID" smoke/shortcuts.txt | grep -q "id=$id," || fail "the \"$id\" icon shortcut is missing"
+done
+"$ADB" shell am force-stop "$APP_ID"
+"$ADB" shell am start -W -a android.intent.action.VIEW -d smartbar://list -n "$APP_ID/.MainActivity" >/dev/null
+wait_for "Plan some drinks"
+photo android-4-shortcut
+echo "Icon shortcuts work"
+
 "$ADB" logcat -d > smoke/logcat.txt
-if grep -E "FATAL EXCEPTION|Uncaught" smoke/logcat.txt; then fail "the app reported an error"; fi
+# Only this app's own lines count. Android's services log errors of their own.
+PIDS=" $(sed -nE "s/.*Start proc ([0-9]+):$APP_ID\/.*/\1/p" smoke/logcat.txt | tr '\n' ' ')"
+[ -n "${PIDS// /}" ] || fail "the log does not show the app starting"
+awk -v pids="$PIDS" 'index(pids, " " $3 " ")' smoke/logcat.txt > smoke/app-log.txt
+if grep -E "FATAL EXCEPTION|Fatal signal|Uncaught" smoke/app-log.txt; then fail "the app reported an error"; fi
 echo "Android app works"

@@ -7,6 +7,7 @@
 //   #/bar         my bar          #/lab             ratio lab
 //   #/list        shopping list   #/learn/syrups    a guide
 //   #/settings    settings        #/edit/my-123     recipe editor
+//   #/sky         recipes tried   #/random          jumps to a random drink
 // ============================================================================
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';

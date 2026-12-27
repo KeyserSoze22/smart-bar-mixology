@@ -80,4 +80,8 @@ export const vodka = shelf('vodka', [
     pour: 'vodka 1.5, peach-liqueur 0.5, lemon-juice 1, simple-syrup 0.75, soda-water 2 @top, cranberry-juice 0.5 @float', garnish: 'Lemon wheel', colors: ['#f4d675', '#f6b87a', '#e27a78'], art: 'lemon',
     blurb: 'Fresh lemonade with ripe peach and a blush on top.',
     why: 'Fresh lemon and syrup instead of bottled lemonade, so you control the sweetness.' },
+  { id: 'kamikaze', name: 'Kamikaze', style: 'sour', method: 'shake', glass: 'coupe', ice: 'none', taste: ['tart', 'refreshing'], ref: 'classic',
+    pour: 'vodka 1.5, orange-liqueur 1, lime-juice 0.75', garnish: 'Lime wheel', colors: ['#e6ecc6', '#f1f4de'], art: 'lime',
+    blurb: 'A Margarita with vodka: clean, sharp and quick.',
+    why: 'Often mixed in equal parts, which is very sour. A little less lime makes it a drink worth sipping.' },
 ]);

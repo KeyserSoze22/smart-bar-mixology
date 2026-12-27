@@ -60,3 +60,12 @@ it('starts in the dark everywhere, with no flash of another color', () => {
     expect(readFileSync(file, 'utf8'), file).toContain(night);
   }
 });
+
+it('keeps text readable where the clouds are brightest, at any hour', () => {
+  const clouds = [...css.matchAll(/--cloud-\d: rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/g)];
+  expect(clouds).toHaveLength(12); // three each for dawn, day, dusk and night
+  for (const [text, r, g, b, strength] of clouds) {
+    const behind = mix([Number(r), Number(g), Number(b)], Number(strength), parseHex(token(dark, 'bg')));
+    for (const name of ['ink', 'ink-2', 'action', 'accent']) expect(contrast(parseHex(token(dark, name)), behind), `${name} on ${text}`).toBeGreaterThanOrEqual(4.5);
+  }
+});

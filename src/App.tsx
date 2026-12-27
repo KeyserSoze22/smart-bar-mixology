@@ -4,9 +4,10 @@
 // ============================================================================
 import { useEffect } from 'react';
 import { DrinkArt } from './components/DrinkArt';
-import { Icon, Toast, type IconName } from './components/ui';
-import { keepScreenOn, matchStatusBar } from './lib/device';
-import { prefersLessMotion } from './lib/motion';
+import { Icon, Toast, toast, type IconName } from './components/ui';
+import { keepScreenOn, matchStatusBar, onNewVersion } from './lib/device';
+import { prefersLessMotion, warp } from './lib/motion';
+import { skyAt } from './lib/sky';
 import { Drinks } from './screens/Drinks';
 import { Editor } from './screens/Editor';
 import { Lab } from './screens/Lab';
@@ -15,8 +16,9 @@ import { List } from './screens/List';
 import { MyBar } from './screens/MyBar';
 import { RecipePage } from './screens/RecipePage';
 import { SettingsPage } from './screens/SettingsPage';
+import { SkyPage } from './screens/SkyPage';
 import { useRoute, useScrollMemory, type Route } from './state/router';
-import { actions, useSaved } from './state/store';
+import { actions, useRecipes, useSaved } from './state/store';
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
   { screen: '', label: 'Drinks', icon: 'drinks' },
@@ -40,11 +42,26 @@ function Screen({ route: { screen, param }, zero }: { route: Route; zero: boolea
       return <Learn topic={param} />;
     case 'edit':
       return <Editor key={param} id={param} />;
+    case 'sky':
+      return <SkyPage />;
+    case 'random':
+      return <RandomDrink />;
     case 'settings':
       return <SettingsPage />;
     default:
       return <Drinks />;
   }
+}
+
+/** Opened from the app icon's shortcut. Takes its own place in the history, so Back works. */
+function RandomDrink() {
+  const recipes = useRecipes();
+  useEffect(() => {
+    const pick = recipes[Math.floor(Math.random() * recipes.length)];
+    warp();
+    window.location.replace(pick ? `#/drink/${pick.id}` : '#/');
+  }, [recipes]);
+  return <main id="main" className="page" aria-busy="true"><h1 className="hidden">Picking a drink</h1></main>;
 }
 
 /** Asked once. Answering "no" opens the zero-proof side of the app. */
@@ -81,6 +98,16 @@ export function App() {
     device.addEventListener('change', paintBar);
     return () => device.removeEventListener('change', paintBar);
   }, [settings.theme]);
+
+  // The dark sky follows the clock, checked on each new screen and on returning.
+  useEffect(() => {
+    const paintSky = () => { document.documentElement.dataset.sky = skyAt(new Date().getHours()); };
+    paintSky();
+    document.addEventListener('visibilitychange', paintSky);
+    return () => document.removeEventListener('visibilitychange', paintSky);
+  }, [route.screen]);
+
+  useEffect(() => onNewVersion(() => toast('A new version is ready', { label: 'Reload', run: () => window.location.reload() })), []);
 
   // The screen only stays on while a recipe is open.
   useEffect(() => keepScreenOn(settings.keepAwake && route.screen === 'drink'), [settings.keepAwake, route.screen]);

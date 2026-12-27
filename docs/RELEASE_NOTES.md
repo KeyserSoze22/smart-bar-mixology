@@ -4,9 +4,20 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.1
+
+- The stories behind 94 drinks, and a short history of the cocktail in Learn
+- One swap away: a Negroni with bourbon is a Boulevardier. Recipes now show their relatives
+- Ten more recipes, 180 in all, and a Martini in the ratio lab
+- Your sky: each recipe you try lights a star in a constellation
+- Send a recipe as a picture
+- A warp jump to a random drink, a moon that circles your timer, and a sky that follows the clock
+- Hold the app's icon for a random drink, your bar or your list
+- A notice when a new version is ready, and a rescue screen that can save a backup if something breaks
+
 ## New in version 5
 
-- Rebuilt from the ground up: 170 brand-neutral recipes, each one normal drink
+- Rebuilt from the ground up: brand-neutral recipes, each one normal drink
 - See what you can make with what you own, and what to buy next
 - Ratio lab, pitcher amounts, one shopping list, short guides, your own recipes
 - A cosmic look: every drink is a planet lit in its own color. Dark by default, light in Settings

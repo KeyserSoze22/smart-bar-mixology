@@ -12,6 +12,7 @@ import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { getSettings } from '../state/store';
+import { shortcutScreen } from './shortcuts';
 
 export const isNative = Capacitor.isNativePlatform();
 
@@ -88,6 +89,41 @@ export async function shareText(title: string, text: string): Promise<'shared' |
   return (await copyText(text)) ? 'copied' : 'failed';
 }
 
+/** Whether this device's share menu accepts pictures. */
+export const canSharePictures = (): boolean => isNative || Boolean(navigator.canShare?.({ files: [new File([], 'a.png', { type: 'image/png' })] }));
+
+/** Sends a picture through the share menu, or saves it where there is none. */
+export async function sharePicture(title: string, name: string, picture: Blob): Promise<'shared' | 'saved' | 'cancelled' | 'failed'> {
+  try {
+    if (isNative) {
+      const bytes = new Uint8Array(await picture.arrayBuffer());
+      let text = '';
+      for (const byte of bytes) text += String.fromCharCode(byte);
+      const { uri } = await Filesystem.writeFile({ path: name, data: btoa(text), directory: Directory.Cache });
+      try {
+        await Share.share({ title, files: [uri] });
+      } catch {
+        return 'cancelled'; // closing the share sheet counts as an error
+      }
+      return 'shared';
+    }
+    if (canSharePictures()) {
+      await navigator.share({ title, files: [new File([picture], name, { type: 'image/png' })] });
+      return 'shared';
+    }
+    download(name, picture);
+    return 'saved';
+  } catch (error) {
+    return error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'failed';
+  }
+}
+
+function download(name: string, contents: Blob): void {
+  const url = URL.createObjectURL(contents);
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -131,10 +167,7 @@ export async function saveFile(name: string, contents: string): Promise<boolean>
       await Share.share({ title: name, files: [uri] });
       return true;
     }
-    const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
-    const link = Object.assign(document.createElement('a'), { href: url, download: name });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    download(name, new Blob([contents], { type: 'application/json' }));
     return true;
   } catch {
     return false;
@@ -153,18 +186,56 @@ export function matchStatusBar(theme: 'auto' | 'light' | 'dark'): void {
   void SystemBars.setStyle({ style }).catch(() => {});
 }
 
+// --- New versions (web only; the stores update the phone apps) --------------
+const CHECK_EVERY = 60 * 60 * 1000;
+let tellNewVersion = (): void => {};
+/** Calls back when a newer version has been downloaded and a reload would show it. */
+export const onNewVersion = (tell: () => void): void => {
+  tellNewVersion = tell;
+};
+
+function watchForNewVersions(): void {
+  const worker = navigator.serviceWorker;
+  // The very first visit also gets a new worker, but there is nothing to update from.
+  const updating = worker.controller !== null;
+  worker.addEventListener('controllerchange', () => {
+    if (updating) tellNewVersion();
+  });
+  worker
+    .register('./sw.js')
+    .then((registration) => {
+      // An app left open on a home screen can go weeks without loading a page, so it
+      // looks again when you come back to it.
+      let checked = Date.now();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible' || Date.now() - checked < CHECK_EVERY) return;
+        checked = Date.now();
+        registration.update().catch(() => {}); // offline
+      });
+    })
+    .catch(() => {});
+}
+
 // --- Start-up ---------------------------------------------------------------
+const openShortcut = (url: string | undefined): void => {
+  const screen = url && shortcutScreen(url);
+  if (screen) window.location.hash = `/${screen}`;
+};
+
 /** Android's back button goes back in the app, then leaves from the home screen. */
 export function setUpDevice(): void {
   if (isNative) {
     // Two frames, so the first screen is on the glass before the splash fades.
     requestAnimationFrame(() => requestAnimationFrame(() => void SplashScreen.hide().catch(() => {})));
+    // Shortcuts on the app's icon, whether the app was closed or already open.
+    void App.getLaunchUrl().then((launch) => openShortcut(launch?.url)).catch(() => {});
+    void App.addListener('appUrlOpen', ({ url }) => openShortcut(url));
     void App.addListener('backButton', ({ canGoBack }) => {
       const sheetOpen = document.querySelector('dialog[open]') !== null;
       if (sheetOpen || (canGoBack && window.location.hash !== '#/' && window.location.hash !== '')) window.history.back();
       else void App.exitApp();
     });
   } else if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-    void navigator.serviceWorker.register('./sw.js').catch(() => {});
+    watchForNewVersions();
   }
 }
