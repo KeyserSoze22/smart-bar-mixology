@@ -3,7 +3,7 @@
 // ============================================================================
 import { shelf } from '../pour';
 
-export const agave = shelf('agave', [
+export const agave = /* @__PURE__ */ shelf('agave', [
   { id: 'margarita', name: 'Margarita', style: 'margarita', method: 'shake', glass: 'rocks', ice: 'cubes', taste: ['tart', 'refreshing'], ref: 'iba', rim: 'salt',
     pour: 'tequila 2, orange-liqueur 0.75, lime-juice 0.75, agave 1 barspoon ?', garnish: 'Lime wheel', colors: ['#dfe79a', '#edf1c4'], art: 'lime',
     blurb: 'Bright lime, orange and clean agave, with salt on half the rim.',

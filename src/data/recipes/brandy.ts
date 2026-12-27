@@ -3,7 +3,7 @@
 // ============================================================================
 import { shelf } from '../pour';
 
-export const brandy = shelf('brandy', [
+export const brandy = /* @__PURE__ */ shelf('brandy', [
   { id: 'sidecar', name: 'Sidecar', style: 'sour', method: 'shake', glass: 'coupe', ice: 'none', taste: ['tart', 'strong'], ref: 'iba',
     pour: 'cognac 2, orange-liqueur 0.75, lemon-juice 0.75', garnish: 'Orange twist; sugar rim optional', colors: ['#dd9a3c', '#ecba6c'], art: 'orange',
     blurb: 'Dry, citrusy brandy with orange.',

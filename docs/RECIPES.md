@@ -21,6 +21,13 @@ Only the amounts were compared. All descriptions and instructions here were writ
 
 "One swap away" on a recipe is worked out from these proportions by `src/lib/swaps.ts`: same number of parts, one ingredient different, and nearly the same shares. Teaching drinks as families that share a ratio is an old idea. Michael Ruhlman's *The Book of Cocktail Ratios* (2023) is a good book about it. Nothing here is copied from it, and none of the ratios above should be read as his.
 
+## Drinks without alcohol
+Each one replaces what alcohol would bring: bite (ginger, chili, vinegar), grip (tea, hibiscus, pomegranate), bitterness (tonic, grapefruit, coffee) or body (egg white, purée, cream). A test checks that every ingredient is 0% alcohol, so there are no bitters, extracts or kombucha.
+
+Most are house recipes, worked out from the ratios above and typical sugar and acid values. They were calculated, not tasted by a panel. If one needs changing, please open an issue.
+
+**Allergens** on the party menu come from `src/data/allergens.ts`. They cover egg, milk, nuts, coconut, fish and gluten, and only where the style of ingredient normally contains them. A brand can differ, so the menu tells guests to ask.
+
 ## Stories
 The histories in `src/data/stories.ts` were written for this app and checked in December 2026 against Wikipedia, Difford's Guide, Punch, Imbibe and VinePair. Cocktail history is full of legends, so a story says "usually credited to" or "is said to" where the evidence is thin. Corrections are welcome; please bring a source.
 
@@ -28,6 +35,7 @@ The histories in `src/data/stories.ts` were written for this app and checked in 
 - **Strength** uses a typical strength for each style. Your bottle may differ; the label is right.
 - **Water from ice** uses a formula for stirred and shaken drinks credited to bar scientist Dave Arnold. We could not check the formula against his original text. Its results fall in or close to the finished strengths he publishes.
 - **Balance** compares sugar with acid, using typical values. It ignores bitterness, bubbles and temperature, so taste first.
+- **Cost** uses only the prices you type. Garnishes, optional parts, sugar, salt and simple syrup are left out, and so is what you spill.
 - **Standard drinks** use 14 g of alcohol for the US, 10 g for Australia and 8 g for a UK unit.
 
 Do not use the numbers to decide whether you can drive. If you have been drinking, don't.
@@ -35,7 +43,7 @@ Do not use the numbers to decide whether you can drive. If you have been drinkin
 ## What changed from version 4
 - Large vessels with about 5 oz of spirit became single drinks of a normal size.
 - Branded, venue and trademarked drink names became generic ones, and near-duplicates were merged.
-- Prices were removed. They were fixed numbers typed into the code, not live prices.
+- Prices were removed. They were fixed numbers typed into the code. Since 5.2 you can type in what you paid.
 
 The old version is kept under the Git tag `v4.4-legacy`.
 

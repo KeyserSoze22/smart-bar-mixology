@@ -4,6 +4,14 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.2
+
+- Party menu: guests scan a code and see your drinks, ingredients and common allergens on their own phone. Nothing is uploaded
+- Send the menu as a link, or as a picture to print
+- Cost: type what you paid and see what a drink or a whole party costs
+- 24 more alcohol-free drinks, 40 in all, and a guide to what replaces alcohol
+- Smart Bar Zero: the same app without any alcohol, for all ages, at https://keysersoze22.github.io/smart-bar-mixology/zero/
+
 ## New in 5.1
 
 - The stories behind 94 drinks, and a short history of the cocktail in Learn

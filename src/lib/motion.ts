@@ -59,7 +59,7 @@ export function warp(): void {
 /** The drink an address shows, if it shows one. */
 const drinkIn = (address: string): string | undefined => /^#\/drink\/([^/]+)$/.exec(address)?.[1];
 /** Tabs are level 0; recipes, guides and forms sit one level deeper. */
-const depth = (address: string): number => (/^#\/(drink|edit|settings|sky|learn\/.)/.test(address) ? 1 : 0);
+const depth = (address: string): number => (/^#\/(drink|edit|settings|sky|party|menu|learn\/.)/.test(address) ? 1 : 0);
 
 /** The picture on a visible card for this drink, preferring the one tapped. */
 function cardArt(drink: string | undefined): SVGElement | null {

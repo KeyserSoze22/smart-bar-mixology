@@ -6,7 +6,7 @@ import { shelf } from '../pour';
 /** The two layered coffee drinks need cream handled the same way. */
 const CREAM_TIP = 'Pour lightly whipped cream over the back of a spoon so it floats.';
 
-export const whiskey = shelf('whiskey', [
+export const whiskey = /* @__PURE__ */ shelf('whiskey', [
   { id: 'old-fashioned', name: 'Old Fashioned', style: 'stirred', method: 'stir', glass: 'rocks', ice: 'large', taste: ['strong', 'spicy', 'sweet'], ref: 'iba',
     pour: 'bourbon 2, demerara-syrup 0.25, aromatic-bitters 2 dash, orange-bitters 1 dash ?', garnish: 'Orange twist', colors: ['#b4601c', '#cf8636'], art: 'peel',
     blurb: 'Whiskey, sugar, bitters, ice. The original cocktail.',

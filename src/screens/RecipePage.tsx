@@ -5,7 +5,8 @@
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
-import { ShareSheet } from '../components/ShareSheet';
+import { CostLine } from '../components/Cost';
+import { PictureSheet } from '../components/ShareSheet';
 import { BalanceMeter, Choice, DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Stats, Stepper, StepTimer, Switch, tint, toast, useSheet } from '../components/ui';
 import { GLASSES } from '../data/glassware';
 import { ingredient, inSentence } from '../data/ingredients';
@@ -13,7 +14,9 @@ import { METHOD_LABELS, VERDICT_LABELS } from '../data/labels';
 import { STORIES } from '../data/stories';
 import type { Line, Recipe } from '../data/types';
 import { batch, canBatch } from '../lib/batch';
-import { isNative, tap, WEB_URL } from '../lib/device';
+import { drawCard } from '../lib/card';
+import { isNative, tap } from '../lib/device';
+import { HOME_URL } from '../lib/edition';
 import { matchRecipe, shelfId } from '../lib/match';
 import { similar } from '../lib/search';
 import { oneSwapAway } from '../lib/swaps';
@@ -43,7 +46,7 @@ function useTicks(): [ReadonlySet<number>, (i: number) => void, () => void] {
 function recipeText(recipe: Recipe, units: UnitSystem, servings: number): string {
   const lines = recipe.lines.map((l) => `${formatLine(l, units, servings)} ${ingredient(l.id).name}${l.optional ? ' (optional)' : ''}`);
   const steps = stepsFor(recipe).map((s, i) => `${i + 1}. ${s.text}`);
-  const link = recipe.custom ? '' : `\n\n${WEB_URL}#/drink/${recipe.id}`;
+  const link = recipe.custom ? '' : `\n\n${HOME_URL}#/drink/${recipe.id}`;
   return `${recipe.name}${servings > 1 ? ` (${servings} drinks)` : ''}\n\n${lines.join('\n')}\n\n${steps.join('\n')}${link}`;
 }
 
@@ -87,6 +90,7 @@ export function RecipePage({ id }: { id: string }) {
 
   const { units, keepAwake } = saved.settings;
   const analysis = analyseRecipe(recipe);
+  const story = __ZERO_EDITION__ ? undefined : STORIES[id];
   const steps = stepsFor(recipe);
   const match = matchRecipe(recipe, have);
   const relatives = oneSwapAway(recipe, recipes);
@@ -121,6 +125,12 @@ export function RecipePage({ id }: { id: string }) {
     }
   };
 
+  /** The picture copies the drink's drawing from this page. */
+  const draw = async () => {
+    const drawing = document.querySelector<SVGSVGElement>('.recipe .hero .art');
+    return drawing && drawCard(recipe, analysis, units, servings, drawing);
+  };
+
   const verdict = saved.tried[id];
   const rate = (answer: Verdict | 'none') => {
     tap();
@@ -141,7 +151,7 @@ export function RecipePage({ id }: { id: string }) {
         </>
       }
     >
-      {sharing.open && <ShareSheet recipe={recipe} analysis={analysis} units={units} servings={servings} text={recipeText(recipe, units, servings)} onClose={sharing.close} />}
+      {sharing.open && <PictureSheet title={recipe.name} file={`${recipe.id}.png`} alt={`Picture of the ${recipe.name} recipe`} draw={draw} text={recipeText(recipe, units, servings)} onClose={sharing.close} />}
       {finished > 0 && <i className="comet" key={finished} aria-hidden="true" />}
       <section className="hero" style={tint(recipe)}>
         <DrinkArt {...recipe} crop orbit />
@@ -182,6 +192,7 @@ export function RecipePage({ id }: { id: string }) {
             })}
           </ul>
           <BalanceMeter analysis={analysis} />
+          <CostLine entries={[{ recipe, servings }]} />
 
           {pitcher && (
             <section className="panel pitcher" aria-labelledby="pitcher">
@@ -212,7 +223,7 @@ export function RecipePage({ id }: { id: string }) {
           </ol>
           <Switch label="Keep the screen on" checked={keepAwake} onChange={(on) => actions.set({ keepAwake: on })} />
           {recipe.why && <div className="why"><h3>Why it works</h3><p>{recipe.why}</p></div>}
-          {STORIES[id] && <div className="why"><h3>The story</h3><p>{STORIES[id]}</p></div>}
+          {story && <div className="why"><h3>The story</h3><p>{story}</p></div>}
         </section>
       </div>
 

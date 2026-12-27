@@ -9,8 +9,8 @@ import { shelfId } from './match';
 import { formatVolume, volumeOz, type UnitSystem } from './units';
 
 /** How many slices come out of one fruit. */
-const SLICES_PER_FRUIT = 8;
-const FRUIT = new Set(['lime', 'lemon', 'orange', 'grapefruit']);
+export const SLICES_PER_FRUIT = 8;
+export const FRUIT: ReadonlySet<string> = new Set(['lime', 'lemon', 'orange', 'grapefruit']);
 const AISLES = Object.keys(AISLE_LABELS) as Aisle[];
 
 export interface MenuEntry {

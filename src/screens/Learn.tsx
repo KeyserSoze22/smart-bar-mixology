@@ -2,22 +2,24 @@
 // LEARN: an index of guides, and one guide at a time
 // ============================================================================
 import { Empty, Icon, Page } from '../components/ui';
-import { GUIDES } from '../data/guides';
+import { guidesFor } from '../data/guides';
+import { useSettings } from '../state/store';
 
 export function Learn({ topic }: { topic: string }) {
+  const guides = guidesFor(useSettings().show === 'zero');
   if (!topic) {
     return (
       <Page title="Learn">
         <p className="lead">Short answers for when your hands are wet.</p>
         <ul className="guides">
-          {GUIDES.map((g) => (
+          {guides.map((g) => (
             <li key={g.id}><a href={`#/learn/${g.id}`}><span><b>{g.title}</b><small>{g.summary}</small></span><Icon name="next" /></a></li>
           ))}
         </ul>
       </Page>
     );
   }
-  const guide = GUIDES.find((g) => g.id === topic);
+  const guide = guides.find((g) => g.id === topic);
   if (!guide) return <Page title="Guide not found" back><Empty title="That guide is not here" action={<a className="button" href="#/learn">See all guides</a>}>It may have been renamed.</Empty></Page>;
   return (
     <Page title={guide.title} back>

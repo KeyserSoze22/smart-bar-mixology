@@ -39,7 +39,7 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 1. Raise `version` in `package.json`. Stores refuse a build number they have seen, and it is made from the version.
 2. `npm run check`, `npm run build`, `npm run e2e`
 3. `npm run native:sync`
-4. Commit, then push a tag such as `v5.1.0`. The build server tests both apps and puts the files on the Releases page.
+4. Commit, then push a tag such as `v5.2.0`. The build server tests both apps and puts the files on the Releases page.
 
 ### Android
 1. Once only: create an upload key, and keep it and its password in your password manager.
@@ -87,7 +87,7 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 
 > Tick the bottles you own and see what you can make tonight.
 >
-> 180 recipes, from the classics to 16 zero-proof drinks, each with its ratio, method and the reason it works. Ingredients are described by style, never by brand, so any bottle will do.
+> 204 recipes, from the classics to 40 zero-proof drinks, each with its ratio, method and the reason it works. Ingredients are described by style, never by brand, so any bottle will do.
 >
 > • See what you can make now, and which bottle to buy next
 > • Switch between ounces, milliliters and centiliters

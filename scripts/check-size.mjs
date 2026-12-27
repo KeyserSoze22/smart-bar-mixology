@@ -10,15 +10,17 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const LIMITS = { js: 160, css: 14 }; // KB
+const LIMITS = { js: 160, css: 14 }; // KB, for each edition
 
 let tooBig = false;
-for (const [type, limit] of Object.entries(LIMITS)) {
-  const files = readdirSync('dist/assets').filter((name) => name.endsWith(`.${type}`));
-  if (!files.length) throw new Error(`No .${type} files in dist/assets. Run npm run build first.`);
-  const size = files.reduce((sum, name) => sum + gzipSync(readFileSync(`dist/assets/${name}`)).length, 0) / 1024;
-  console.log(`${type}: ${size.toFixed(1)} KB of ${limit} KB`);
-  if (size > limit) tooBig = true;
+for (const folder of ['dist/assets', 'dist/zero/assets']) {
+  for (const [type, limit] of Object.entries(LIMITS)) {
+    const files = readdirSync(folder).filter((name) => name.endsWith(`.${type}`));
+    if (!files.length) throw new Error(`No .${type} files in ${folder}. Run npm run build first.`);
+    const size = files.reduce((sum, name) => sum + gzipSync(readFileSync(`${folder}/${name}`)).length, 0) / 1024;
+    console.log(`${folder} ${type}: ${size.toFixed(1)} KB of ${limit} KB`);
+    if (size > limit) tooBig = true;
+  }
 }
 if (tooBig) {
   console.error('The app is larger than its limit.');

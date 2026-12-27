@@ -3,7 +3,7 @@
 // ============================================================================
 import { shelf } from '../pour';
 
-export const vodka = shelf('vodka', [
+export const vodka = /* @__PURE__ */ shelf('vodka', [
   { id: 'moscow-mule', name: 'Moscow Mule', style: 'highball', method: 'build', glass: 'copper', ice: 'cubes', taste: ['spicy', 'refreshing', 'tart'], ref: 'iba',
     pour: 'vodka 1.5, lime-juice 0.5, ginger-beer 4 @top', garnish: 'Lime wheel and mint', colors: ['#e8d9a8', '#f3e9c8'], art: 'lime',
     blurb: 'Fiery ginger and lime over plenty of ice.',

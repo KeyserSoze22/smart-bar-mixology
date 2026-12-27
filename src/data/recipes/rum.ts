@@ -5,7 +5,7 @@
 // ============================================================================
 import { shelf } from '../pour';
 
-export const rum = shelf('rum', [
+export const rum = /* @__PURE__ */ shelf('rum', [
   { id: 'daiquiri', name: 'Daiquiri', style: 'sour', method: 'shake', glass: 'coupe', ice: 'none', taste: ['tart', 'refreshing'], ref: 'iba',
     pour: 'white-rum 2, lime-juice 0.75, simple-syrup 0.75', garnish: 'Lime wheel', colors: ['#e5ecbd', '#f1f5da'], art: 'lime',
     blurb: 'Rum, lime, sugar. The drink bartenders use to judge each other.',

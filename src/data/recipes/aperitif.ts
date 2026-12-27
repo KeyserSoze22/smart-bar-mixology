@@ -4,7 +4,7 @@
 // ============================================================================
 import { shelf } from '../pour';
 
-export const aperitif = shelf('aperitif', [
+export const aperitif = /* @__PURE__ */ shelf('aperitif', [
   { id: 'aperitivo-spritz', name: 'Aperitivo Spritz', style: 'sparkling', method: 'build', glass: 'wine', ice: 'cubes', taste: ['bitter', 'refreshing', 'sweet'], ref: 'iba',
     pour: 'orange-aperitivo 2, sparkling-wine 3 @top, soda-water 1 @top', garnish: 'Orange slice', colors: ['#ee6a22', '#f6924a'], art: 'orange',
     blurb: 'Bittersweet orange and bubbles over ice.',
