@@ -141,7 +141,7 @@ export function App() {
   useEffect(() => {
     onNewVersion(() => toast('A new version is ready', { label: 'Reload', run: () => window.location.reload() }));
     // The phone apps fetch theirs. That this runs at all is the proof that a new version works.
-    if (updatesItself) void import('./lib/phoneUpdates').then(({ watch, openNow }) => watch(() => toast('A new version opens next time', { label: 'Update now', run: () => void openNow() }), () => toast(`Updated to version ${__APP_VERSION__}`)));
+    if (__SELF_UPDATE__ && updatesItself) void import('./lib/phoneUpdates').then(({ watch, openNow }) => watch(() => toast('A new version opens next time', { label: 'Update now', run: () => void openNow() }), () => toast(`Updated to version ${__APP_VERSION__}`)));
   }, []);
 
   // The screen only stays on while a recipe is open.

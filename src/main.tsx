@@ -15,7 +15,7 @@ import { loadState } from './state/store';
 setUpDevice();
 followMouse();
 // The phone apps update themselves. A new version may be waiting to open.
-const updates = updatesItself ? import('./lib/phoneUpdates') : null;
+const updates = __SELF_UPDATE__ && updatesItself ? import('./lib/phoneUpdates') : null;
 void loadState().then(async () => {
   if (await (await updates)?.openIfReady().catch(() => false)) return;
   createRoot(document.getElementById('root')!).render(

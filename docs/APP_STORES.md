@@ -20,6 +20,8 @@ Google is the easier first step. Start gathering the 12 testers early.
 ### Android
 The APK on the [Releases page](https://github.com/KeyserSoze22/smart-bar-mixology/releases) installs on any phone with Android 8 or newer. Until you add your own key it is signed with a throwaway test key that changes with every build. Android then refuses to update over the old copy: save a backup in Settings, uninstall, install the new one, and restore.
 
+From version 5.6 this is rarely needed, because the app updates itself. It compares its files with `update.json` on the website, fetches the ones that changed, checks their fingerprints, and opens them at the next start. Only a change to the native part, such as a new plugin, icon or permission, needs a new APK. The app then says so.
+
 To fix that for good, make the upload key described below, then store it for the build server:
 ```
 base64 -w0 android/upload.jks | gh secret set ANDROID_KEYSTORE
@@ -38,8 +40,8 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 ## Every release
 1. Raise `version` in `package.json`. Stores refuse a build number they have seen, and it is made from the version.
 2. `npm run check`, `npm run build`, `npm run e2e`
-3. `npm run native:sync`
-4. Commit, then push a tag such as `v5.5.0`. The build server tests both apps and puts the files on the Releases page.
+3. `npm run native:sync`. **For a store**, set `STORE_BUILD=1` first (PowerShell: `$env:STORE_BUILD = '1'`). It leaves self-updating out, because a store app should be updated by its store. Apple in particular limits apps that download code.
+4. Commit, then push a tag such as `v5.6.0`. The build server tests both apps and puts the files on the Releases page.
 
 ### Android
 1. Once only: create an upload key, and keep it and its password in your password manager.
@@ -64,6 +66,7 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 | Question | Answer |
 | --- | --- |
 | Data collected | None |
+| Network use | None in a store build. The APK from the Releases page asks the app's own website for a newer version |
 | Tracking or ads | None |
 | Camera | Only to photograph a drinks menu, when the person taps Take a photo. The picture is read on the device, then dropped. Android asks for no camera permission, because the phone's own camera app takes the picture |
 | Encryption (Apple) | Only what the system provides; already declared in `Info.plist` |

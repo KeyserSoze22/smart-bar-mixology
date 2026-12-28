@@ -11,7 +11,7 @@ import { WEB_URL, ZERO_EDITION } from '../lib/edition';
 import { REGIONS, type Region } from '../lib/strength';
 import { actions, useSaved } from '../state/store';
 
-const UpdateSettings = lazy(() => import('../components/UpdateSettings'));
+const UpdateSettings = __SELF_UPDATE__ ? lazy(() => import('../components/UpdateSettings')) : null;
 const MAX_BACKUP_BYTES = 2_000_000;
 const ZERO_COUNT = RECIPES.filter((r) => r.base === 'none').length;
 
@@ -50,7 +50,7 @@ export function SettingsPage() {
           {!ZERO_EDITION && <Switch label="Zero-proof only" hint="Hide every drink that contains alcohol" checked={settings.show === 'zero'} onChange={(on) => actions.set({ show: on ? 'zero' : null })} />}
         </section>
 
-        {updatesItself && <Suspense><UpdateSettings /></Suspense>}
+        {UpdateSettings && updatesItself && <Suspense><UpdateSettings /></Suspense>}
 
         {(how === 'button' || how === 'ios') && (
           <section>

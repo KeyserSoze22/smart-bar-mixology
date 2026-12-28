@@ -38,7 +38,7 @@ Every ingredient is a style, such as "London dry gin" or "orange liqueur". A tes
 | Phone | How |
 | --- | --- |
 | iPhone, iPad | Open the website in Safari, tap **Share**, then **Add to Home Screen**. It runs full screen and offline. |
-| Android | Download `smart-bar-mixology.apk` from [Releases](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest), open it, and allow the install when asked. Or open the website in Chrome and choose **Install app**. |
+| Android | Download `smart-bar-mixology.apk` from [Releases](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest), open it, and allow the install when asked. From version 5.6 it updates itself. Or open the website in Chrome and choose **Install app**. |
 | Computer | Open the website in Chrome or Edge and choose **Install**. |
 
 iPhones have no APK. The iPhone file on the Releases page is unsigned, so it needs an Apple ID and a computer to install: see [docs/APP_STORES.md](docs/APP_STORES.md#install-the-iphone-file-yourself), which also covers publishing.
@@ -71,7 +71,7 @@ How recipes were chosen and checked: [docs/RECIPES.md](docs/RECIPES.md).
 
 ## Privacy
 
-Everything you save stays on your device. The app contacts no other site. See the [privacy policy](https://keysersoze22.github.io/smart-bar-mixology/privacy.html).
+Everything you save stays on your device. The website contacts no other site. The installed phone app contacts one, this same website, to look for a newer version, and you can turn that off. See the [privacy policy](https://keysersoze22.github.io/smart-bar-mixology/privacy.html).
 
 ## License
 

@@ -4,6 +4,13 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.6
+
+- The installed app updates itself. It fetches a new version from the app's own website and opens it the next time you open the app. No more installing by hand, and everything you saved stays
+- "Update now" in Settings if you do not want to wait, and a switch to turn automatic updates off
+- If a new version does not start, the app goes back to the one that worked
+- To get this, install this version once by hand. Coming from an older one, save a backup in Settings first, uninstall, install, and restore
+
 ## New in 5.5
 
 - Versions: change any drink and it is saved as a card next to the original. Swipe or tap to compare them
