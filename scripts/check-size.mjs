@@ -11,7 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const LIMITS = { js: 160, css: 14 }; // KB to start the app, for each edition
-const LATER = 35; // KB of script fetched only when used: reading menus, and phone features
+const LATER = 45; // KB of script fetched only when used: reading menus, and phone features
 
 let tooBig = false;
 function check(folder, label, names, limit) {

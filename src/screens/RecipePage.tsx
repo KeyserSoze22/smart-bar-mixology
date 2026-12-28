@@ -6,10 +6,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
 import { CostLine } from '../components/Cost';
-import { RandomBar, RandomHistory, useRandomDeck } from '../components/Dice';
+import { RandomBar, RandomHistory, SwipeHint, useRandomDeck } from '../components/Dice';
 import { RecipeHero } from '../components/RecipeHero';
 import { PictureSheet } from '../components/ShareSheet';
-import { useVersions } from '../components/Versions';
+import { Versions } from '../components/Versions';
 import { BalanceMeter, Choice, DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Stepper, StepTimer, Switch, tint, toast, useSheet } from '../components/ui';
 import { ingredient, inSentence } from '../data/ingredients';
 import { VERDICT_LABELS } from '../data/labels';
@@ -24,7 +24,7 @@ import { similar } from '../lib/search';
 import { oneSwapAway } from '../lib/swaps';
 import { analyseRecipe } from '../lib/strength';
 import { listWords, stepsFor } from '../lib/steps';
-import { stackOf } from '../lib/versions';
+import { stackOf, versionsOf } from '../lib/versions';
 import { formatLine, formatVolume, type UnitSystem } from '../lib/units';
 import { go } from '../state/router';
 import { actions, undoPoint, useDrinks, useRecipes, useSaved, useSetOf } from '../state/store';
@@ -84,7 +84,6 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
   const [finished, setFinished] = useState(0); // counts, so finishing again sends another comet
 
   const recipe = recipes.find((r) => r.id === id);
-  const versions = useVersions(recipe, !random);
   const drinks = useDrinks();
   const exists = Boolean(recipe);
   useEffect(() => {
@@ -145,7 +144,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
     <Page
       title={recipe.name}
       back
-      className={random || versions.many ? 'recipe deck' : 'recipe'}
+      className={random || versionsOf(recipe, recipes).length > 1 ? 'recipe deck stacked' : 'recipe deck'}
       actions={
         <>
           <IconButton icon="star" filled={favourite} pressed={favourite} label="Favorite" onClick={() => { tap(); actions.toggleFavourite(id); }} />
@@ -156,12 +155,13 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
       }
     >
       {sharing.open && <PictureSheet title={recipe.name} file={`${recipe.id}.png`} alt={`Picture of the ${recipe.name} recipe`} draw={draw} text={recipeText(recipe, units, servings)} onClose={sharing.close} />}
-      {deck.under}{versions.under}
+      {deck.under}
       {random && <RandomBar onHistory={history.show} />}
       {history.open && <RandomHistory current={id} onClose={history.close} />}
       {finished > 0 && <i className="comet" key={finished} aria-hidden="true" />}
       <RecipeHero recipe={recipe} />
-      {versions.stack}
+      {!random && <SwipeHint />}
+      <Versions recipe={recipe} deal={deck.deal} />
 
       <div className="columns">
         <section aria-labelledby="ingredients">

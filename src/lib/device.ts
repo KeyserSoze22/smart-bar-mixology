@@ -4,6 +4,7 @@
 // vibration, sharing, keeping the screen on and saving a file.
 // Each function fails quietly, because none of them is essential.
 // ============================================================================
+import { useSyncExternalStore } from 'react';
 import { App } from '@capacitor/app';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
@@ -70,9 +71,15 @@ interface InstallEvent extends Event {
   prompt(): Promise<unknown>;
 }
 let installEvent: InstallEvent | null = null;
+const installChanged = new Set<() => void>();
 window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault(); // offered in Settings instead of as a banner
+  e.preventDefault(); // offered on the home page and in Settings instead of as a banner
   installEvent = e as InstallEvent;
+  installChanged.forEach((tell) => tell());
+});
+window.addEventListener('appinstalled', () => {
+  installEvent = null;
+  installChanged.forEach((tell) => tell());
 });
 /** How this browser can install the app, if it can. */
 export function installMethod(): 'installed' | 'button' | 'ios' | 'none' {
@@ -81,6 +88,8 @@ export function installMethod(): 'installed' | 'button' | 'ios' | 'none' {
   return /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : 'none';
 }
 export const install = (): void => void installEvent?.prompt();
+/** The browser decides a moment after the start whether it can install. */
+export const useInstallMethod = (): ReturnType<typeof installMethod> => useSyncExternalStore((tell) => { installChanged.add(tell); return () => installChanged.delete(tell); }, installMethod);
 
 // --- Photos -----------------------------------------------------------------
 /**

@@ -10,7 +10,7 @@ import type { Recipe } from '../data/types';
 import { tap } from '../lib/device';
 import { warp } from '../lib/motion';
 import { pickRandom } from '../lib/random';
-import { below, go, swap } from '../state/router';
+import { below, canGoBack, go, goBack, swap } from '../state/router';
 import type { Pick } from '../state/saved';
 import { actions, undoPoint, useDrinks, useReady, useRecipes, useSaved } from '../state/store';
 import { useDeck, type Card, type Side } from './Deck';
@@ -88,26 +88,32 @@ export function DiceButton(options: Options) {
   return <Dice onClick={() => roll()} />;
 }
 
-/** A random drink as a card in a deck: what lies on either side, and the dice to match. */
-export function useRandomDeck(id: string, on: boolean): { under: ReactNode; dice: ReactNode } {
+/**
+ * Any drink as a card in a deck. On the left is another random drink. On the right is
+ * where you came from: the drink before, or the list this one was opened from.
+ */
+export function useRandomDeck(id: string, random: boolean): { under: ReactNode; dice: ReactNode; deal: (side: Side, card?: Card) => void } {
   const { recipes, rolled, pick, choose, open } = usePicker(id);
   const find = (other: string | undefined) => recipes.find((r) => r.id === other);
   const past = rolled.filter(find);
-  const place = past.indexOf(id);
+  const place = random ? past.indexOf(id) : -1; // opened from a list, it has no place in the history
 
   const fresh = (): Card | undefined => {
+    if (!random) source = null; // a filter from an earlier run no longer counts
     const next = choose();
     return next && { recipe: next.recipe, open: () => open(next) };
   };
   const look = (side: Side): Card | undefined => {
     if (side === 'next') {
       // After going back, forward means the drinks already seen. Then new ones.
-      const newer = find(after.get(id) ?? past[place - 1]);
+      const newer = random ? find(after.get(id) ?? past[place - 1]) : undefined;
       return newer ? { recipe: newer, open: () => go(`/random/${newer.id}`) } : fresh();
     }
-    const beneath = find(/^#\/random\/([^/]+)$/.exec(below())?.[1]);
-    const older = beneath ?? find(past[place + 1]);
-    return older && {
+    const beneath = find(/^#\/(?:random|drink)\/([^/]+)$/.exec(below())?.[1]);
+    const older = beneath ?? (random ? find(past[place + 1]) : undefined);
+    // Before the first drink comes the screen it was opened from.
+    if (!older) return canGoBack() ? { open: goBack } : undefined;
+    return {
       recipe: older,
       open: () => {
         after.set(older.id, id);
@@ -116,21 +122,25 @@ export function useRandomDeck(id: string, on: boolean): { under: ReactNode; dice
       },
     };
   };
-  const { under, deal } = useDeck(on, `${pick} ${rolled.length}`, look);
+  const { under, deal } = useDeck(true, `${pick} ${rolled.length}`, look);
   const roll = () => {
     const next = fresh();
     if (next) deal('next', next);
     else nothing();
   };
-  return { under, dice: on ? <Dice onClick={roll} /> : <DiceButton current={id} /> };
+  return { under, deal, dice: <Dice onClick={roll} /> };
+}
+
+/** Shown until people know. */
+export function SwipeHint() {
+  return useSaved().rolled.length <= 5 && <small className="swipe-hint">Swipe left for another drink, right to go back</small>;
 }
 
 /** Shown above a drink that was picked at random. */
 export function RandomBar({ onHistory }: { onHistory: () => void }) {
-  const hint = useSaved().rolled.length <= 5; // by then people know
   return (
     <div className="random-bar">
-      <p>Random pick{pickedFrom && <>: {pickedFrom}</>}{hint && <small className="swipe-hint">Swipe left for another, right to go back</small>}</p>
+      <p>Random pick{pickedFrom && <>: {pickedFrom}</>}<SwipeHint /></p>
       <button type="button" className="text-button" aria-haspopup="dialog" onClick={onHistory}><Icon name="history" />History</button>
     </div>
   );

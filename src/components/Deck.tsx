@@ -12,13 +12,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import type { Recipe } from '../data/types';
 import { tap } from '../lib/device';
-import { prefersLessMotion } from '../lib/motion';
+import { endScreenChange, prefersLessMotion } from '../lib/motion';
 import { RecipeHero } from './RecipeHero';
 import { Icon } from './ui';
 
 export type Side = 'next' | 'back';
 export interface Card {
-  recipe: Recipe;
+  /** Left out for another kind of screen: then only the sky shows below. */
+  recipe?: Recipe;
   /** Changes the address to this drink. */
   open: () => void;
 }
@@ -27,7 +28,10 @@ export interface Card {
 const OWN_DRAG = '.scroller, input, textarea, select, dialog';
 /** Pixels before a drag counts as one, and before a quick flick counts. */
 const START = 10;
-const FLICK = 36;
+const FLICK = 30;
+/** A flick is judged by its last moment (ms), at this speed (pixels per ms). */
+const RECENT = 90;
+const FAST = 0.35;
 
 const root = document.documentElement;
 const lean = (x: number): string => {
@@ -55,7 +59,8 @@ interface Drag {
   pointer: number;
   x: number;
   y: number;
-  time: number;
+  /** Where the finger was during the last moment. */
+  trail: { x: number; time: number }[];
   moved: number;
   side: Side | null;
   card: Card | undefined;
@@ -127,13 +132,18 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
     if (!on || !main) return;
 
     const down = (e: PointerEvent) => {
-      if (!e.isPrimary || e.pointerType === 'mouse' || leaving.current || (e.target as Element).closest(OWN_DRAG)) return;
-      drag.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, moved: 0, side: null, card: undefined };
+      const target = e.target as Element;
+      if (!e.isPrimary || e.pointerType === 'mouse' || leaving.current || target.closest(OWN_DRAG)) return;
+      // While a screen change is animated, the browser hands every touch to the whole page.
+      if (target === root) endScreenChange();
+      else if (!main.contains(target)) return;
+      drag.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, trail: [], moved: 0, side: null, card: undefined };
     };
     const move = (e: PointerEvent) => {
       const d = drag.current;
       if (!d || e.pointerId !== d.pointer) return;
       const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
+      d.trail = [...d.trail.filter(({ time }) => e.timeStamp - time < RECENT), { x: e.clientX, time: e.timeStamp }];
       if (!d.side) {
         if (Math.hypot(dx, dy) < START) return;
         if (Math.abs(dx) < Math.abs(dy) * 1.2) return void (drag.current = null); // scrolling
@@ -162,8 +172,10 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
       drag.current = null;
       if (!d.side) return;
       const far = Math.abs(d.moved);
-      const flicked = far > FLICK && far / Math.max(1, e.timeStamp - d.time) > 0.45;
-      if (e.type === 'pointerup' && d.card && (flicked || far > Math.min(main.clientWidth, 480) * 0.3)) return flyOff(main, d.moved, d.side, d.card);
+      const [first, last] = [d.trail[0], d.trail.at(-1)];
+      const speed = first && last && e.timeStamp - last.time < RECENT ? (last.x - first.x) / Math.max(8, last.time - first.time) : 0;
+      const onward = d.side === 'next' ? -speed : speed; // below zero when the finger was on its way back
+      if (e.type === 'pointerup' && d.card && onward > -FAST && ((far > FLICK && onward > FAST) || far > Math.min(main.clientWidth, 480) * 0.3)) return flyOff(main, d.moved, d.side, d.card);
       raise(0, true);
       lag(main, 0);
       const rest = () => {
@@ -181,21 +193,21 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
       if (e.key === 'ArrowRight') deal('next');
       if (e.key === 'ArrowLeft') deal('back');
     };
-    main.addEventListener('pointerdown', down);
-    main.addEventListener('pointermove', move);
-    main.addEventListener('pointerup', up);
-    main.addEventListener('pointercancel', up);
+    window.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
     window.addEventListener('keydown', key);
     return () => {
-      main.removeEventListener('pointerdown', down);
-      main.removeEventListener('pointermove', move);
-      main.removeEventListener('pointerup', up);
-      main.removeEventListener('pointercancel', up);
+      window.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
       window.removeEventListener('keydown', key);
     };
   });
 
-  return { under: under && createPortal(<UnderCard recipe={under.recipe} key={under.recipe.id} bar={Boolean(document.querySelector('.random-bar'))} />, document.body), deal };
+  return { under: under?.recipe && createPortal(<UnderCard recipe={under.recipe} key={under.recipe.id} bar={Boolean(document.querySelector('.random-bar'))} />, document.body), deal };
 }
 
 /** The start of the other drink's page, placed exactly where the real one will be. */

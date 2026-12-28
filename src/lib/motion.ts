@@ -84,6 +84,10 @@ function dealBack(): void {
   document.getElementById('main')?.animate?.([{ transform: 'perspective(1400px) translateX(-110%) rotateY(16deg) rotate(-7deg)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
 }
 
+let running: ViewTransition | null = null;
+/** Jumps to the end of a screen change, for someone who is already doing the next thing. */
+export const endScreenChange = (): void => running?.skipTransition();
+
 /** Runs `update`, which must draw the new screen before it returns. */
 export function changeScreen(from: string, to: string, update: () => void): void {
   const steps = depth(to) - depth(from);
@@ -96,6 +100,8 @@ export function changeScreen(from: string, to: string, update: () => void): void
     root.dataset.shared = 'true'; // the drink is not poured again
     update();
     if (!swiped) dealBack();
+    // A drink was already in view under the card; anything else comes up out of the dark.
+    else if (!drinkIn(to) && !prefersLessMotion()) document.getElementById('main')?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
     return;
   }
   // The warp covers the change, so the screen underneath just switches.
@@ -118,7 +124,9 @@ export function changeScreen(from: string, to: string, update: () => void): void
       root.dataset.shared = 'true'; // the picture is already moving, so it does not also fill
     }
   });
+  running = transition;
   const finish = () => {
+    if (running === transition) running = null;
     if (after) after.style.viewTransitionName = '';
   };
   transition.finished.then(finish, finish);

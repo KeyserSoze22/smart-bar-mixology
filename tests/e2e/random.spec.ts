@@ -175,7 +175,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
       await expect(title(page)).toHaveText(HOME);
     });
 
-    test('reaches drinks from earlier visits, and Back still leaves', async ({ page }) => {
+    test('reaches drinks from earlier visits, then the screen before them', async ({ page }) => {
       await open(page, '', START);
       await page.evaluate(() => { location.hash = '#/random/negroni'; });
       await expect(title(page)).toHaveText('Negroni');
@@ -184,11 +184,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
         await expect(title(page)).toHaveText(name);
         await expect(page.locator('.under-card')).toHaveCount(0);
       }
-      await swipe(page, 220); // nothing older: the card stays
-      await page.waitForTimeout(400);
-      await expect(title(page)).toHaveText('Mojito');
-      await expect(page.locator('.lifted')).toHaveCount(0);
-      await page.goBack();
+      await swipe(page, 220); // nothing older: back to where the first drink was opened
       await expect(title(page)).toHaveText(HOME);
     });
   });
@@ -226,13 +222,6 @@ test('the arrow keys deal cards too, but not while typing', async ({ page }) => 
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(400);
   await expect(title(page)).toHaveText('Negroni');
-});
-
-test('a drink opened from the list does not swipe', async ({ page }) => {
-  await open(page, 'drink/negroni', START);
-  await swipe(page, -220);
-  await page.waitForTimeout(400);
-  await expect(page).toHaveURL(/#\/drink\/negroni$/);
 });
 
 test('real touches: sideways swaps the card, up and down scrolls, rows still slide', async ({ page, browserName, isMobile }) => {

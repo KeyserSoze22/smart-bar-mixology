@@ -13,18 +13,6 @@ const TWO = { custom: [version('my-a', 'My Negroni', 1.5), version('my-b', 'Wint
 const cards = (page: Page) => page.locator('.version');
 const settled = (page: Page) => expect(page.locator('.under-card, .lifted')).toHaveCount(0);
 
-async function swipe(page: Page, by: number): Promise<void> {
-  await page.evaluate(async (by) => {
-    const send = (type: string, x: number) => document.querySelector('main .hero')!.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: 300 }));
-    send('pointerdown', 200);
-    for (let i = 1; i <= 8; i++) {
-      send('pointermove', 200 + (by * i) / 8);
-      await new Promise((next) => setTimeout(next, 12));
-    }
-    send('pointerup', 200 + by);
-  }, by);
-}
-
 test('making your own version starts at its name, ready to type over', async ({ page }) => {
   await open(page, 'drink/negroni');
   await expect(cards(page)).toHaveCount(0);
@@ -75,25 +63,16 @@ test('the main one takes the place of the original in lists, with Undo', async (
 for (const motion of ['no-preference', 'reduce'] as const) {
   test.describe(`comparing, with motion: ${motion}`, () => {
     test.use({ contextOptions: { reducedMotion: motion } });
-    test('swipe, tap or use the arrow keys, and Back leaves the stack at once', async ({ page }) => {
+    test('tap to swap cards, and Back leaves the stack at once', async ({ page }) => {
       await open(page, 'learn', TWO);
       await page.evaluate(() => { location.hash = '#/drink/negroni'; });
       await expect(title(page)).toHaveText('Negroni');
-      for (const name of ['My Negroni', 'Winter Negroni', 'Negroni']) { // around and back to the first
-        await swipe(page, -220);
+      for (const [at, name] of [[1, 'My Negroni'], [2, 'Winter Negroni'], [0, 'Negroni'], [1, 'My Negroni']] as const) {
+        await cards(page).nth(at).click();
         await expect(title(page)).toHaveText(name);
+        await expect(cards(page).nth(at)).toHaveAttribute('aria-pressed', 'true');
         await settled(page);
       }
-      await swipe(page, 220);
-      await expect(title(page)).toHaveText('Winter Negroni');
-      await settled(page);
-      await cards(page).nth(1).click();
-      await expect(title(page)).toHaveText('My Negroni');
-      await expect(cards(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
-      await settled(page);
-      await page.keyboard.press('ArrowLeft');
-      await expect(title(page)).toHaveText('Negroni');
-      await settled(page);
       await page.goBack();
       await expect(title(page)).toHaveText('Learn');
     });

@@ -9,9 +9,10 @@ import { RandomHistory, useDice } from '../components/Dice';
 import { DrinkArt } from '../components/DrinkArt';
 import { DrinkCard, Icon, RatioBar, tint, tintOf, useSheet, type IconName } from '../components/ui';
 import { BASE_LABELS, NEED_LABELS, STYLE_LABELS } from '../data/labels';
+import { install, useInstallMethod } from '../lib/device';
 import { filterRecipes, startWith } from '../lib/search';
 import { analyseRecipe } from '../lib/strength';
-import { useDrinks, useReady, useRecipes, useSaved } from '../state/store';
+import { actions, useDrinks, useReady, useRecipes, useSaved, useSettings } from '../state/store';
 
 /** Counts days, so that what is on show changes at midnight and not on every visit. */
 function today(): number {
@@ -40,6 +41,22 @@ function Row({ title, more, children }: { title: string; more?: ReactNode; child
 function Tile({ icon, color, title, children, href, onClick }: { icon: IconName; color: string; title: string; children: ReactNode; href?: string; onClick?: () => void }) {
   const inside = <><Icon name={icon} /><b>{title}</b><small>{children}</small></>;
   return href ? <a className="tile" style={tintOf(color)} href={href}>{inside}</a> : <button type="button" className="tile" style={tintOf(color)} onClick={onClick}>{inside}</button>;
+}
+
+/** In a phone's browser, the bars around the page are what makes it feel less like an app. */
+function InstallCard() {
+  const how = useInstallMethod();
+  if (!useSettings().offer || (how !== 'button' && how !== 'ios')) return null;
+  return (
+    <section className="panel install">
+      <h2>Use it like an app</h2>
+      <p>{how === 'ios' ? 'Tap Share in your browser, then Add to Home Screen. It opens full screen and works offline.' : 'It opens full screen from your home screen, and works offline.'}</p>
+      <div className="inline">
+        {how === 'button' && <button type="button" className="button primary" onClick={install}><Icon name="plus" />Install</button>}
+        <button type="button" className="button quiet" onClick={() => actions.set({ offer: false })}>{how === 'ios' ? 'Got it' : 'Not now'}</button>
+      </div>
+    </section>
+  );
 }
 
 export function Home() {
@@ -90,6 +107,8 @@ export function Home() {
           : <Tile icon="camera" color="#f0669a" title="Read a menu" href="#/scan">From a photo to recipes</Tile>}
         <Tile icon="qr" color="#f0a040" title="Plan a party" href="#/party">One menu for every guest</Tile>
       </div>
+
+      <InstallCard />
 
       {can.length > 0 && <Row title="Ready to make" more={all('ready')}>{turned(can, day * 5).slice(0, 10).map((r) => <DrinkCard key={r.id} recipe={r} />)}</Row>}
       {mine.length > 0 && <Row title="Your recipes" more={all('mine')}>{mine.slice(0, 10).map((r) => <DrinkCard key={r.id} recipe={r} />)}</Row>}

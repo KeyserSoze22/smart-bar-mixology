@@ -122,6 +122,9 @@ small, .small { font-size: 0.89rem; color: var(--ink-2); line-height: 1.4; }
 .lead { font-size: 1.12rem; line-height: 1.45; max-width: 60ch; text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 main:focus { outline: none; }
+/* Like an app: no page reload when pulling down, no selected words or link menus from a long press. */
+html { overscroll-behavior-y: contain; }
+button, .button, .tabs, .card a, .today, .tile, .spirit, .recent { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 body { position: relative; overflow-x: clip; } /* a screen sliding in must not make the page scroll sideways */
 .icon { width: 22px; height: 22px; flex: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .skip { position: fixed; left: 12px; top: -80px; z-index: 30; padding: 10px 16px; background: var(--action); color: var(--on-action); border-radius: 10px; }
@@ -236,6 +239,10 @@ textarea { resize: vertical; line-height: 1.45; }
 .sheet-body { display: flex; flex-direction: column; max-height: 88dvh; }
 .sheet .page-head { padding: 12px 10px 4px 20px; }
 .sheet .page-head h2 { flex: 1; }
+@media (pointer: coarse) {
+  .sheet .page-head { position: relative; padding-top: 20px; touch-action: none; }
+  .sheet .page-head::before { content: ''; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--ink-2); opacity: 0.5; }
+}
 .sheet-content { display: grid; gap: 22px; padding: 8px 20px 20px; overflow-y: auto; overscroll-behavior: contain; }
 .sheet-footer { display: flex; gap: 10px; padding: 12px 20px calc(12px + var(--safe-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
 .sheet-footer .primary { flex: 1; }
@@ -553,14 +560,14 @@ textarea { resize: vertical; line-height: 1.45; }
 
 /* A deck of cards: the screen lifts off and follows the finger, the next drink lies under it.
    Up and down still scrolls, two fingers still zoom; only sideways is ours. */
-.deck { touch-action: pan-y pinch-zoom; }
+.deck, html:has(.deck) { touch-action: pan-y pinch-zoom; }
 .lifted { position: relative; z-index: 2; isolation: isolate; transform-origin: 50% calc(var(--seen) + 100dvh); will-change: transform; user-select: none; -webkit-user-select: none; }
 .lifted::before { content: ''; position: absolute; z-index: -1; inset: var(--seen) 0 auto; height: 100lvh; border-radius: 30px; background: var(--clouds), var(--bg); box-shadow: inset 0 2px 0 var(--edge-lit), 0 0 0 1px var(--line), 0 4px 10px var(--shadow), 0 24px 70px var(--shadow); }
 .under-card { position: fixed; inset: 0 auto; z-index: 1; --near: 0; overflow: hidden; pointer-events: none; transform: scale(calc(0.9 + 0.1 * var(--near))); opacity: calc(0.4 + 0.6 * var(--near)); }
 .under-card * { animation: none !important; }
 /* The rest of the deck shows under the picture. */
-.deck .hero, .under-card .hero { margin-bottom: 10px; }
-.deck .hero, .under-card .hero, .card.stacked { --deck: 0 9px 0 -4px var(--sunken), 0 9px 0 -3px var(--line), 0 18px 0 -9px var(--surface), 0 18px 0 -8px var(--line); }
+.stacked .hero, .under-card .hero { margin-bottom: 10px; }
+.stacked .hero, .under-card .hero, .card.stacked { --deck: 0 9px 0 -4px var(--sunken), 0 9px 0 -3px var(--line), 0 18px 0 -9px var(--surface), 0 18px 0 -8px var(--line); }
 .swipe-hint { display: none; }
 @media (pointer: coarse) { .swipe-hint { display: block; } }
 

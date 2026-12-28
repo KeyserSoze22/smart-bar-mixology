@@ -62,7 +62,14 @@ export function place(): string {
   return fresh;
 }
 /** The address Back returns to, or an empty text when it leaves the app or is unknown. */
-export const below = (): string => entry().below ?? '';
+export function below(): string {
+  const known = entry().below;
+  if (known !== undefined) return known;
+  // Newer browsers can look it up. The page before may be another site's, or Smart Bar Zero.
+  const { navigation } = window as { navigation?: { entries(): { url: string | null }[]; currentEntry: { index: number } | null } };
+  const [page, hash] = navigation?.entries()[(navigation.currentEntry?.index ?? 0) - 1]?.url?.split('#') ?? [];
+  return page === window.location.href.split('#')[0] ? `#${hash || '/'}` : '';
+}
 /** Opens an address in place of this one, so Back skips the current one. */
 export const swap = (path: string): void => {
   inherited = below();
@@ -105,8 +112,9 @@ export const go = (path: string): void => {
 
 /** Goes back inside the app, or home when this page was opened directly. */
 let visited = 0;
+export const canGoBack = (): boolean => visited > 1;
 export const goBack = (): void => {
-  if (visited > 1) window.history.back();
+  if (canGoBack()) window.history.back();
   else go('/');
 };
 

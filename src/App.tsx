@@ -16,15 +16,15 @@ import { Learn } from './screens/Learn';
 import { List } from './screens/List';
 import { MenuPage } from './screens/MenuPage';
 import { MyBar } from './screens/MyBar';
-import { PartyPage } from './screens/PartyPage';
 import { RecipePage } from './screens/RecipePage';
 import { SettingsPage } from './screens/SettingsPage';
-import { SkyPage } from './screens/SkyPage';
-import { useRoute, useScrollMemory, type Route, swap } from './state/router';
+import { canGoBack, useRoute, useScrollMemory, type Route, swap } from './state/router';
 import { actions, useSaved } from './state/store';
 
 /** Loaded when opened, so the app starts faster. Smart Bar Zero cannot read menus: they are mostly alcohol. */
 const Editor = lazy(() => import('./screens/Editor'));
+const PartyPage = lazy(() => import('./screens/PartyPage'));
+const SkyPage = lazy(() => import('./screens/SkyPage'));
 const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage'));
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
@@ -35,7 +35,19 @@ const TABS: { screen: string; label: string; icon: IconName }[] = [
   { screen: 'learn', label: 'Learn', icon: 'learn' },
 ];
 
-const later = (title: string, screen: ReactNode) => <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">{title}</h1></main>}>{screen}</Suspense>;
+// Fetched while nothing else is going on, so opening them later is instant.
+setTimeout(() => {
+  for (const load of [() => import('./screens/Editor'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage')]) load().catch(() => {});
+}, 4000);
+
+/** The placeholder had the focus and is gone now, so screen readers go on from the real screen. */
+function Arrived({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    if (canGoBack() && document.activeElement === document.body) document.getElementById('main')?.focus({ preventScroll: true });
+  }, []);
+  return children;
+}
+const later = (title: string, screen: ReactNode) => <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">{title}</h1></main>}><Arrived>{screen}</Arrived></Suspense>;
 
 function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: boolean }) {
   switch (screen) {
@@ -54,11 +66,11 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'edit':
       return later('Recipe', <Editor key={param} id={param} />);
     case 'sky':
-      return <SkyPage />;
+      return later('Your sky', <SkyPage />);
     case 'scan':
       return ScanPage && !zero ? later('Read a menu', <ScanPage />) : <Drinks home />;
     case 'party':
-      return <PartyPage />;
+      return later('Party menu', <PartyPage />);
     case 'menu':
       return <MenuPage key={raw} code={raw} />;
     case 'random':

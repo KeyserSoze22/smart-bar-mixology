@@ -75,7 +75,6 @@ export default function Editor({ id }: { id: string }) {
   const nameBox = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (id === 'new') nameBox.current?.select();
-    else document.getElementById('main')?.focus({ preventScroll: true });
   }, [id]);
   const lines = recipe.lines ?? [];
   const change = (patch: Partial<Recipe>) => {

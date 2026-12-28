@@ -11,7 +11,7 @@ import { ZERO_EDITION } from '../lib/edition';
 import { allZero, encodeMenu, MAX_ADDRESS, MAX_TITLE } from '../lib/party';
 import { actions, useRecipes, useSaved } from '../state/store';
 
-export function PartyPage() {
+export default function PartyPage() {
   const recipes = useRecipes();
   const { menu, party } = useSaved();
   const picture = useSheet();
