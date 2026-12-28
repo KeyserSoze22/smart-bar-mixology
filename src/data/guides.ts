@@ -213,7 +213,7 @@ export const GUIDES: Guide[] = [
     title: 'Host a party',
     summary: 'How much to buy, and what to do before',
     entries: [
-      { title: 'Two or three drinks, not ten', text: 'Pick one with bubbles, one that is sour and one without alcohol. Plan a party turns them into a menu that guests can scan.' },
+      { title: 'Two or three drinks, not ten', text: 'Pick one with bubbles, one that is sour and one without alcohol. Plan a party suggests them from your bar, works out the shopping, and makes a menu that guests can scan.' },
       { title: 'How many drinks', text: 'People often plan two drinks for each guest in the first hour and one for every hour after. Not everyone drinks that much, and leftovers keep.', adults: true },
       { title: 'How much ice', tag: '1 to 2 lb each', text: 'That is half a kilo to a kilo for each guest, and more on a hot day or to cool bottles. It always runs out first.' },
       { title: 'Make a pitcher', text: 'Every drink here has a pitcher size, with the right amount of water. Leave out bubbles and ice until you pour.' },

@@ -81,7 +81,7 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'scan':
       return ScanPage && !zero ? later('Scan', <ScanPage view={param} />) : <Drinks home />;
     case 'party':
-      return later('Party menu', <PartyPage />);
+      return later('Plan a party', <PartyPage />);
     case 'menu':
       return <MenuPage key={raw} code={raw} />;
     case 'random':

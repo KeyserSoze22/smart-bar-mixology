@@ -152,3 +152,10 @@ export function findBottles(read: LabelWord[]): Bottle[] {
   }
   return [...chance].map(([id, score]) => ({ id, score })).filter((b) => b.score >= MAYBE).sort((a, b) => b.score - a.score);
 }
+
+// --- Typed instead of photographed --------------------------------------------------
+/** The words of a typed name stand next to each other, as on a label. */
+export const typedBottles = (text: string): IngredientId[] =>
+  findBottles(text.split(/\s+/).map((word, i) => ({ text: word, confidence: 100, x0: i * 0.1, y0: 0, x1: i * 0.1 + 0.09, y1: 0.04 })))
+    .filter((b) => b.score >= CLEAR)
+    .map((b) => b.id);

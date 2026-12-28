@@ -54,13 +54,14 @@ test('a name that exists is not added twice', async ({ page }) => {
 test('an own ingredient goes into an own recipe, and then stays', async ({ page }) => {
   await open(page, 'edit/new');
   await page.getByLabel('Name').fill('Fig thing');
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
   await page.getByRole('button', { name: /Add your own/ }).click();
   await sheet(page).getByLabel('Name').fill('Fig jam');
   await sheet(page).getByLabel('Kind').selectOption('Syrups');
   await expect(sheet(page).getByLabel(/^Alcohol/)).toHaveValue('0');
   await sheet(page).getByRole('button', { name: 'Add it' }).click();
   await expect(sheet(page)).toHaveCount(0);
-  await expect(page.locator('.edit-lines select').filter({ hasText: 'Fig jam' }).last()).toHaveValue(/^x-fig-jam/);
+  await expect(page.getByRole('button', { name: 'Ingredient 4: Fig jam' })).toBeVisible();
   await page.getByRole('button', { name: 'Save recipe' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Fig thing' })).toBeVisible();
   await expect(page.getByText('Fig jam').first()).toBeVisible();

@@ -6,6 +6,7 @@ import { PriceSheet } from '../components/Cost';
 import { BarHalves } from '../components/Halves';
 import { StockSheet } from '../components/Stock';
 import { DrinkGrid, Empty, Icon, Page, toast, useSheet } from '../components/ui';
+import { useProduct } from '../components/products';
 import { AISLE_LABELS, ingredient, inSentence } from '../data/ingredients';
 import { LEVEL_LABELS } from '../data/labels';
 import type { Aisle, OwnItem, Recipe } from '../data/types';
@@ -62,7 +63,9 @@ export function MyBar() {
   const priced = all.filter((id) => have.has(id) && packOf(id));
   // A few are in no recipe here. They show once they are ticked or looked for.
   const listed = new Set([...useful, ...own.map((i) => i.id), ...(query.trim() ? all : saved.have)]);
-  const shelf = all.filter((id) => listed.has(id) && normalize(both(ingredient(id).name)).includes(normalize(query)));
+  /** A product's name leads to what is in the bottle. */
+  const product = useProduct(query).map(shelfId);
+  const shelf = all.filter((id) => listed.has(id) && (product.includes(id) || normalize(both(ingredient(id).name)).includes(normalize(query))));
 
   /** Ticks an ingredient and says how many drinks that opened up. */
   const toggle = (id: string) => {

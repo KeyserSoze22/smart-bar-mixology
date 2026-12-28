@@ -81,7 +81,7 @@ export function List() {
         <section>
           <div className="section-head">
             <h2>Drinks to make</h2>
-            <a className="text-button" href="#/party"><Icon name="qr" />Party menu</a>
+            <a className="text-button" href="#/party"><Icon name="qr" />Plan a party</a>
           </div>
           <ul className="menu">
             {menu.map(({ recipe, servings }) => (

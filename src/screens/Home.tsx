@@ -107,7 +107,7 @@ export function Home() {
     can: { icon: 'bar', color: '#2fbf8f', text: can ? `${drinks(can)} right now` : 'Tick what you have', href: can ? '#/all/ready' : '#/bar' },
     scan: { icon: 'camera', color: '#f0669a', text: 'Menu, recipe, bottles', href: '#/scan' },
     edit: { icon: 'plus', color: '#f0669a', text: 'Save a family recipe', href: '#/edit' },
-    party: { icon: 'qr', color: '#f0a040', text: 'One menu for every guest', href: '#/party' },
+    party: { icon: 'qr', color: '#f0a040', text: 'Drinks, shopping, menu', href: '#/party' },
     bar: { icon: 'bar', color: '#36a7d8', text: 'What is on your shelf', href: '#/bar' },
     list: { icon: 'list', color: '#5fb84a', text: 'What to buy', href: '#/list' },
     lab: { icon: 'lab', color: '#c65cff', text: 'Build a drink by its ratio', href: '#/lab' },

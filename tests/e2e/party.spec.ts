@@ -34,7 +34,7 @@ async function photograph(what: Locator, problems: string[]): Promise<Buffer> {
 // --- Party menu -------------------------------------------------------------
 test('a guest scans the code and sees the menu', async ({ page, browser, baseURL, problems }) => {
   await open(page, 'list', { menu: [{ id: 'negroni', servings: 4 }, { id: 'hibiscus-sour', servings: 2 }], notes: { negroni: 'Secret note' }, prices: { gin: { paid: 31 } } });
-  await page.getByRole('link', { name: 'Party menu' }).click();
+  await page.getByRole('link', { name: 'Plan a party' }).click();
   await page.getByLabel('Title').fill('Zoë & Sam’s 40th');
   const code = page.getByRole('img', { name: 'Code that opens the menu “Zoë & Sam’s 40th”' });
   await expect(code).toBeVisible();
@@ -87,9 +87,8 @@ test('a damaged code explains itself', async ({ page }) => {
   await expect(page.getByText('This menu is empty')).toBeVisible();
 });
 
-test('asks for drinks before it makes a code, and refuses one that is too full', async ({ page }) => {
+test('refuses a code that is too full', async ({ page }) => {
   await open(page, 'party');
-  await expect(page.getByText('Choose the drinks first')).toBeVisible();
   await page.goto('./#/all');
   await expect(page.locator('.index-rows a').nth(79)).toBeAttached(); // reading the links does not wait for them
   const ids = await page.locator('.index-rows a').evaluateAll((links) => links.slice(0, 80).map((a) => a.getAttribute('href')!.slice(8)));
@@ -97,6 +96,45 @@ test('asks for drinks before it makes a code, and refuses one that is too full',
   await page.goto('./#/party');
   await page.reload();
   await expect(page.getByText('Too many drinks for one code')).toBeVisible();
+});
+
+// --- Planning -----------------------------------------------------------------
+test('plans a party from what is on the shelf', async ({ page }) => {
+  await open(page, 'party', { have: ['gin', 'white-rum', 'lime', 'lemon', 'soda-water'] });
+  await page.getByRole('button', { name: 'Suggest drinks' }).click();
+  const rows = page.locator('.plan li');
+  await expect(rows).toHaveCount(3);
+  for (const part of ['With bubbles', 'Fresh and sour', 'Without alcohol']) await expect(rows.filter({ hasText: part })).toHaveCount(1);
+  await expect(rows.first()).toContainText('You have everything');
+  await expect(page.getByText('18 to make')).toBeVisible();
+
+  // One more guest is three more drinks, and more ice.
+  await page.getByRole('button', { name: 'More: Guests' }).click();
+  await expect(page.getByText('21 to make')).toBeVisible();
+  await expect(page.getByText('Ice, about 11 lb')).toBeVisible();
+  await page.getByRole('button', { name: 'Add to the list' }).click();
+  await expect(page.getByText('On your list', { exact: true })).toBeVisible();
+
+  // Another drink takes the same place, and the plan is the shopping list.
+  const first = await rows.first().locator('b').textContent();
+  await rows.first().getByRole('button', { name: /^Another drink/ }).click();
+  await expect(rows.first().locator('b')).not.toHaveText(first!);
+  await expect(rows.first()).toContainText('With bubbles');
+  await expect(page.getByText('21 to make')).toBeVisible();
+  const { menu, extras, guests } = await saved(page);
+  expect(menu.map((m: { servings: number }) => m.servings)).toEqual([7, 7, 7]);
+  expect([extras, guests]).toEqual([['Ice, about 11 lb'], 7]);
+  await page.getByRole('link', { name: /things? to buy/ }).click();
+  await expect(page.locator('.menu li')).toHaveCount(3);
+});
+
+test('says when nobody thought of a drink without alcohol', async ({ page }) => {
+  await open(page, 'party', { menu: [{ id: 'negroni', servings: 18 }] });
+  await page.getByRole('button', { name: 'Add one' }).click();
+  await expect(page.locator('.plan li').filter({ hasText: 'Without alcohol' })).toHaveCount(1);
+  await expect(page.getByText('18 to make')).toBeVisible();
+  await expect(page.getByText('Pitchers that keep:')).toContainText('Negroni');
+  await expect(page.getByRole('button', { name: 'Add one' })).toHaveCount(0);
 });
 
 // --- Prices -----------------------------------------------------------------

@@ -4,6 +4,13 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.11
+
+- Plan a party does the work now. Say how many come, and it suggests a drink with bubbles, a sour one and one without alcohol, starting with what is on your shelf. Tap the dice for another
+- It shares out how many of each to make, counts what to buy and how much ice, and lists what to prepare the day before, the same day and at the door
+- Your own recipes: ingredients have a search box, with what is on your shelf first
+- Type the name on a bottle, here or in My bar, and the app finds what is in it
+
 ## New in 5.10
 
 - The app speaks Spanish. Choose it in Settings, under Language. English stays the default, and drinks keep their names

@@ -12,7 +12,7 @@ import { gzipSync } from 'node:zlib';
 
 const LIMITS = { js: 160, css: 15 }; // KB to start the app, for each edition
 const LANGUAGE = 90; // KB for one language, fetched only when it is chosen
-const LATER = 96; // KB of script fetched only when used: the ratio lab, themes, guides, tips, settings, the home page editor, reading menus, recipes, bottles and PDFs, your taste, and phone features
+const LATER = 100; // KB of script fetched only when used: the ratio lab, themes, guides, tips, settings, the home page editor, reading menus, recipes, bottles and PDFs, planning a party, your taste, and phone features
 
 let tooBig = false;
 function check(folder, label, names, limit) {
