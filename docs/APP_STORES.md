@@ -93,7 +93,8 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 > • See what you can make now, and which bottle to buy next
 > • Switch between ounces, milliliters and centiliters
 > • Scale up to a pitcher, with the right amount of water
-> • Photograph a drinks menu and get a best guess at each recipe
+> • Photograph a drinks menu, or open its PDF, and get a best guess at each recipe
+> • Mix one step at a time, with timers and tips from behind the bar
 > • Build your own drink in the ratio lab and watch the balance change
 > • Turn a menu into one shopping list
 > • Learn the ratios, techniques and syrups behind good drinks

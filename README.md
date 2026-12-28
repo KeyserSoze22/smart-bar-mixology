@@ -16,7 +16,9 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **All drinks:** an index from A to Z. Search by name or ingredient, typing mistakes included. Filter by spirit, style, taste, strength, or what suits a crowd. A green tick marks what you can make now.
 - **Recipes:** oz, ml or cl; 1 to 24 servings; pitcher instructions with the right amount of water; timers; estimated strength and standard drinks.
 - **Stories and swaps:** where 94 of the drinks came from, and which classics are one swapped bottle apart.
-- **Surprise me:** the dice is on every main screen and every drink. Swipe left for another, right to go back through your history. No drink returns until you have seen the others.
+- **Start mixing:** one step at a time in large letters, with amounts and timers, while the screen stays on.
+- **Make it like a bar:** a few tips that fit each drink, from clear ice to a fresh bottle of vermouth.
+- **Surprise me:** a Random tab, and the dice on every main screen. Swipe any drink left for another, right to go back through your history. No drink returns until you have seen the others.
 - **Your sky:** each recipe you try lights a star in a constellation. It counts recipes, never drinks.
 - **Share:** send a recipe as a picture or as text.
 - **My bar:** tick what you own to see what you can make now, what works with a swap, and which bottle to buy next.
@@ -24,7 +26,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Your own:** change any drink and keep it as a version next to the original. Swipe to compare them, and choose the main one that lists show. Or start from nothing. Add notes to any drink.
 - **List:** plan several drinks and get one shopping list, grouped by aisle. Ticked items can go straight into your bar.
 - **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
-- **Read a menu:** photograph a printed drinks menu and get a best guess at how to make each drink. Save them one by one or all at once, and edit any of them. The photo is read on your device and is not saved.
+- **Read a menu:** photograph a drinks menu, or choose pictures or a PDF, and get a best guess at how to make each drink. If part of it is hard to read, a second photo fills the gaps. Save the drinks one by one or all at once, and edit any of them. Everything is read on your device and nothing is uploaded.
 - **Cost:** type what you paid and see what a drink, or the whole party, costs.
 - **Smart Bar Zero:** the same app with only the 40 alcohol-free drinks and no age question.
 - **Learn:** ratios, techniques, syrups, glasses and how to fix a drink that tastes wrong.
@@ -73,6 +75,6 @@ Everything you save stays on your device. The app contacts no other site. See th
 
 ## License
 
-[MIT](LICENSE). The bundled fonts, Bricolage Grotesque and Hanken Grotesk, use the SIL Open Font License. Menu photos are read by [Tesseract](https://github.com/tesseract-ocr/tesseract) through [Tesseract.js](https://github.com/naptha/tesseract.js), both under the Apache License 2.0.
+[MIT](LICENSE). The bundled fonts, Bricolage Grotesque and Hanken Grotesk, use the SIL Open Font License. Menu photos are read by [Tesseract](https://github.com/tesseract-ocr/tesseract) through [Tesseract.js](https://github.com/naptha/tesseract.js), and PDFs by [PDF.js](https://github.com/mozilla/pdf.js), all under the Apache License 2.0.
 
 Please drink responsibly.

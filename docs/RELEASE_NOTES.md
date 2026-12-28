@@ -10,6 +10,15 @@
 - A drink on a menu photo that the app already knows by name is saved as a version of it
 - Choose which version is the main one. Your lists, the home page and the dice show that one, in the same place as before
 - Your own version starts with its name, "My Negroni" for example, selected so you can type over it
+- Start mixing: one step at a time in large letters, with the amounts under each step, timers, and the screen kept on
+- Make it like a bar: a few tips that fit each drink, such as clear ice, a frozen glass or a fresh bottle of vermouth
+- A Random tab at the bottom. Tap it again for the next card
+- Swipe on every drink, not only random ones. Short and fast swipes count too
+- Menu photos are straightened, evened out and cleaned before they are read, so tilted, dim and shadowed ones work better
+- Menus as PDF, several photos at once, pasted text or a picture dropped on the page
+- If part of a photo is hard to read, the app says which drinks and asks for a second one. It fills the gaps and keeps what was already clear
+- In a phone's browser it feels more like an app: no accidental reloads or text selection, sheets close with a pull, and the home page offers to install it
+- The full list opens faster, search no longer stutters, and small buttons are easier to hit
 
 ## New in 5.4
 

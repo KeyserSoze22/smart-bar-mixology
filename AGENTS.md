@@ -13,7 +13,7 @@
 - The app contacts no other site and collects nothing. The content security policy in `vite.config.ts` and a browser test enforce this.
 - Smart Bar Zero (`…/zero/`) is for all ages: no alcoholic recipes, no link to the other app, no way to switch alcohol on. Browser tests enforce this.
 - The app never guesses a price. Costs come only from what the person typed, and name what is missing.
-- Amounts guessed from a menu are always called a guess, never the bar's recipe. Photos are read on the device and never saved or sent.
+- Amounts guessed from a menu are always called a guess, never the bar's recipe. Photos and PDFs are read on the device and never saved or sent.
 - Removing something offers Undo (`undoPoint`) instead of asking first. Only "Erase everything" asks.
 - All movement sits inside `prefers-reduced-motion: no-preference`. Nothing may depend on an animation finishing.
 - Screen text is US English, plain and short. No emoji.
@@ -23,7 +23,8 @@
 | --- | --- |
 | A recipe | `src/data/recipes/<base>.ts`; the `pour` format is explained in `src/data/pour.ts` |
 | An ingredient, its swaps or strength | `src/data/ingredients.ts` |
-| Method wording | `src/lib/steps.ts` (steps are generated, not typed per recipe) |
+| Method wording | `src/lib/steps.ts` (steps are generated, not typed per recipe). `src/components/MixMode.tsx` shows them one at a time |
+| Bar tips | `src/lib/barTips.ts`: rules by ice, method and ingredients, best first |
 | Strength, dilution or balance | `src/lib/strength.ts` |
 | Where a drink came from | `src/data/stories.ts`: own words, a source for every fact, people and cities but no bars or brands |
 | The home page | `src/screens/Home.tsx`. `src/screens/Drinks.tsx` holds the search box around it, and the list of all drinks |
@@ -37,7 +38,9 @@
 | Party menu: what is in the code | `src/lib/party.ts`. Old codes may be printed, so new versions must still read them |
 | Allergens on the guests' menu | `src/data/allergens.ts` |
 | Cost per drink | `src/lib/cost.ts`, `src/components/Cost.tsx` |
-| Reading a menu: photo to text | `src/lib/reader.ts`, `src/lib/columns.ts`. The reader's files are added to the build by `textReader()` in `vite.config.ts` |
+| Reading a menu: photo to text | `src/lib/page.ts` cleans the photo (in `src/lib/page.worker.ts`), `src/lib/reader.ts` reads it, `src/lib/columns.ts` puts the lines in order, `src/lib/mend.ts` repairs common mistakes. The reader's files are added to the build by `textReader()` in `vite.config.ts` |
+| Reading a menu: PDFs | `src/lib/pdf.ts`. Pages with text are read as text, scanned pages as photos |
+| Reading a menu: a second photo | `src/lib/merge.ts` joins two readings and decides which drinks to ask about |
 | Reading a menu: text to drinks | `src/lib/menuText.ts`, with its words in `src/data/menuWords.ts` |
 | Guessing the amounts | `src/lib/guess.ts`. A test measures it against our own recipes; do not lower its limits |
 | Smart Bar Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
