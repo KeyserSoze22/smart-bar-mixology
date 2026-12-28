@@ -91,13 +91,13 @@
 
 /* --- 2 Base --------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+html { --clouds: radial-gradient(62vmax 46vmax at 92% -10%, var(--cloud-1), transparent 72%),
+  radial-gradient(58vmax 52vmax at -14% 58%, var(--cloud-2), transparent 72%),
+  radial-gradient(44vmax 36vmax at 74% 110%, var(--cloud-3), transparent 72%); background: var(--bg); -webkit-text-size-adjust: 100%; }
 /* Space: three faint nebulas behind everything, and stars near the top. Stars stay
    out of the text below, where one beside "4½" would read as a decimal point. */
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--lit); background:
-  radial-gradient(62vmax 46vmax at 92% -10%, var(--cloud-1), transparent 72%),
-  radial-gradient(58vmax 52vmax at -14% 58%, var(--cloud-2), transparent 72%),
-  radial-gradient(44vmax 36vmax at 74% 110%, var(--cloud-3), transparent 72%); }
+  var(--clouds); }
 body::after { content: ''; position: absolute; inset: 0 0 auto; height: 400px; z-index: -1; pointer-events: none; opacity: var(--lit); background: url('./stars.svg') 0 0 / 480px 480px; mask-image: linear-gradient(#000 40%, transparent); }
 body:has(.welcome)::after { height: 100%; mask-image: none; }
 body { margin: 0; color: var(--ink); font: 400 1.0625rem/1.5 var(--body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
@@ -129,6 +129,16 @@ body { position: relative; overflow-x: clip; } /* a screen sliding in must not m
 .page-head > .icon-button:first-child { margin-left: -10px; }
 .page-actions { display: flex; gap: 2px; margin-right: -8px; align-items: center; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+/* The buttons stay in one spot however long the name is, so the dice can be tapped again
+   and again without looking. On small phones the name gets a line of its own. */
+.recipe > .page-head { align-items: flex-start; }
+.recipe > .page-head h1 { align-self: center; }
+@media (max-width: 379px) {
+  .recipe > .page-head { flex-wrap: wrap; gap: 2px 8px; }
+  .recipe > .page-head h1 { order: 1; flex-basis: 100%; }
+  .recipe .page-actions { margin-left: auto; }
+  .page-actions .text-button .icon { display: none; }
+}
 
 .tabs { position: fixed; inset: auto 0 0; z-index: 20; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding: 0 6px var(--safe-bottom); }
 .tabs a { flex: 1; position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; height: var(--tabs); color: var(--ink-2); font-size: 0.75rem; font-weight: 560; text-decoration: none; border-radius: 12px; }
@@ -477,6 +487,23 @@ textarea { resize: vertical; line-height: 1.45; }
 .share-card img { display: block; width: 100%; height: auto; }
 .share-card p { padding: 24px; }
 
+/* Random drinks */
+.random-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: -8px; color: var(--ink-2); }
+.rolled .art { width: 34px; height: 42px; flex: none; }
+.rolled a { padding: 6px 0; }
+.rolled a[aria-current] { font-weight: 700; }
+.sheet-content h3 { font: 700 1rem/1.2 var(--display); }
+
+/* A deck of cards: the screen lifts off and follows the finger, the next drink lies under it.
+   Up and down still scrolls, two fingers still zoom; only sideways is ours. */
+.random { touch-action: pan-y pinch-zoom; }
+.lifted { position: relative; z-index: 2; isolation: isolate; transform-origin: 50% calc(var(--seen) + 100dvh); will-change: transform; user-select: none; -webkit-user-select: none; }
+.lifted::before { content: ''; position: absolute; z-index: -1; inset: var(--seen) 0 auto; height: 100lvh; border-radius: 30px; background: var(--clouds), var(--bg); box-shadow: 0 0 0 1px var(--line), 0 18px 60px rgb(0 0 0 / 0.45); }
+.under-card { position: fixed; inset: 0 auto; z-index: 1; --near: 0; overflow: hidden; pointer-events: none; transform: scale(calc(0.9 + 0.1 * var(--near))); opacity: calc(0.25 + 0.75 * var(--near)); }
+.under-card * { animation: none !important; }
+.swipe-hint { display: none; }
+@media (pointer: coarse) { .swipe-hint { display: block; } }
+
 /* Warp jump: stars streak past while a random drink opens. */
 .warp { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; background: radial-gradient(circle at 50% 46%, #1c1650, #07071a 62%); opacity: 0; }
 .warp i { position: absolute; left: 50%; top: 46%; width: 15vmax; height: 2px; border-radius: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, #fff); opacity: 0; }
@@ -517,7 +544,7 @@ textarea { resize: vertical; line-height: 1.45; }
   :is(.hero, .welcome) .art-planet { transform-box: fill-box; transform-origin: 50% 50%; animation: planet 0.8s var(--settle) both; }
   :is(.hero, .today, .welcome) .art-orbit { stroke-dasharray: 100; animation: orbit 1.1s 0.25s ease-out both; }
   :is(.hero, .today, .welcome) .art-moon { animation: fade 0.4s 1.1s both; }
-  [data-shared] .hero :is(.art-planet, .art-orbit, .art-moon) { animation: none; }
+  [data-shared] .hero :is(.art-planet, .art-orbit, .art-moon), [data-nav='deck'] .hero { animation: none; }
   @keyframes light-up { from { --power: 0%; } }
   @keyframes planet { from { opacity: 0; transform: translateY(16px) scale(0.7); } }
   @keyframes orbit { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
@@ -527,6 +554,9 @@ textarea { resize: vertical; line-height: 1.45; }
   /* Random drink: the sky closes in, streaks past, and opens on the new screen. */
   .warp { animation: warp 0.85s linear both; }
   .warp i { animation: streak 0.52s var(--wait) cubic-bezier(0.6, 0, 0.9, 0.6) both; }
+  .under-card.smooth { transition: transform 0.25s var(--settle), opacity 0.25s; }
+  .dice .icon-button:active .icon { transform: rotate(140deg); }
+  .dice .icon { transition: transform 0.3s var(--spring); }
   @keyframes warp { 0%, 100% { opacity: 0; } 16%, 58% { opacity: 1; } }
   @keyframes streak { from { opacity: 0; transform: translateX(var(--start)) scaleX(0.02); } 30% { opacity: 1; } to { opacity: 0.2; transform: translateX(78vmax) scaleX(1.7); } }
 

@@ -45,7 +45,7 @@ test('a random drink respects the filters, and Back returns to the list', async 
 test('the icon shortcut opens a random drink without trapping Back', async ({ page }) => {
   await open(page, 'list');
   await page.evaluate(() => { location.hash = '/random'; });
-  await expect(page).toHaveURL(/#\/drink\//);
+  await expect(page).toHaveURL(/#\/random\/./);
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'List', level: 1 })).toBeVisible();
 });
@@ -55,7 +55,7 @@ test('no warp for people who prefer less motion', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Surprise me' }).click();
   expect(await page.locator('.warp').count()).toBe(0);
-  await expect(page).toHaveURL(/#\/drink\//);
+  await expect(page).toHaveURL(/#\/random\/./);
 });
 
 test('draws a recipe as a picture and saves it', async ({ page }) => {

@@ -26,6 +26,7 @@
 | Method wording | `src/lib/steps.ts` (steps are generated, not typed per recipe) |
 | Strength, dilution or balance | `src/lib/strength.ts` |
 | Where a drink came from | `src/data/stories.ts`: own words, a source for every fact, people and cities but no bars or brands |
+| Random drinks | `src/lib/random.ts` picks, `src/components/Dice.tsx` holds the button and the history, `src/components/Deck.tsx` the swiping |
 | Constellations in "Your sky" | `src/data/constellations.ts` |
 | The share pictures | `src/lib/card.ts` |
 | Party menu: what is in the code | `src/lib/party.ts`. Old codes may be printed, so new versions must still read them |

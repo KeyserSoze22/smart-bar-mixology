@@ -7,7 +7,8 @@
 //   #/bar         my bar          #/lab             ratio lab
 //   #/list        shopping list   #/learn/syrups    a guide
 //   #/settings    settings        #/edit/my-123     recipe editor
-//   #/sky         recipes tried   #/random          jumps to a random drink
+//   #/sky         recipes tried   #/random          picks a random drink
+//   #/random/negroni              a drink that was picked at random
 //   #/party       host's menu     #/menu/<code>     what guests see
 //   #/scan        read a menu from a photo
 // ============================================================================
@@ -27,9 +28,38 @@ const read = (): string => window.location.hash || '#/';
 // The address on screen. It changes a moment after the browser's own address, so
 // the old screen can be photographed first.
 let shown = read();
+
+// --- What lies below --------------------------------------------------------
+// The browser does not say which page Back would open, so each entry carries a note of
+// it. The notes belong to the entries and survive a reload.
+interface Entry {
+  below?: string;
+}
+const entry = (): Entry => (window.history.state as Entry | null) ?? {};
+/** Set while an address takes the place of another: that one's note moves along. */
+let inherited: string | null = null;
+function note(from: string): void {
+  if (entry().below === undefined) {
+    try {
+      window.history.replaceState({ below: inherited ?? from }, '');
+    } catch {
+      // Safari allows only so many of these a minute. Back still works without a note.
+    }
+  }
+  inherited = null;
+}
+/** The address Back returns to, or an empty text when it leaves the app or is unknown. */
+export const below = (): string => entry().below ?? '';
+/** Opens an address in place of this one, so Back skips the current one. */
+export const swap = (path: string): void => {
+  inherited = below();
+  window.location.replace(`#${path}`);
+};
+
 const listeners = new Set<() => void>();
 window.addEventListener('hashchange', () => {
   const next = read();
+  note(shown);
   if (next === shown) return;
   changeScreen(shown, next, () => {
     shown = next;

@@ -2,6 +2,7 @@
 // MY BAR: tick what you own, see what you can make, and what to buy next
 // ============================================================================
 import { useMemo, useState } from 'react';
+import { DiceButton } from '../components/Dice';
 import { PriceSheet } from '../components/Cost';
 import { Choice, DrinkGrid, Empty, Icon, Page, toast, useSheet } from '../components/ui';
 import { AISLE_LABELS, ingredient, inSentence } from '../data/ingredients';
@@ -76,7 +77,7 @@ export function MyBar() {
   };
 
   return (
-    <Page title="My bar" actions={!empty && view === 'shelf' && <>{priced.length > 0 && <button type="button" className="text-button" onClick={prices.show}><Icon name="tag" />Prices</button>}<button type="button" className="button quiet" onClick={clear}>Clear</button></>}>
+    <Page title="My bar" actions={<>{!empty && view === 'shelf' && <>{priced.length > 0 && <button type="button" className="text-button" onClick={prices.show}><Icon name="tag" />Prices</button>}<button type="button" className="button quiet" onClick={clear}>Clear</button></>}<DiceButton from={groups.ready.length ? { ids: new Set(groups.ready.map((r) => r.id)), label: 'what you can make' } : undefined} /></>}>
       {prices.open && <PriceSheet ids={priced} onClose={prices.close} />}
       {!empty && <Choice<View> label="View" value={view} options={[['drinks', `Can make (${groups.ready.length})`], ['shelf', `My shelf (${saved.have.length})`]]} onChange={setView} />}
       {empty && (

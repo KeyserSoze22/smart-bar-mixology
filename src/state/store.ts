@@ -14,7 +14,7 @@ import type { Recipe } from '../data/types';
 import type { Price } from '../lib/cost';
 import { ZERO_EDITION } from '../lib/edition';
 import { matchRecipe } from '../lib/match';
-import { EMPTY, localSettings, MAX_RECENT, sanitize, type Saved, type Settings, type Verdict } from './saved';
+import { EMPTY, localSettings, MAX_RECENT, MAX_ROLLED, sanitize, type Pick, type Saved, type Settings, type Verdict } from './saved';
 
 /** Both editions share one web address, so each keeps its own data. */
 const KEY = ZERO_EDITION ? 'smart-bar-zero-v1' : 'smart-bar-v5';
@@ -119,6 +119,10 @@ export const actions = {
   visit: (id: string) => {
     if (state.recent[0] !== id) update({ recent: [id, ...state.recent.filter((x) => x !== id)].slice(0, MAX_RECENT) });
   },
+  /** Moves a randomly picked drink to the front of the random history. */
+  rolled: (id: string) => update({ rolled: [id, ...state.rolled.filter((x) => x !== id)].slice(0, MAX_ROLLED) }),
+  clearRolled: () => update({ rolled: [] }),
+  setPick: (pick: Pick) => update({ pick }),
   /** After shopping: these are on the shelf now, so they leave the list. */
   bought: (ids: string[]) => update({ have: [...new Set([...state.have, ...ids])], ticked: state.ticked.filter((x) => !ids.includes(x)) }),
   toggleTicked: (id: string) => update({ ticked: toggled(state.ticked, id) }),
@@ -150,7 +154,7 @@ export const actions = {
   saveRecipe: (recipe: Recipe) => update({ custom: [...state.custom.filter((r) => r.id !== recipe.id), recipe] }),
   deleteRecipe: (id: string) => {
     actions.setTried(id, null);
-    update({ custom: state.custom.filter((r) => r.id !== id), favourites: state.favourites.filter((x) => x !== id), menu: state.menu.filter((m) => m.id !== id), recent: state.recent.filter((x) => x !== id) });
+    update({ custom: state.custom.filter((r) => r.id !== id), favourites: state.favourites.filter((x) => x !== id), menu: state.menu.filter((m) => m.id !== id), recent: state.recent.filter((x) => x !== id), rolled: state.rolled.filter((x) => x !== id) });
   },
 
   set: (patch: Partial<Settings>) => update({ settings: { ...state.settings, ...patch } }),

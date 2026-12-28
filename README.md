@@ -15,6 +15,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Drinks:** search by name or ingredient, typing mistakes included. Filter by spirit, style, taste, strength, or what suits a crowd. A green tick marks what you can make now.
 - **Recipes:** oz, ml or cl; 1 to 24 servings; pitcher instructions with the right amount of water; timers; estimated strength and standard drinks.
 - **Stories and swaps:** where 94 of the drinks came from, and which classics are one swapped bottle apart.
+- **Surprise me:** the dice is on every main screen and every drink. Swipe left for another, right to go back through your history. No drink returns until you have seen the others.
 - **Your sky:** each recipe you try lights a star in a constellation. It counts recipes, never drinks.
 - **Share:** send a recipe as a picture or as text.
 - **My bar:** tick what you own to see what you can make now, what works with a swap, and which bottle to buy next.

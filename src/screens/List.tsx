@@ -2,6 +2,7 @@
 // LIST: the drinks you plan to make, and one combined shopping list
 // ============================================================================
 import { useMemo, useState } from 'react';
+import { DiceButton } from '../components/Dice';
 import { CostLine } from '../components/Cost';
 import { Empty, Icon, Page, Stepper, Switch, toast } from '../components/ui';
 import { AISLE_LABELS, ingredient } from '../data/ingredients';
@@ -62,7 +63,7 @@ export function List() {
   );
 
   return (
-    <Page title="List" actions={!empty && <button type="button" className="button quiet" onClick={clear}>Clear</button>}>
+    <Page title="List" actions={<>{!empty && <button type="button" className="button quiet" onClick={clear}>Clear</button>}<DiceButton /></>}>
       {menu.length === 0 ? (
         <Empty title="Plan some drinks" action={<a className="button primary" href="#/">Browse drinks</a>}>Open a drink and tap “Add to shopping list”. The ingredients are added up here.</Empty>
       ) : (

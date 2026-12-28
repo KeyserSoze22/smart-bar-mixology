@@ -2,6 +2,7 @@
 // DRINKS: search, filters, the drink of the day and the full list
 // ============================================================================
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { DiceButton, RandomHistory, type Source } from '../components/Dice';
 import { DrinkArt } from '../components/DrinkArt';
 import { DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Sheet, tint, useSheet } from '../components/ui';
 import { BASE_LABELS, NEED_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from '../data/labels';
@@ -9,8 +10,6 @@ import type { Base, Recipe, Style, Taste } from '../data/types';
 import { closest, filterRecipes, NO_FILTERS, SORT_LABELS, type Filters, type Sort } from '../lib/search';
 import { analyseRecipe, STRENGTH_LABELS, type StrengthBand } from '../lib/strength';
 import { go } from '../state/router';
-import { tap } from '../lib/device';
-import { warp } from '../lib/motion';
 import { actions, useReady, useRecipes, useSaved, useSetOf } from '../state/store';
 
 /** Filters outlive the screen, so coming back from a recipe keeps them. */
@@ -43,6 +42,7 @@ export function Drinks() {
   const [filters, setFilters] = useState(remembered);
   const ready = useReady();
   const sheet = useSheet();
+  const history = useSheet();
   const box = useRef<HTMLInputElement>(null);
 
   // On a keyboard, "/" jumps to the search box from anywhere on this screen.
@@ -77,14 +77,9 @@ export function Drinks() {
   const count = `${found.length} ${found.length === 1 ? 'drink' : 'drinks'}`;
   const today = drinkOfTheDay(recipes);
 
-  /** A random drink from the ones listed, so filters still count. */
-  const surprise = () => {
-    tap();
-    const pick = found[Math.floor(Math.random() * found.length)];
-    if (!pick) return;
-    warp();
-    go(`/drink/${pick.id}`);
-  };
+  /** With filters on, random drinks come from what they show. */
+  const words = [filters.text.trim() && `“${filters.text.trim()}”`, filters.ready && 'can make', filters.favourites && 'favorites', filters.base && BASE_LABELS[filters.base], ...chosen.filter(([, off]) => !('sort' in off)).map(([label]) => label)].filter(Boolean).join(', ');
+  const listed: Source | undefined = words && found.length ? { ids: new Set(found.map((r) => r.id)), label: words } : undefined;
 
   // Only offer choices that have something to show: zero-proof mode has one base and nothing smoky.
   const bases = Object.fromEntries((Object.entries(BASE_LABELS) as [Base, string][]).filter(([id]) => recipes.some((r) => r.base === id))) as Partial<Record<Base, string>>;
@@ -97,7 +92,7 @@ export function Drinks() {
       actions={
         <>
           {saved.settings.show !== 'zero' && <IconButton icon="camera" label="Read a menu" onClick={() => go('/scan')} />}
-          <IconButton icon="dice" label="Surprise me" onClick={surprise} />
+          <DiceButton from={listed} />
           <IconButton icon="spark" label="Your sky" onClick={() => go('/sky')} />
           <span className="only-narrow"><IconButton icon="settings" label="Settings" onClick={() => go('/settings')} /></span>
         </>
@@ -142,6 +137,8 @@ export function Drinks() {
         </Sheet>
       )}
 
+      {history.open && <RandomHistory onClose={history.close} />}
+
       {!filtering && today && (
         <a className="today" href={`#/drink/${today.id}`} style={tint(today)}>
           <DrinkArt {...today} orbit />
@@ -164,7 +161,7 @@ export function Drinks() {
 
       {!filtering && recent.length > 1 && (
         <section>
-          <h2>Recent</h2>
+          <div className="section-head"><h2>Recent</h2>{saved.rolled.length > 0 && <button type="button" className="text-button" aria-haspopup="dialog" onClick={history.show}><Icon name="history" />Random history</button>}</div>
           <div className="scroller">{recent.map((r) => <a key={r.id} className="recent" href={`#/drink/${r.id}`} style={tint(r)}><DrinkArt {...r} crop /><span>{r.name}</span></a>)}</div>
         </section>
       )}

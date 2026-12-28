@@ -1,0 +1,287 @@
+// ============================================================================
+// RANDOM DRINKS
+// The dice on every screen, going back, and the history that outlives a visit.
+// ============================================================================
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { vodka as VODKA } from '../../src/data/recipes/vodka';
+import { expect, KEY, open, tab, test } from './helpers';
+
+const dice = (page: Page) => page.getByRole('button', { name: 'Surprise me' });
+const title = (page: Page) => page.getByRole('heading', { level: 1 });
+/** Taps the dice and returns the name of the drink that opened. */
+async function roll(page: Page): Promise<string> {
+  const before = page.url();
+  await dice(page).click();
+  await expect(page).not.toHaveURL(before);
+  await expect(page).toHaveURL(/#\/random\/./);
+  await expect(page.getByText('Random pick')).toBeVisible();
+  return (await title(page).textContent())!;
+}
+
+test.describe('random drinks', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('the dice is on every main screen and every drink', async ({ page }) => {
+    await open(page, 'drink/negroni');
+    await expect(dice(page)).toBeVisible();
+    for (const name of ['Drinks', 'My bar', 'Lab', 'List', 'Learn']) {
+      await tab(page, name).click();
+      await expect(dice(page)).toBeVisible();
+    }
+    await roll(page);
+    await expect(dice(page)).toBeVisible();
+  });
+
+  test('Back goes through the drinks in order, and then to where you started', async ({ page }) => {
+    await open(page);
+    await tab(page, 'Learn').click();
+    const names = [await roll(page), await roll(page), await roll(page), await roll(page)];
+    expect(new Set(names).size).toBe(4);
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(title(page)).toHaveText(names[2]!);
+    await page.goBack();
+    await expect(title(page)).toHaveText(names[1]!);
+    await page.goBack();
+    await expect(title(page)).toHaveText(names[0]!);
+    await page.goBack();
+    await expect(title(page)).toHaveText('Learn');
+  });
+
+  test('the history is still there after closing the app, and opens any earlier drink', async ({ page: before, context }) => {
+    await open(before);
+    const names = [await roll(before), await roll(before), await roll(before)];
+    await before.close();
+    const page = await context.newPage();
+    await page.goto('./#/');
+    await page.getByRole('button', { name: 'Random history' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Random drinks' });
+    const links = sheet.getByRole('listitem');
+    await expect(links).toHaveCount(3);
+    for (const [i, name] of [...names].reverse().entries()) await expect(links.nth(i)).toContainText(name);
+    await links.nth(2).getByRole('link').click();
+    await expect(title(page)).toHaveText(names[0]!);
+    await page.goBack(); // once, and not to an empty sheet
+    await expect(title(page)).toHaveText('Drinks');
+  });
+
+  test('can be cleared, with Undo', async ({ page }) => {
+    await open(page);
+    await roll(page);
+    await page.getByRole('button', { name: 'History' }).click();
+    await page.getByRole('button', { name: 'Clear' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await page.getByRole('button', { name: 'History' }).click();
+    await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(1);
+  });
+
+  test('keeps to the filters it started from, and says so', async ({ page }) => {
+    await open(page);
+    await page.getByRole('group', { name: 'Base' }).getByRole('button', { name: 'Vodka' }).click();
+    const vodka = new Set(VODKA.map((r) => r.name));
+    for (let i = 0; i < 6; i++) {
+      expect(vodka).toContain(await roll(page));
+      await expect(page.getByText('Random pick: Vodka')).toBeVisible();
+    }
+    // From another screen it starts afresh.
+    await tab(page, 'Learn').click();
+    await roll(page);
+    await expect(page.getByText('Random pick', { exact: true })).toBeVisible();
+  });
+
+  test('can pick only from what you can make, and remembers that', async ({ page }) => {
+    await open(page, 'random/negroni', { have: ['gin', 'sweet-vermouth', 'red-aperitivo', 'lime-juice', 'white-rum', 'tonic'] });
+    await page.getByRole('button', { name: 'History' }).click();
+    await page.getByRole('button', { name: 'Can make now' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await roll(page);
+    await expect(page.getByText('Random pick: can make now')).toBeVisible();
+    await expect(page.locator('.lines')).not.toContainText('Not in your bar');
+    expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).pick, KEY)).toBe('ready');
+  });
+
+  test('the dice never moves, however long the name', async ({ page }) => {
+    await open(page, 'random/negroni');
+    const spot = () => dice(page).evaluate((button) => { const { x, y } = button.getBoundingClientRect(); return [Math.round(x), Math.round(y)]; });
+    const first = await spot();
+    for (const id of ['strawberry-lemon-drop', 'gimlet', 'corpse-reviver-2', 'coconut-pineapple-freeze']) {
+      await page.goto(`./#/random/${id}`);
+      await expect(page.getByText('Random pick')).toBeVisible();
+      expect(await spot(), id).toEqual(first);
+    }
+  });
+
+  test('survives impatient tapping', async ({ page }) => {
+    await open(page);
+    for (let i = 0; i < 15; i++) await dice(page).click();
+    await expect(page.getByText('Random pick')).toBeVisible();
+    const rolled = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).rolled as string[], KEY);
+    expect(rolled).toHaveLength(15);
+    await expect(page).toHaveURL(new RegExp(`#/random/${rolled[0]}$`));
+  });
+
+  test('shows only alcohol-free drinks in the zero-proof mode', async ({ page }) => {
+    await open(page, '', { settings: { show: 'zero' }, rolled: ['negroni'] });
+    for (let i = 0; i < 4; i++) {
+      await roll(page);
+      await expect(page.locator('.stats')).toContainText('None');
+    }
+    await page.getByRole('button', { name: 'History' }).click();
+    await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(4); // not the Negroni from before
+  });
+});
+
+// --- Swiping ------------------------------------------------------------------------
+/** A finger on the screen. Works in every engine, unlike real touches in this test tool. */
+async function swipe(page: Page, by: number, { steps = 8, down = 0, end = 'pointerup', pause = 12 } = {}): Promise<void> {
+  await page.evaluate(async ([by, steps, down, end, pause]) => {
+    const target = document.querySelector('.hero')!;
+    const send = (type: string, x: number, y: number) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
+    const [x, y] = [200, 300];
+    send('pointerdown', x, y);
+    for (let i = 1; i <= steps; i++) {
+      send('pointermove', x + (by * i) / steps, y + (down * i) / steps);
+      await new Promise((next) => setTimeout(next, pause));
+    }
+    if (end) send(end, x + by, y + down);
+  }, [by, steps, down, end, pause] as const);
+}
+const idIn = (page: Page) => page.evaluate(() => location.hash.split('/').pop()!);
+const START = { rolled: ['negroni', 'mai-tai', 'mojito'] };
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test.describe(`swiping, with motion: ${motion}`, () => {
+    test.use({ contextOptions: { reducedMotion: motion } });
+
+    test('left is a new drink, right goes back through the whole history, and left comes forward again', async ({ page }) => {
+      await open(page);
+      await roll(page);
+      const first = await idIn(page);
+      await swipe(page, -220);
+      await expect.poll(() => idIn(page)).not.toBe(first);
+      const second = await idIn(page);
+      await expect(page.locator('.under-card')).toHaveCount(0);
+      await swipe(page, 220);
+      await expect.poll(() => idIn(page)).toBe(first);
+      await expect(page.locator('.under-card')).toHaveCount(0);
+      await swipe(page, -220);
+      await expect.poll(() => idIn(page)).toBe(second); // not a third drink
+      await expect(page.locator('.under-card')).toHaveCount(0);
+      await page.goBack();
+      await expect.poll(() => idIn(page)).toBe(first);
+      await page.goBack();
+      await expect(title(page)).toHaveText('Drinks');
+    });
+
+    test('reaches drinks from earlier visits, and Back still leaves', async ({ page }) => {
+      await open(page, '', START);
+      await page.evaluate(() => { location.hash = '#/random/negroni'; });
+      await expect(title(page)).toHaveText('Negroni');
+      for (const name of ['Mai Tai', 'Mojito']) {
+        await swipe(page, 220);
+        await expect(title(page)).toHaveText(name);
+        await expect(page.locator('.under-card')).toHaveCount(0);
+      }
+      await swipe(page, 220); // nothing older: the card stays
+      await page.waitForTimeout(400);
+      await expect(title(page)).toHaveText('Mojito');
+      await expect(page.locator('.lifted')).toHaveCount(0);
+      await page.goBack();
+      await expect(title(page)).toHaveText('Drinks');
+    });
+  });
+}
+
+test('a short drag springs back, a quick flick is enough, and scrolling is left alone', async ({ page }) => {
+  await open(page, 'random/negroni', START);
+  await swipe(page, -60, { pause: 40 });
+  await expect(page.locator('.lifted, .under-card')).toHaveCount(0);
+  await expect(title(page)).toHaveText('Negroni');
+  await swipe(page, -40, { down: 200 });
+  await expect(page.locator('.lifted, .under-card')).toHaveCount(0);
+  await swipe(page, -220, { end: 'pointercancel' });
+  await expect(page.locator('.lifted, .under-card')).toHaveCount(0);
+  await expect(title(page)).toHaveText('Negroni');
+  await swipe(page, -90, { steps: 3, pause: 4 });
+  await expect(title(page)).not.toHaveText('Negroni');
+});
+
+test('the drink that shows under the card is the one that opens', async ({ page }) => {
+  await open(page, 'random/negroni', START);
+  await swipe(page, -100, { end: '', pause: 20 });
+  const promised = await page.locator('.under-card h1').textContent();
+  await swipe(page, -220);
+  await expect(title(page)).toHaveText(promised!);
+});
+
+test('the arrow keys deal cards too, but not while typing', async ({ page }) => {
+  await open(page, 'random/negroni', START);
+  await page.keyboard.press('ArrowLeft');
+  await expect(title(page)).toHaveText('Mai Tai');
+  await page.keyboard.press('ArrowRight');
+  await expect(title(page)).toHaveText('Negroni');
+  await page.getByPlaceholder('What you changed, or who liked it').fill('abc');
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(400);
+  await expect(title(page)).toHaveText('Negroni');
+});
+
+test('a drink opened from the list does not swipe', async ({ page }) => {
+  await open(page, 'drink/negroni', START);
+  await swipe(page, -220);
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL(/#\/drink\/negroni$/);
+});
+
+test('real touches: sideways swaps the card, up and down scrolls, rows still slide', async ({ page, browserName, isMobile }) => {
+  test.skip(browserName !== 'chromium' || !isMobile, 'only this engine lets a test touch the screen');
+  await open(page, 'random/negroni', START);
+  const session = await page.context().newCDPSession(page);
+  const touch = async (x: number, y: number, dx: number, dy: number) => {
+    const point = (part: number) => [{ x: x + dx * part, y: y + dy * part }];
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
+    for (let i = 1; i <= 10; i++) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(i / 10) });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await touch(200, 500, 0, -300);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await expect(title(page)).toHaveText('Negroni');
+  await touch(300, 400, -240, 6);
+  await expect(title(page)).not.toHaveText('Negroni');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('quick taps leave nothing behind', async ({ page }) => {
+  await open(page);
+  for (let i = 0; i < 6; i++) {
+    await dice(page).click();
+    await page.waitForTimeout(90);
+  }
+  await expect(page.locator('.warp, .lifted, .under-card')).toHaveCount(0);
+  await expect(page.getByText('Random pick')).toBeVisible();
+  expect(await page.evaluate(() => [document.documentElement.dataset.warp, document.documentElement.dataset.deck])).toEqual([undefined, undefined]);
+});
+
+test.describe('fit', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  for (const theme of ['light', 'dark'] as const) {
+    test(`on the narrowest phone: ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await open(page, 'random/negroni', { settings: { theme }, rolled: ['negroni', 'mai-tai', 'mojito'], have: ['gin'] });
+      const check = async (state: string) => {
+        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`), state).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), state).toBeLessThanOrEqual(0);
+      };
+      await check('drink');
+      await page.getByRole('button', { name: 'History' }).click();
+      await check('history');
+      await page.getByRole('button', { name: 'Done' }).click();
+      await page.goto('./#/bar');
+      await page.getByRole('button', { name: /My shelf/ }).click();
+      await check('my bar');
+    });
+  }
+});

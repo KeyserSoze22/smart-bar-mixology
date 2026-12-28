@@ -6,11 +6,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
 import { CostLine } from '../components/Cost';
+import { RandomBar, RandomHistory, useRandomDeck } from '../components/Dice';
+import { RecipeHero } from '../components/RecipeHero';
 import { PictureSheet } from '../components/ShareSheet';
-import { BalanceMeter, Choice, DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Stats, Stepper, StepTimer, Switch, tint, toast, useSheet } from '../components/ui';
-import { GLASSES } from '../data/glassware';
+import { BalanceMeter, Choice, DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Stepper, StepTimer, Switch, tint, toast, useSheet } from '../components/ui';
 import { ingredient, inSentence } from '../data/ingredients';
-import { METHOD_LABELS, VERDICT_LABELS } from '../data/labels';
+import { VERDICT_LABELS } from '../data/labels';
 import { STORIES } from '../data/stories';
 import type { Line, Recipe } from '../data/types';
 import { batch, canBatch } from '../lib/batch';
@@ -67,7 +68,7 @@ function NoteBox({ id, note }: { id: string; note: string }) {
   return <textarea id="note" rows={3} maxLength={2000} value={text} placeholder="What you changed, or who liked it" onChange={(e) => { latest.current = e.target.value; setText(e.target.value); }} onBlur={save} />;
 }
 
-export function RecipePage({ id }: { id: string }) {
+export function RecipePage({ id, random = false }: { id: string; random?: boolean }) {
   const recipes = useRecipes();
   const saved = useSaved();
   const have = useSetOf(saved.have);
@@ -77,6 +78,8 @@ export function RecipePage({ id }: { id: string }) {
   const [stepsDone, tickStep, clearSteps] = useTicks();
 
   const sharing = useSheet();
+  const history = useSheet();
+  const deck = useRandomDeck(id, random);
   const [finished, setFinished] = useState(0); // counts, so finishing again sends another comet
 
   const recipe = recipes.find((r) => r.id === id);
@@ -107,7 +110,7 @@ export function RecipePage({ id }: { id: string }) {
     toast(onMenu ? `List changed to ${servings}` : 'Added to your list', onMenu ? { label: 'Undo', run: undo } : { label: 'View list', run: () => go('/list') });
   };
   const remove = () => {
-    const undo = undoPoint('custom', 'favourites', 'menu', 'recent', 'tried');
+    const undo = undoPoint('custom', 'favourites', 'menu', 'recent', 'rolled', 'tried');
     actions.deleteRecipe(id);
     go('/');
     toast(`${recipe.name} deleted`, { label: 'Undo', run: undo });
@@ -142,26 +145,22 @@ export function RecipePage({ id }: { id: string }) {
     <Page
       title={recipe.name}
       back
-      className="recipe"
+      className={random ? 'recipe random' : 'recipe'}
       actions={
         <>
           <IconButton icon="star" filled={favourite} pressed={favourite} label="Favorite" onClick={() => { tap(); actions.toggleFavourite(id); }} />
           <IconButton icon="share" label="Share recipe" onClick={sharing.show} />
           {!isNative && <span className="only-wide"><IconButton icon="print" label="Print recipe" onClick={() => window.print()} /></span>}
+          {deck.dice}
         </>
       }
     >
       {sharing.open && <PictureSheet title={recipe.name} file={`${recipe.id}.png`} alt={`Picture of the ${recipe.name} recipe`} draw={draw} text={recipeText(recipe, units, servings)} onClose={sharing.close} />}
+      {deck.under}
+      {random && <RandomBar onHistory={history.show} />}
+      {history.open && <RandomHistory current={id} onClose={history.close} />}
       {finished > 0 && <i className="comet" key={finished} aria-hidden="true" />}
-      <section className="hero" style={tint(recipe)}>
-        <DrinkArt {...recipe} crop orbit />
-        <div>
-          <p className="hero-facts">{METHOD_LABELS[recipe.method]}, {GLASSES[recipe.glass].name.toLowerCase()}</p>
-          {recipe.blurb && <p className="lead">{recipe.blurb}</p>}
-          {recipe.aka && <p className="small">Also called {listWords(recipe.aka)}</p>}
-        </div>
-        <Stats analysis={analysis} />
-      </section>
+      <RecipeHero recipe={recipe} />
 
       <div className="columns">
         <section aria-labelledby="ingredients">

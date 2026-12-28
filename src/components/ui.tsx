@@ -41,6 +41,7 @@ const ICONS = {
   trash: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7',
   print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7v-6Z',
   dice: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01',
+  history: 'M12 8v4.5l3 1.5M4.5 12a7.5 7.5 0 1 0 2.2-5.3M6.7 3v3.7h3.7',
   copy: 'M9 9h10v11H9zM15 9V4H5v11h4',
   tag: 'M4 4h8l8.5 8.5-8 8L4 12V4ZM8.5 8.5h.01',
   camera: 'M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 16.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4',

@@ -4,6 +4,14 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.4
+
+- The dice is on every main screen and every drink. It stays in one spot, so you can keep tapping
+- Swipe a random drink like a card: left for another, right to go back. Arrow keys work on a computer
+- A history of your random drinks that is still there tomorrow
+- A better shuffle: nothing returns until you have seen the rest, similar drinks are kept apart, and drinks marked "Not for me" are skipped
+- Pick from any drink, only what you can make now, or only what you have not tried. Filters count too
+
 ## New in 5.3
 
 - Read a menu: photograph a printed drinks menu, or type it in, and get a best guess at how to make each drink. Save it, or adjust it first

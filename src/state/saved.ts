@@ -18,6 +18,9 @@ export type Theme = 'auto' | 'light' | 'dark';
 /** What you thought of a drink you have tried. */
 export type Verdict = 'no' | 'good' | 'great';
 
+/** What the random button chooses from. */
+export type Pick = 'all' | 'ready' | 'new';
+
 export interface Settings {
   units: UnitSystem;
   region: Region;
@@ -39,6 +42,9 @@ export interface Saved {
   favourites: string[];
   /** Last drinks opened, newest first. */
   recent: string[];
+  /** Drinks the random button picked, newest first, each one once. */
+  rolled: string[];
+  pick: Pick;
   menu: { id: string; servings: number }[];
   ticked: string[];
   extras: string[];
@@ -58,6 +64,8 @@ export const EMPTY: Saved = {
   have: [],
   favourites: [],
   recent: [],
+  rolled: [],
+  pick: 'all',
   menu: [],
   ticked: [],
   extras: [],
@@ -70,6 +78,8 @@ export const EMPTY: Saved = {
 };
 
 export const MAX_RECENT = 8;
+/** Room for every recipe and hundreds of the person's own. */
+export const MAX_ROLLED = 1000;
 
 /** First-run units, drink sizes and money for the person's own country. */
 export function localSettings(language: string): Settings {
@@ -175,6 +185,8 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
     have: strings(input.have, 500).filter(known),
     favourites: strings(input.favourites, 1000),
     recent: strings(input.recent, MAX_RECENT),
+    rolled: strings(input.rolled, MAX_ROLLED, 60),
+    pick: oneOf(input.pick, ['all', 'ready', 'new'] as const, 'all'),
     menu: Array.isArray(input.menu)
       ? input.menu.slice(0, 60).flatMap((m) => (isObject(m) && text(m.id, 60) ? [{ id: text(m.id, 60), servings: Math.round(number(m.servings, 1, 99, 1)) }] : []))
       : [],
