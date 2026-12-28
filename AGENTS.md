@@ -28,6 +28,10 @@
 | Your taste | `src/lib/liking.ts` learns from ratings; `tests/unit/liking.test.ts` measures it with made-up people |
 | Low or used up | `src/components/Stock.tsx`, saved as `low` and `out` |
 | Bar tips | `src/data/tips.ts`: tips for named drinks first, then those that fit by ice, method and ingredients. `src/lib/barTips.ts` chooses |
+| Tabs | `TABS` in `src/App.tsx`, five at most. `src/components/Halves.tsx` joins the screens that share one |
+| Themes | `src/looks/`: Pixel paints its own drinks in `pixel.tsx`, Neon Noir is styles only. `src/lib/look.ts` fetches one when it is chosen. A new one needs an entry in `LOOKS` (`src/state/saved.ts`), one in `look.ts`, a small picture in `.looks` (`app.css`), and a line in `tests/unit/contrast.test.ts` |
+| Text size, stars, less animation | `src/lib/look.ts`. Use rem for text, and `prefersLessMotion()` before animating from a script |
+| Drinks left out in Settings | `src/lib/leaveOut.ts`, applied by `useDrinks()` |
 | Calories | `src/lib/energy.ts` holds the figures, `src/components/Counter.tsx` the counter |
 | The gold frame of the classics | `src/data/originals.ts` |
 | Guides in Learn | `src/data/guides.ts`: text, plus timers, drinks to try and what an entry makes. Mark entries about alcohol `adults` |
@@ -42,7 +46,7 @@
 | Constellations in "Your sky" | `src/data/constellations.ts` |
 | The share pictures | `src/lib/card.ts` |
 | Party menu: what is in the code | `src/lib/party.ts`. Old codes may be printed, so new versions must still read them |
-| Allergens on the guests' menu, and drinks left out in Settings | `src/data/allergens.ts`. `useDrinks()` applies the choice |
+| Allergens on the guests' menu | `src/data/allergens.ts` |
 | Cost per drink | `src/lib/cost.ts`, `src/components/Cost.tsx` |
 | Reading a menu: photo to text | `src/lib/page.ts` cleans the photo (in `src/lib/page.worker.ts`), `src/lib/reader.ts` reads it, `src/lib/columns.ts` puts the lines in order, `src/lib/mend.ts` repairs common mistakes. The reader's files are added to the build by `textReader()` in `vite.config.ts` |
 | Reading a menu: PDFs | `src/lib/pdf.ts`. Pages with text are read as text, scanned pages as photos |
@@ -53,7 +57,7 @@
 | Cosmic Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
 | Updates of the phone app | `src/lib/updates.ts` holds the rules, `src/lib/phoneUpdates.ts` the phone's side. `update.json`, made by `vite.config.ts`, lists the files. A merge to `main` reaches every phone, so raise the version only for something people should get. If the web files start to use a phone feature that older installed apps lack, raise `needs` in `shell.json` |
 | App icon shortcuts | `src/lib/shortcuts.ts`, plus `shortcuts.xml` and `Info.plist`; a test keeps them equal |
-| Drink pictures | `src/components/DrinkArt.tsx` |
+| Drink pictures | `src/components/DrinkArt.tsx`; the shapes of glasses are in `src/data/shapes.ts` |
 | Colors and layout | `src/styles/app.css` (tokens are at the top) |
 | Animation | Section 9 of `src/styles/app.css`, and `src/lib/motion.ts` for screen changes |
 | Search words and typing mistakes | `src/lib/search.ts` |

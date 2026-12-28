@@ -1,0 +1,46 @@
+/* ==========================================================================
+   NEON NOIR: a bar on a wet street at night, somewhere among the stars
+   Near black, with light only from neon tubes, slats of a blind and far windows. The drinks
+   are drawn in glowing lines, and their planet is a ring of neon.
+   ========================================================================== */
+:root:where([data-look='noir']) {
+  --bg: #06060c; --surface: #0e0e18; --sunken: #14131f; --raised: #45264f; --sheet: #0a0a12; --track: #71688c;
+  --ink: #f6f1fb; --ink-2: #aaa3bf; --ink-tinted: #dbd5e8; --line: #30283f;
+  --action: #ff6ccb; --on-action: #24001a; --accent: #ff9a7a; --gilt: #e2bd80; --focus: #45e8ff;
+  --glass: rgb(120 220 255 / 0.05); --ice: rgb(180 240 255 / 0.14); --ice-line: rgb(200 245 255 / 0.7);
+  --tint: 3%; --shine: 3%; --edge-lit: rgb(255 255 255 / 0.1); --shadow: rgb(0 0 0 / 0.8);
+}
+:root[data-look='noir'][data-stars='on'] { --cloud-1: rgb(196 28 142 / 0.2); --cloud-2: rgb(12 136 176 / 0.18); --cloud-3: rgb(96 40 190 / 0.2); }
+
+/* Signs: a narrow, thin hand with a glow around it. */
+:root[data-look='noir'] :is(h1, .wordmark, .mix-step) { font-stretch: 75%; font-weight: 600; letter-spacing: 0; text-shadow: 0 0 5px rgb(255 108 203 / 0.5), 0 0 24px rgb(255 60 180 / 0.65); }
+:root[data-look='noir'] .page > section > h2, :root[data-look='noir'] :is(.section-head, .settings) h2 { text-shadow: 0 0 16px rgb(69 232 255 / 0.6); }
+
+/* Light through a blind, and a town with its windows lit along the lower edge. */
+:root[data-look='noir'][data-stars='on'] body::before { background:
+  url('./skyline.svg') 50% calc(100% - var(--tabs) - var(--safe-bottom)) / 480px 150px repeat-x,
+  repeating-linear-gradient(168deg, transparent 0 26px, rgb(120 220 255 / 0.028) 26px 40px), var(--clouds); }
+:root[data-look='noir'] body::after { opacity: 0.7; }
+
+/* Boxes: dark glass in a thin tube of the drink's own color. */
+:root[data-look='noir'] :is(.card, .today, .hero, .tile, .spirit, .version, .recent) {
+  --power: 13%; border-color: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) 62%, transparent), inset 0 0 22px -8px color-mix(in srgb, var(--glow) 70%, transparent), var(--deck, 0 0 transparent), 0 0 20px -6px color-mix(in srgb, var(--glow) 60%, transparent);
+}
+:root[data-look='noir'] .button.primary { background: rgb(255 108 203 / 0.1); color: var(--action); box-shadow: inset 0 0 14px rgb(255 108 203 / 0.28), 0 0 22px -2px rgb(255 108 203 / 0.45); }
+:root[data-look='noir'] .tabs { border-top-color: rgb(255 108 203 / 0.4); box-shadow: 0 -8px 30px -12px rgb(255 60 180 / 0.45); }
+:root[data-look='noir'] .tabs a[aria-current] { text-shadow: 0 0 12px var(--action); }
+
+:root[data-look='noir'] .lcd { background: #0b171c; stroke: #45e8ff; }
+
+/* Drinks in neon. The softer light around the lines only where one drink stands alone. */
+:root[data-look='noir'] :is(.art-line, .art-stem) { stroke: color-mix(in srgb, var(--glow, #ff6ccb) 40%, #fff); }
+:root[data-look='noir'] .art-liquid { opacity: 0.86; }
+:root[data-look='noir'] .art-planet { fill: none; stroke: var(--glow, #ff6ccb); stroke-width: 1.6; opacity: 0.85; }
+:root[data-look='noir'] :is(.hero, .today, .welcome, .mix-page) :is(.art-line, .art-stem, .art-sky) { filter: drop-shadow(0 0 3px var(--glow, #ff6ccb)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A sign that catches once when a page opens. Two short dips, well under what can harm. */
+  :root[data-look='noir'] .page-head h1 { animation: catch 0.7s linear both; }
+  @keyframes catch { 0% { opacity: 0.4; } 12%, 30% { opacity: 1; } 38% { opacity: 0.55; } 50%, 100% { opacity: 1; } }
+}

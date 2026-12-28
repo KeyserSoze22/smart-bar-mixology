@@ -5,6 +5,7 @@
 // ============================================================================
 import { useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
+import { LearnHalves } from '../components/Halves';
 import { Empty, Icon, Page, StepTimer, tint, toast } from '../components/ui';
 import { guidesFor, type Entry, type Guide } from '../data/guides';
 import { ingredient } from '../data/ingredients';
@@ -57,6 +58,7 @@ function Index({ guides, zero }: { guides: Guide[]; zero: boolean }) {
   })).sort((a, b) => a.rank - b.rank) : [];
   return (
     <Page title="Learn">
+      {!zero && <LearnHalves value="learn" />}
       <div className="search">
         <Icon name="search" />
         <input type="search" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} placeholder="Foam, vermouth, too sweet" aria-label="Search the guides" enterKeyHint="search" />

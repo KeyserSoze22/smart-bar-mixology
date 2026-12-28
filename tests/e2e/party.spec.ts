@@ -90,7 +90,9 @@ test('a damaged code explains itself', async ({ page }) => {
 test('asks for drinks before it makes a code, and refuses one that is too full', async ({ page }) => {
   await open(page, 'party');
   await expect(page.getByText('Choose the drinks first')).toBeVisible();
-  const ids = await page.goto('./#/all').then(() => page.locator('.index-rows a').evaluateAll((links) => links.slice(0, 80).map((a) => a.getAttribute('href')!.slice(8))));
+  await page.goto('./#/all');
+  await expect(page.locator('.index-rows a').nth(79)).toBeAttached(); // reading the links does not wait for them
+  const ids = await page.locator('.index-rows a').evaluateAll((links) => links.slice(0, 80).map((a) => a.getAttribute('href')!.slice(8)));
   await page.evaluate(([key, list]) => { const data = JSON.parse(localStorage.getItem(key as string)!); data.menu = (list as string[]).map((id) => ({ id, servings: 1 })); localStorage.setItem(key as string, JSON.stringify(data)); }, [KEY, ids] as const);
   await page.goto('./#/party');
   await page.reload();
@@ -142,7 +144,7 @@ test('Cosmic Zero has no age question and no alcohol', async ({ page }) => {
   await page.goto('./zero/');
   await expect(page).toHaveTitle('Cosmic Zero');
   await expect(page.getByRole('link', { name: 'See all 40 drinks, A to Z' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Lab' })).toHaveCount(0);
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Scan' })).toHaveCount(0);
   // Only filters that lead somewhere.
   await page.getByRole('link', { name: 'See all 40 drinks, A to Z' }).click();
   await page.getByRole('button', { name: 'Filters', exact: true }).click();

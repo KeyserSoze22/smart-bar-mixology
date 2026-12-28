@@ -1,0 +1,49 @@
+/* ==========================================================================
+   PIXEL: a console game set in space
+   Square corners, hard shadows, few colors and stepped movement. The colors replace those
+   at the top of app.css. `:where` keeps them weaker than the light theme's, which therefore
+   still applies: Pixel by day has the same shapes on a bright page.
+   ========================================================================== */
+/* Jersey 15 keeps its numbers apart, also when small: many pixel fonts draw a 2 like an 8.
+   It has one weight, already bold, and is drawn small, so it is enlarged. */
+@font-face { font-family: 'Jersey 15 Large'; src: url('@fontsource/jersey-15/files/jersey-15-latin-400-normal.woff2') format('woff2'); font-weight: 400 900; font-display: swap; size-adjust: 122%; unicode-range: U+0000-00FF, U+2013-2014, U+2018-201E, U+2022, U+2026; }
+@font-face { font-family: 'Jersey 15 Large'; src: url('@fontsource/jersey-15/files/jersey-15-latin-ext-400-normal.woff2') format('woff2'); font-weight: 400 900; font-display: swap; size-adjust: 122%; unicode-range: U+0100-02BA; }
+:root:where([data-look='pixel']) {
+  --bg: #10102b; --surface: #1c1c46; --sunken: #17173b; --raised: #4a4aa2; --sheet: #14143a; --track: #7676b4;
+  --ink: #fff8e4; --ink-2: #bcb8e4; --ink-tinted: #ece6f2; --line: #46469a;
+  --action: #ffd23f; --on-action: #1d1200; --accent: #ff8aa0; --gilt: #ffbd5c; --focus: #5fe3ff;
+  --shine: 0%; --edge-lit: rgb(255 255 255 / 0.22); --edge-dark: rgb(0 0 0 / 0.4); --shadow: rgb(0 0 0 / 0.5);
+}
+:root[data-look='pixel'] {
+  --display: 'Jersey 15 Large', 'Hanken Grotesk Variable', monospace;
+  --spring: steps(4); --settle: steps(5);
+}
+:root[data-look='pixel'] *, :root[data-look='pixel'] *::before, :root[data-look='pixel'] *::after { border-radius: 0 !important; }
+:root[data-look='pixel'] :is(h1, h2, h3, legend, .button, .chip, .choice, .stepper, .tabs, .tag, .text-button, .stats, .mix-step, .ratio, .random-bar) { font-family: var(--display); letter-spacing: 0; }
+
+/* Space in bands of color, with square stars and a small planet far away. */
+:root[data-look='pixel'][data-stars='on']:not([data-theme='light']) {
+  --clouds: radial-gradient(circle at 96% -4%, var(--cloud-1) 0 17vmax, transparent 0), radial-gradient(circle at 96% -4%, var(--cloud-1) 0 30vmax, transparent 0),
+    radial-gradient(circle at -6% 62%, var(--cloud-2) 0 16vmax, transparent 0), radial-gradient(circle at -6% 62%, var(--cloud-2) 0 30vmax, transparent 0);
+  --cloud-1: rgb(96 52 176 / 0.26); --cloud-2: rgb(30 84 168 / 0.24);
+}
+:root[data-look='pixel'] body::after { background: url('./pixel-sky.svg') 0 0 / 480px 480px; height: 112px; mask-image: none; } /* above the text: these stars are as large as a period */
+
+/* Boxes: a frame with cut corners, light above and dark below. */
+:root[data-look='pixel'] :is(.card, .today, .hero, .tile, .spirit, .version, .panel, .recent) {
+  border-color: transparent; margin-inline: 3px;
+  box-shadow: 3px 0 0 var(--line), -3px 0 0 var(--line), 0 3px 0 var(--line), 0 -3px 0 var(--line), inset 0 3px 0 var(--edge-lit), inset 0 -3px 0 var(--edge-dark);
+}
+:root[data-look='pixel'] :is(.button, .chip, .search, .stepper, .choice) { border-color: var(--line); border-width: 2px; }
+:root[data-look='pixel'] .button.primary { border-color: var(--action); box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.26), inset 0 3px 0 rgb(255 255 255 / 0.4); }
+:root[data-look='pixel'] .button:active { transform: translateY(2px); }
+:root[data-look='pixel'] .tabs { border-top-width: 3px; }
+
+:root[data-look='pixel'] .lcd { stroke-linecap: butt; }
+.pixel-art { image-rendering: pixelated; object-fit: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The drink fills the screen line by line. */
+  :is(.hero, .welcome) .pixel-art { animation: scan-in 0.55s steps(12) both; }
+  [data-shared] .hero .pixel-art, [data-nav='deck'] .hero .pixel-art { animation: none; }
+  @keyframes scan-in { from { clip-path: inset(100% 0 0); } }
+}

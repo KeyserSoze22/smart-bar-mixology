@@ -3,6 +3,7 @@
 // ============================================================================
 import { useMemo, useState } from 'react';
 import { CostLine } from '../components/Cost';
+import { BarHalves } from '../components/Halves';
 import { Empty, Icon, Page, Stepper, Switch, toast } from '../components/ui';
 import { AISLE_LABELS, ingredient } from '../data/ingredients';
 import { LEVEL_LABELS } from '../data/labels';
@@ -72,7 +73,8 @@ export function List() {
   );
 
   return (
-    <Page title="List" actions={!empty && <button type="button" className="button quiet" onClick={clear}>Clear</button>}>
+    <Page title="Shopping list" actions={!empty && <button type="button" className="button quiet" onClick={clear}>Clear</button>}>
+      <BarHalves value="list" />
       {menu.length === 0 ? (
         <Empty title="Plan some drinks" action={<a className="button primary" href="#/all">Browse drinks</a>}>Open a drink and tap “Add to shopping list”. The ingredients are added up here.</Empty>
       ) : (

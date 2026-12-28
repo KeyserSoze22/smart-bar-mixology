@@ -12,7 +12,7 @@ import { analyseRecipe } from '../lib/strength';
 import { DrinkArt } from './DrinkArt';
 import { Stats, tint } from './ui';
 
-export function RecipeHero({ recipe, waiting }: { recipe: Recipe; waiting?: boolean }) {
+export function RecipeHero({ recipe }: { recipe: Recipe }) {
   return (
     <section className="hero" style={tint(recipe)} data-since={since(recipe.id)?.replace('c.', 'about')}>
       <DrinkArt {...recipe} crop orbit />
@@ -21,7 +21,7 @@ export function RecipeHero({ recipe, waiting }: { recipe: Recipe; waiting?: bool
         {recipe.blurb && <p className="lead">{recipe.blurb}</p>}
         {recipe.aka && <p className="small">Also called {listWords(recipe.aka)}</p>}
       </div>
-      <Stats analysis={analyseRecipe(recipe)} waiting={waiting} />
+      <Stats analysis={analyseRecipe(recipe)} />
     </section>
   );
 }

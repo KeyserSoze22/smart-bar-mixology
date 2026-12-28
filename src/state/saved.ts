@@ -22,17 +22,43 @@ export type Theme = 'auto' | 'light' | 'dark';
 export type Verdict = 'no' | 'good' | 'great';
 
 /** Screens the app can open with. The empty word is Home. */
-export const STARTS = { '': 'Home', random: 'A random drink', bar: 'My bar', list: 'Shopping list' } as const;
+export const STARTS = { '': 'Home', random: 'A random drink', scan: 'Read a menu', bar: 'My bar', list: 'Shopping list' } as const;
 export type Start = keyof typeof STARTS;
 
 /** What the random button chooses from. */
 export type Pick = 'all' | 'ready' | 'new';
 
+/** Themes. The first is what everyone starts with. */
+export const LOOKS = { cosmic: 'Classic Cosmic', pixel: 'Pixel', noir: 'Neon Noir' } as const;
+export type Look = keyof typeof LOOKS;
+export type TextSize = 'small' | 'normal' | 'large' | 'largest';
+/** The most a recipe can open with. */
+export const MOST_SERVINGS = 12;
+/** The ends of the strength slider, in grams of alcohol. The upper end means any strength. */
+export const GRAMS = { least: 7, any: 31 };
+
 export interface Settings {
   units: UnitSystem;
   region: Region;
   currency: Currency;
+  look: Look;
+  /** Dark, light, or as the device. Neon Noir is always dark. */
   theme: Theme;
+  textSize: TextSize;
+  /** Less animation, whatever the device says. A device that asks for less always gets it. */
+  lessMotion: boolean;
+  /** The stars and clouds of light behind every screen. */
+  sky: boolean;
+  /** Whether a swipe on a recipe opens another drink. The Random tab always swipes. */
+  swipe: boolean;
+  /** Whether "Start mixing" goes to the next step when a timer ends. */
+  goOn: boolean;
+  /** Whether opened and randomly picked drinks are kept for the next visit. */
+  remember: boolean;
+  /** Drinks with more grams of alcohol than this are left out of lists and random picks. */
+  strongest: number | null;
+  /** How many drinks a recipe shows amounts for when it opens. */
+  servings: number;
   keepAwake: boolean;
   haptics: boolean;
   /** A short tone when a timer ends. */
@@ -106,7 +132,7 @@ export const EMPTY: Saved = {
   prices: {},
   party: '',
   home: null,
-  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', keepAwake: false, haptics: true, sound: true, autoUpdate: true, calories: true, avoid: [], start: '', view: 'list', offer: true, show: null },
+  settings: { units: 'oz', region: 'us', currency: 'USD', look: 'cosmic', theme: 'dark', textSize: 'normal', lessMotion: false, sky: true, swipe: true, goOn: true, remember: true, strongest: null, servings: 1, keepAwake: false, haptics: true, sound: true, autoUpdate: true, calories: true, avoid: [], start: '', view: 'list', offer: true, show: null },
 };
 
 export const MAX_RECENT = 8;
@@ -271,7 +297,16 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
       units: oneOf(s.units, ['oz', 'ml', 'cl'] as const, 'oz'),
       region: oneOf(s.region, ['us', 'uk', 'au'] as const, 'us'),
       currency: oneOf(s.currency, CURRENCIES, currency),
+      look: oneOf(s.look, keys(LOOKS), 'cosmic'),
       theme: oneOf(s.theme, ['auto', 'light', 'dark'] as const, 'dark'),
+      textSize: oneOf(s.textSize, ['small', 'normal', 'large', 'largest'] as const, 'normal'),
+      lessMotion: s.lessMotion === true,
+      sky: s.sky !== false,
+      swipe: s.swipe !== false,
+      goOn: s.goOn !== false,
+      remember: s.remember !== false,
+      strongest: typeof s.strongest === 'number' && s.strongest >= GRAMS.least && s.strongest < GRAMS.any ? s.strongest : null,
+      servings: Number.isInteger(s.servings) ? Math.min(MOST_SERVINGS, Math.max(1, s.servings as number)) : 1,
       keepAwake: s.keepAwake === true,
       haptics: s.haptics !== false,
       sound: s.sound !== false,

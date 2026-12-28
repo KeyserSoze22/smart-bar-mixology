@@ -99,6 +99,10 @@
 
 /* --- 2 Base --------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
+/* Chosen in Settings. Everything is sized in rem, so it all grows together. */
+:root[data-text='small'] { font-size: 90%; }
+:root[data-text='large'] { font-size: 112.5%; }
+:root[data-text='largest'] { font-size: 125%; }
 html { --clouds: radial-gradient(62vmax 46vmax at 92% -10%, var(--cloud-1), transparent 72%),
   radial-gradient(58vmax 52vmax at -14% 58%, var(--cloud-2), transparent 72%),
   radial-gradient(44vmax 36vmax at 74% 110%, var(--cloud-3), transparent 72%); background: var(--bg); -webkit-text-size-adjust: 100%; }
@@ -107,6 +111,8 @@ html { --clouds: radial-gradient(62vmax 46vmax at 92% -10%, var(--cloud-1), tran
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--lit); background:
   var(--clouds); }
 body::after { content: ''; position: absolute; inset: 0 0 auto; height: 400px; z-index: -1; pointer-events: none; opacity: var(--lit); background: url('./stars.svg') 0 0 / 480px 480px; mask-image: linear-gradient(#000 40%, transparent); }
+:root[data-stars='off'] { --clouds: linear-gradient(transparent, transparent); }
+:root[data-stars='off'] body::before, :root[data-stars='off'] body::after { display: none; }
 body:has(.welcome)::after { height: 100%; mask-image: none; }
 body { margin: 0; color: var(--ink); font: 400 1.0625rem/1.5 var(--body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
 h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; border: 0; }
@@ -216,7 +222,7 @@ body { position: relative; overflow-x: clip; } /* a screen sliding in must not m
 .stepper .icon { width: 19px; height: 19px; stroke-width: 2.2; }
 .stepper output { min-width: 3.1em; text-align: center; font-weight: 640; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.choice { display: inline-flex; padding: 3px; border-radius: 13px; background: var(--sunken); }
+.choice { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 13px; background: var(--sunken); }
 .choice button { white-space: nowrap; min-width: 54px; min-height: 40px; padding: 0 13px; border: 0; border-radius: 10px; background: none; font-weight: 560; color: var(--ink-2); }
 .choice button[aria-pressed='true'] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.16); }
 
@@ -232,6 +238,9 @@ textarea { resize: vertical; line-height: 1.45; }
 .field { display: grid; gap: 6px; font-weight: 600; min-width: 0; }
 .field input, .field select, .field textarea { font-weight: 400; }
 .field input[type='color'] { padding: 5px; }
+.slide > span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-weight: 400; }
+.slide output { color: var(--ink-2); }
+.slide input { min-height: 44px; padding: 0; border: 0; background: none; accent-color: var(--action); touch-action: pan-y; }
 
 .toast { position: fixed; z-index: 25; left: 50%; bottom: calc(var(--tabs) + var(--safe-bottom) + 18px); transform: translate(-50%, 16px); max-width: calc(100vw - 36px); padding: 12px 20px; border-radius: 14px; background: var(--ink); color: var(--bg); font-weight: 600; opacity: 0; visibility: hidden; display: flex; align-items: center; gap: 16px; width: max-content; transition: opacity 0.2s, transform 0.28s var(--spring), visibility 0.2s; }
 .toast[data-show='true'] { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
@@ -409,14 +418,9 @@ textarea { resize: vertical; line-height: 1.45; }
 .stats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
 .stats dt { font-size: 0.86rem; color: var(--ink-2); white-space: nowrap; }
 .stats dd { font-weight: 660; font-variant-numeric: tabular-nums; }
-/* Calories on number drums, like an old mileage counter. The same metal by day and by night. */
-.counter { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: -4px; font-size: 0.86rem; color: var(--ink-2); }
-.drums { display: flex; gap: 2px; padding: 4px; border-radius: 8px; background: linear-gradient(#6b6a78, #24232e 18%, #17161f 80%, #55545f); box-shadow: 0 1px 2px var(--shadow), inset 0 0 0 1px rgb(255 255 255 / 0.12); }
-.drums i { position: relative; width: 22px; height: 30px; overflow: hidden; border-radius: 2px; background: #1b1a18; color: #f4ecd8; font: 640 1.2rem/30px var(--display); text-align: center; }
-.drums i:last-child { background: #efe5cc; color: #a3240f; }
-.drums i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0.62), transparent 34%, rgb(255 255 255 / 0.1) 48%, transparent 62%, rgb(0 0 0 / 0.58)); }
-.drums b { display: block; font-weight: inherit; transform: translateY(calc(var(--n) * -30px)); }
-.drums s { display: block; text-decoration: none; }
+/* Calories on a pocket calculator's display. The same by day and by night. */
+.counter { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; margin-top: -4px; font-size: 0.86rem; color: var(--ink-2); }
+.lcd { box-sizing: content-box; height: 0.8rem; padding: 4px 6px; border-radius: 4px; background: #c4ceb5; fill: none; stroke: #222a1d; stroke-width: 1.9; stroke-linecap: round; }
 /* The originals: a thin gold frame with hollow corners, like an old bar label, and the year in its upper edge. */
 .hero { position: relative; }
 [data-since] { --gap: 62px; --corner: transparent 8px, var(--gilt) 8.6px 9.2px, transparent 10px; --rule: linear-gradient(var(--gilt) 0 0) no-repeat; }
@@ -560,8 +564,18 @@ textarea { resize: vertical; line-height: 1.45; }
 }
 .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .problem { color: var(--accent); font-weight: 620; }
-.settings { display: grid; gap: 34px; max-width: 640px; }
-.settings section { display: grid; gap: 10px; }
+.settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; max-width: 640px; }
+.settings section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+/* Themes, each with a small picture of itself. */
+.looks { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.looks button { display: grid; align-content: start; gap: 8px; padding: 7px 7px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 0.95rem; font-weight: 600; line-height: 1.2; }
+.looks button[aria-pressed='true'] { border-color: transparent; box-shadow: 0 0 0 2px var(--action); }
+.looks i { height: 62px; border-radius: 8px; background: radial-gradient(circle at 52% 58%, #7ff0cb 0 11%, transparent 12%), radial-gradient(circle at 90% 0, #6a38b8, transparent 62%), radial-gradient(circle at 0 90%, #15508f, transparent 60%), #07071a; }
+.looks [data-for='pixel'] i { background: conic-gradient(#ffd23f 25%, #ff6b8a 0 50%, #5fd0ff 0 75%, #ffd23f 0) 50% 58% / 24px 24px no-repeat, conic-gradient(#0000 75%, #4a4a98 0) 0 0 / 16px 16px, #141433; }
+.looks [data-for='noir'] i { background: radial-gradient(circle at 52% 56%, transparent 22%, #ff5fc8 24% 28%, #ff5fc855 30%, transparent 48%), linear-gradient(100deg, transparent 40%, #35e6ff44 41% 43%, transparent 44% 55%, #35e6ff44 56% 58%, transparent 59%), #06060b; }
+/* Four sizes side by side, also in the largest one. On the smallest phones they take two rows. */
+.setting .choice { max-width: 100%; flex-wrap: wrap; }
+.setting .choice button { flex: 1 0 auto; padding-inline: clamp(6px, 2vw, 13px); }
 .setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 52px; }
 .setting select { width: auto; max-width: 100%; }
 .setting small { display: block; }
@@ -631,9 +645,6 @@ a.chip { color: inherit; text-decoration: none; }
 .result-head h3 { font: 700 1.15rem/1.2 var(--display); }
 .result-head .tag { color: var(--ink-tinted); }
 .amounts { display: flex; flex-wrap: wrap; gap: 3px 14px; }
-.scan-link { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
-.scan-link span { flex: 1; }
-.scan-link small { display: block; }
 
 /* Four answers must fit a 320 px screen. */
 .tried .choice { display: flex; width: 100%; max-width: 420px; }
@@ -818,8 +829,6 @@ a.chip { color: inherit; text-decoration: none; }
   @keyframes turn { from { opacity: 0; transform: translateX(var(--turn, 46px)); } }
   .mix-bar i { transition: background-color 0.3s; }
   .mix-page:not([data-held]) { transition: translate 0.24s var(--settle); }
-  .drums b { transition: transform 0.9s var(--settle); animation: roll 1.1s var(--settle) backwards; }
-  @keyframes roll { from { transform: none; } }
   .mix[open] { animation: mix-up 0.3s var(--settle) both; }
   @keyframes mix-up { from { opacity: 0; transform: translateY(5vh) scale(0.97); } }
   .timer[data-motion='shake'] .icon { animation: shake 0.28s linear infinite; }

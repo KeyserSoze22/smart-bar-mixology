@@ -24,7 +24,7 @@ test('a bottle marked used up is bought again and goes back on the shelf', async
   await expect(page.getByRole('button', { name: /^Lime low/ })).toHaveAttribute('aria-pressed', 'true');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  await tab(page, 'List').click();
+  await page.getByRole('button', { name: 'To buy' }).click();
   await expect(page.getByRole('heading', { name: 'To restock' })).toBeVisible();
   await expect(row(page, 'London dry gin')).toContainText('Used up');
   await row(page, 'London dry gin').getByRole('checkbox').check();
@@ -67,7 +67,8 @@ test('after mixing, one tap says low and two say used up', async ({ page }) => {
   await mixing.getByRole('button', { name: 'Sweet vermouth' }).click();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await mixing.getByRole('button', { name: 'Done' }).click();
-  await tab(page, 'List').click();
+  await tab(page, 'My bar').click();
+  await page.getByRole('button', { name: 'To buy' }).click();
   await expect(row(page, 'London dry gin')).toContainText('Used up');
   await expect(row(page, 'Sweet vermouth')).toContainText('Low');
 });

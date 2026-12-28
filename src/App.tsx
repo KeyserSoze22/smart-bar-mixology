@@ -2,16 +2,16 @@
 // APP SHELL
 // Navigation, theme, the first-run age question, and choosing the screen.
 // ============================================================================
-import { lazy, Suspense, useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { useDice } from './components/Dice';
 import { DrinkArt } from './components/DrinkArt';
 import { APP_NAME, ZERO_EDITION } from './lib/edition';
 import { Icon, Toast, toast, type IconName } from './components/ui';
 import { keepScreenOn, matchStatusBar, onNewVersion, updatesItself } from './lib/device';
+import { applyLook } from './lib/look';
 import { prefersLessMotion } from './lib/motion';
 import { skyAt } from './lib/sky';
 import { Drinks } from './screens/Drinks';
-import { Lab } from './screens/Lab';
 import { List } from './screens/List';
 import { MenuPage } from './screens/MenuPage';
 import { MyBar } from './screens/MyBar';
@@ -20,6 +20,7 @@ import { canGoBack, useRoute, useScrollMemory, type Route, swap } from './state/
 import { actions, useSaved } from './state/store';
 
 /** Loaded when opened, so the app starts faster. Cosmic Zero cannot read menus: they are mostly alcohol. */
+const Lab = lazy(() => import('./screens/Lab'));
 const Learn = lazy(() => import('./screens/Learn'));
 const Editor = lazy(() => import('./screens/Editor'));
 const PartyPage = lazy(() => import('./screens/PartyPage'));
@@ -29,18 +30,20 @@ const HomeEditor = lazy(() => import('./screens/HomeEditor'));
 const SettingsPage = lazy(() => import('./screens/SettingsPage'));
 const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage'));
 
+// Five at most: more would be too narrow to hit on a small phone. The shopping list is part of
+// "My bar" and the lab part of "Learn" (src/components/Halves.tsx).
 const TABS: { screen: string; label: string; icon: IconName }[] = [
   { screen: '', label: 'Home', icon: 'home' },
   { screen: 'random', label: 'Random', icon: 'dice' },
+  { screen: 'scan', label: 'Scan', icon: 'camera' },
   { screen: 'bar', label: 'My bar', icon: 'bar' },
-  { screen: 'lab', label: 'Lab', icon: 'lab' },
-  { screen: 'list', label: 'List', icon: 'list' },
   { screen: 'learn', label: 'Learn', icon: 'learn' },
 ];
 
 // Fetched while nothing else is going on, so opening them later is instant.
 setTimeout(() => {
-  for (const load of [() => import('./screens/Learn'), () => import('./screens/Editor'), () => import('./screens/TastePage'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage'), () => import('./screens/HomeEditor'), () => import('./screens/SettingsPage')]) load().catch(() => {});
+  if ('leaving' in document.documentElement.dataset) return; // a new version is about to open
+  for (const load of [...(__ZERO_EDITION__ ? [] : [() => import('./screens/ScanPage'), () => import('./screens/Lab')]), () => import('./screens/Learn'), () => import('./screens/Editor'), () => import('./screens/TastePage'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage'), () => import('./screens/HomeEditor'), () => import('./screens/SettingsPage')]) load().catch(() => {});
 }, 4000);
 
 /** The placeholder had the focus and is gone now, so screen readers go on from the real screen. */
@@ -61,7 +64,7 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'bar':
       return <MyBar />;
     case 'lab':
-      return __ZERO_EDITION__ || zero ? <Drinks home /> : <Lab />;
+      return __ZERO_EDITION__ || zero ? <Drinks home /> : later('Ratio lab', <Lab />);
     case 'list':
       return <List />;
     case 'learn':
@@ -121,21 +124,22 @@ function AgeQuestion({ invited }: { invited: boolean }) {
 export function App() {
   const route = useRoute();
   const { settings, menu } = useSaved();
+  const { look, textSize, lessMotion, sky } = settings;
   const roll = useDice({ plain: true });
   useScrollMemory(route);
 
-  // Dark unless changed in Settings. The browser's own bar takes the page color,
-  // and with "Auto" both follow the device when it switches.
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = settings.theme;
-    matchStatusBar(settings.theme);
-    const paintBar = () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
-    paintBar();
+  // Dark unless changed in Settings. With "Auto" the page and the browser's own bar follow
+  // the device when it switches.
+  const theme = look === 'noir' ? 'dark' : settings.theme;
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    matchStatusBar(theme);
+    const apply = () => void applyLook({ look, textSize, sky, lessMotion });
+    apply();
     const device = window.matchMedia('(prefers-color-scheme: light)');
-    device.addEventListener('change', paintBar);
-    return () => device.removeEventListener('change', paintBar);
-  }, [settings.theme]);
+    device.addEventListener('change', apply);
+    return () => device.removeEventListener('change', apply);
+  }, [theme, look, textSize, sky, lessMotion]);
 
   // The dark sky follows the clock, checked on each new screen and on returning.
   useEffect(() => {
@@ -168,17 +172,17 @@ export function App() {
     else if (!route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' });
   };
   // A recipe belongs to the Home tab, so that tab stays lit.
-  const active = ['all', 'drink', 'edit', 'arrange'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
+  const active = ['all', 'drink', 'edit', 'arrange'].includes(route.screen) ? '' : ['list', 'party'].includes(route.screen) ? 'bar' : route.screen === 'lab' ? 'learn' : route.screen;
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <nav className="tabs" aria-label="Main">
         <a className="wordmark" href="#/">Cosmic<span>{ZERO_EDITION ? 'Zero' : 'Mixology'}</span></a>
-        {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
+        {TABS.filter((t) => !(zero && t.screen === 'scan')).map(({ screen, label, icon }) => (
           <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={(e) => tapped(e, screen)}>
             <Icon name={icon} />
             <span>{label}</span>
-            {screen === 'list' && menu.length > 0 && <b className="badge" key={menu.length} aria-label={menu.length === 1 ? "1 drink" : `${menu.length} drinks`}>{menu.length}</b>}
+            {screen === 'bar' && menu.length > 0 && <b className="badge" key={menu.length} aria-label={menu.length === 1 ? "1 drink to buy for" : `${menu.length} drinks to buy for`}>{menu.length}</b>}
           </a>
         ))}
         <a className="only-wide" href="#/settings" aria-current={active === 'settings' ? 'page' : undefined}><Icon name="settings" /><span>Settings</span></a>

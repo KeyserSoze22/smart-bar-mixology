@@ -33,7 +33,8 @@ const PAINT: Record<string, Record<string, string>> = {
 const ROLES: Record<string, string> = { base: '#e9a04a', modifier: '#c46fa5', bitter: '#e8604c', sour: '#b9d548', sweet: '#f29db4', cream: '#dccba0', length: '#62bccd', accent: '#a98876' };
 
 /** Copies the drawing on screen into a picture that can be painted. */
-async function photograph(drawing: SVGSVGElement): Promise<{ picture: HTMLImageElement; ratio: number }> {
+async function photograph(drawing: SVGSVGElement | HTMLCanvasElement): Promise<{ picture: HTMLImageElement | HTMLCanvasElement; ratio: number }> {
+  if (drawing instanceof HTMLCanvasElement) return { picture: drawing, ratio: drawing.width / drawing.height };
   const copy = drawing.cloneNode(true) as SVGSVGElement;
   for (const [name, paint] of Object.entries(PAINT)) {
     for (const part of copy.querySelectorAll(`.${name}`)) for (const [key, value] of Object.entries(paint)) part.setAttribute(key, value);
@@ -110,7 +111,7 @@ function finish(canvas: HTMLCanvasElement, pen: CanvasRenderingContext2D): Promi
   return new Promise((done) => canvas.toBlob(done, 'image/png'));
 }
 
-export async function drawCard(recipe: Recipe, analysis: Analysis, units: UnitSystem, servings: number, drawing: SVGSVGElement): Promise<Blob | null> {
+export async function drawCard(recipe: Recipe, analysis: Analysis, units: UnitSystem, servings: number, drawing: SVGSVGElement | HTMLCanvasElement): Promise<Blob | null> {
   const [blank, { picture, ratio }] = await Promise.all([canvasAndPen(), photograph(drawing)]);
   if (!blank) return null;
   const { canvas, pen } = blank;

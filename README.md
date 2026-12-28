@@ -24,15 +24,16 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Your sky:** each recipe you try lights a star in a constellation. It counts recipes, never drinks.
 - **Share:** send a recipe as a picture or as text.
 - **My bar:** tick what you own to see what you can make now, what works with a swap, and which bottle to buy next.
-- **Lab:** start from a classic ratio, change the parts, watch the balance move, and save the result as your own recipe.
+- **Ratio lab, in Learn:** start from a classic ratio, change the parts, watch the balance move, and save the result as your own recipe.
 - **Your own:** change any drink and keep it as a version next to the original. Swipe to compare them, and choose the main one that lists show. Or start from nothing. Add notes to any drink.
-- **List:** plan several drinks and get one shopping list, grouped by aisle. Bottles you marked low or used up are on it too. Ticked items can go straight into your bar.
+- **Shopping list, in My bar:** plan several drinks and get one shopping list, grouped by aisle. Bottles you marked low or used up are on it too. Ticked items can go straight into your bar.
 - **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
-- **Read a menu:** photograph a drinks menu, or choose pictures or a PDF, and get a best guess at how to make each drink. If part of it is hard to read, a second photo fills the gaps. Save the drinks one by one or all at once, and edit any of them. Everything is read on your device and nothing is uploaded.
+- **Scan:** photograph a drinks menu, or choose pictures or a PDF, and get a best guess at how to make each drink. If part of it is hard to read, a second photo fills the gaps. Save the drinks one by one or all at once, and edit any of them. Everything is read on your device and nothing is uploaded.
 - **Cost:** type what you paid and see what a drink, or the whole party, costs.
 - **Cosmic Zero:** the same app with only the 40 alcohol-free drinks and no age question.
 - **Learn:** 14 guides with one search: first bottles, techniques with timers, ratios, syrups, how long things keep, hosting a party and more.
-- **Leave out:** hide drinks with egg, milk, nuts, coconut, fish or gluten from lists and random picks.
+- **Leave out:** hide drinks with egg, milk, nuts, coconut, fish or gluten, or above a strength you choose, from lists and random picks.
+- **Settings:** three themes (Classic Cosmic, Pixel and Neon Noir), text size, less animation, a plain background, how many drinks a recipe starts with, and more.
 
 Every ingredient is a style, such as "London dry gin" or "orange liqueur". A test fails if a brand name appears.
 
@@ -78,6 +79,6 @@ Everything you save stays on your device. The website contacts no other site. Th
 
 ## License
 
-[MIT](LICENSE). The bundled fonts, Bricolage Grotesque and Hanken Grotesk, use the SIL Open Font License. Menu photos are read by [Tesseract](https://github.com/tesseract-ocr/tesseract) through [Tesseract.js](https://github.com/naptha/tesseract.js), and PDFs by [PDF.js](https://github.com/mozilla/pdf.js), all under the Apache License 2.0.
+[MIT](LICENSE). The bundled fonts, Bricolage Grotesque, Hanken Grotesk and Jersey 15, use the SIL Open Font License. Menu photos are read by [Tesseract](https://github.com/tesseract-ocr/tesseract) through [Tesseract.js](https://github.com/naptha/tesseract.js), and PDFs by [PDF.js](https://github.com/mozilla/pdf.js), all under the Apache License 2.0.
 
 Please drink responsibly.

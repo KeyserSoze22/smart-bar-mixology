@@ -14,6 +14,13 @@ const css = readFileSync('src/styles/app.css', 'utf8');
 const dark = /:root \{([\s\S]*?)\n\}/.exec(css)![1]!;
 const light = /:root\[data-theme='light'\] \{([\s\S]*?)\n\}/.exec(css)![1]!;
 const auto = /:root\[data-theme='auto'\] \{([\s\S]*?)\n {2}\}/.exec(css)![1]!;
+/** A theme names only the colors it changes. The first one found counts, so they go before the dark ones. */
+const theme = (name: string) => {
+  const sheet = readFileSync(`src/looks/${name}.css`, 'utf8');
+  return { sheet, block: `${new RegExp(`:where\\(\\[data-look='${name}'\\]\\) \\{([\\s\\S]*?)\\n\\}`).exec(sheet)![1]!}\n${dark}` };
+};
+const pixel = theme('pixel');
+const noir = theme('noir');
 const token = (block: string, name: string): string => new RegExp(`--${name}: ([^;]+);`).exec(block)![1]!;
 const share = (text: string): number => parseFloat(text) / 100;
 
@@ -24,7 +31,7 @@ const contrast = (a: Rgb, b: Rgb): number => {
 
 const mix = (top: Rgb, amount: number, under: Rgb): Rgb => under.map((v, i) => top[i]! * amount + v * (1 - amount)) as Rgb;
 
-it.each([['light', light], ['dark', dark]])('keeps text readable on every drink, %s theme', (_, block) => {
+it.each([['light', light], ['dark', dark], ['pixel', pixel.block], ['noir', noir.block]])('keeps text readable on every drink, %s theme', (_, block) => {
   const lit = token(block, 'lit') === '1';
   const wash = share(token(block, 'tint')) * 1.5; // the recipe and "drink of the day" panels
   const brightest = share(/hover\) \{ \.card:hover[^{]*\{ --power: ([^;]+);/.exec(css)![1]!);
@@ -40,6 +47,20 @@ it.each([['light', light], ['dark', dark]])('keeps text readable on every drink,
     return worst < 4.5 ? [`${r.id} ${worst.toFixed(2)}`] : [];
   });
   expect(poor).toEqual([]);
+});
+
+it.each([['pixel', pixel], ['noir', noir]])('keeps plain text and buttons readable in %s', (_, { sheet, block }) => {
+  const clouds = [...sheet.matchAll(/--cloud-\d: rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/g)].map(([, r, g, b, a]) => {
+    const [color, strength] = [[Number(r), Number(g), Number(b)] as Rgb, Number(a)];
+    const once = mix(color, strength, parseHex(token(block, 'bg')));
+    return mix(color, strength, once); // the bands of Pixel lie on top of each other
+  });
+  expect(clouds.length).toBeGreaterThan(1);
+  for (const behind of [...clouds, ...['bg', 'surface', 'sunken', 'sheet'].map((name) => parseHex(token(block, name)))]) {
+    for (const name of ['ink', 'ink-2', 'action', 'accent']) expect(contrast(parseHex(token(block, name)), behind), `${name} on ${behind}`).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(contrast(parseHex(token(block, 'on-action')), parseHex(token(block, 'action')))).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(parseHex(token(block, 'ink')), parseHex(token(block, 'raised')))).toBeGreaterThanOrEqual(4.5);
 });
 
 it('gives every drink a light of similar brightness, never muddy', () => {

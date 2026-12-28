@@ -49,7 +49,7 @@ test('the icon shortcut opens a random drink without trapping Back', async ({ pa
   await page.evaluate(() => { location.hash = '/random'; });
   await expect(page).toHaveURL(/#\/random\/./);
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'List', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Shopping list', level: 1 })).toBeVisible();
 });
 
 test('no warp for people who prefer less motion', async ({ page }) => {
