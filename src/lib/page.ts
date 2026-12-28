@@ -28,7 +28,7 @@ const CELL = 48;
 const FAINTEST = 0.16;
 
 /** Average step between neighboring pixels, as a part of the brightness, that means grain. */
-const GRAINY = 0.035;
+export const GRAINY = 0.035;
 
 /** Each pixel becomes the average of the nine around it. */
 function smooth(gray: Float32Array, width: number, height: number): void {
@@ -88,7 +88,7 @@ class Grid {
  * The averages are worked out here and not by shrinking the picture on a canvas:
  * Safari skips pixels when it shrinks that far, which left the page blotchy.
  */
-export function flatten(pixels: Uint8ClampedArray, width: number, height: number): Gray {
+export function flatten(pixels: Uint8ClampedArray, width: number, height: number): Gray & { grain: number } {
   const gray = new Float32Array(width * height);
   const paper = new Grid(width, height);
   const count = new Uint32Array(paper.cells.length);
@@ -156,7 +156,7 @@ export function flatten(pixels: Uint8ClampedArray, width: number, height: number
     i++;
   }
   const grains = Array.from(steps, (sum, c) => sum / count[c]! / Math.max(8, paper.cells[c]!)).sort((a, b) => a - b);
-  const grain = grains[grains.length >> 1]!;
+  const grain = grains[grains.length >> 2]!; // nearly everywhere, so not only where the print is
   if (grain > GRAINY) smooth(gray, width, height);
 
   // How much darker than the paper each pixel is, from 0 to 1.
@@ -189,7 +189,7 @@ export function flatten(pixels: Uint8ClampedArray, width: number, height: number
   }
   const data = new Uint8ClampedArray(gray.length);
   strongest.each((i, most) => { data[i] = 245 - Math.min(1, Math.max(0, ink[i]! / (most * 0.92) - PALE) / (1 - PALE)) * 235; });
-  return { data, width, height };
+  return { data, width, height, grain };
 }
 
 // --- 2 Where the letters are ------------------------------------------------
@@ -486,22 +486,24 @@ const FINE = 1800;
 const DOTS = 6;
 
 /**
- * Takes away what would be read as stray letters: everything that is not close to
+ * Also measures the letters. Takes away what would be read as stray ones: everything that is not close to
  * something the size of a letter, and the rows of dots between a name and its price.
  */
-export function onlyPrint(page: Gray): Gray {
+export function onlyPrint(page: Gray): Gray & { letter: number } {
   const scale = Math.max(1, Math.max(page.width, page.height) / FINE);
   type Found = Omit<Mark, 'spots'> & { full: number };
   const [letters, dots]: [Found[], Found[]] = [[], []];
-  // The usual height of a letter. Large shapes count for more, or grain would decide it.
-  const heights = new Float64Array(200);
+  // The usual height of a letter. Specks count for less than letters, or grain would decide
+  // it, but large shapes do not count for more: they are the table, and there are few.
+  const heights = new Float64Array(100);
   const { w, h } = eachShape(page, scale, ({ left, top, wide, tall, spots }) => {
-    if (tall < heights.length && wide < 600 && spots.length > 5) heights[tall]! += spots.length;
+    if (tall > 5 && tall < heights.length && wide < tall * 12) heights[tall]! += Math.min(60, spots.length);
     if (spots.length > 1) (tall > 5 ? letters : dots).push({ left, top, wide, tall, full: spots.length / (wide * tall) });
   });
   let [half, letter] = [heights.reduce((sum, n) => sum + n, 0) / 2, 0];
   while (half > 0) half -= heights[letter++]!;
-  if (letters.length < 30 || letter < 7) return page;
+  letter = Math.round(letter * 1.3); // from a small letter to a capital
+  if (letters.length < 30 || letter < 7) return { ...page, letter: letter * scale };
 
   // Mark the surroundings of everything as tall as a small letter.
   const near = new Uint8Array(w * h);
@@ -534,11 +536,11 @@ export function onlyPrint(page: Gray): Gray {
     const row = Math.min(h - 1, Math.floor(y / scale)) * w;
     for (let x = 0; x < page.width; x++, i++) if (!near[row + Math.min(w - 1, (x / scale) | 0)]) data[i] = 245;
   }
-  return { ...page, data };
+  return { ...page, data, letter: letter * scale };
 }
 
 /** Draws the page level. `sideways` is left to the page itself unless it was wrong before. */
-export function straighten(page: Gray, sideways?: boolean): { page: Gray; sideways: boolean } {
+export function straighten(page: Gray, sideways?: boolean): { page: Gray & { letter: number }; sideways: boolean } {
   let ink = inkOf(page);
   const turned = sideways ?? isSideways(ink);
   const level = turned ? rotate(page, 90) : page;

@@ -1,10 +1,12 @@
 // ============================================================================
 // READING A MENU
-// Uses the real text reader on a real picture, tests/fixtures/menu.jpg, so nothing in
-// between is pretended. All names on it are made up.
+// Uses the real text reader on real files in tests/fixtures, so nothing in between is
+// pretended: a photo, the same photo with a lamp's glare on it, a PDF with text on two
+// pages, and a scanned PDF. All names on them are made up.
 // ============================================================================
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, HOME, KEY, open, test } from './helpers';
 
@@ -12,8 +14,8 @@ const MENU = [['Smoke Signal', 'mezcal, grapefruit, lime, agave', '15'], ['Garde
 const AS_TEXT = MENU.map(([name, list, price]) => `${name} ${price}\n${list}`).join('\n\n');
 
 /** The same menu as a printed page, a little crooked, on a dark table. */
-const PHOTO = fileURLToPath(new URL('../fixtures/menu.jpg', import.meta.url));
-const choose = (page: Page) => page.getByLabel('Choose a photo of a menu').setInputFiles(PHOTO);
+const fixture = (name: string) => fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url));
+const choose = (page: Page, ...names: string[]) => page.getByLabel('Choose photos or a PDF of a menu').setInputFiles((names.length ? names : ['menu.jpg']).map(fixture));
 const results = (page: Page) => page.locator('.results li');
 
 test('reads a photo on the device, then works offline', async ({ page, context, baseURL }) => {
@@ -36,6 +38,83 @@ test('reads a photo on the device, then works offline', async ({ page, context, 
   await context.setOffline(true);
   await choose(page);
   await expect(results(page)).toHaveCount(3, { timeout: 30_000 });
+});
+
+test('asks for a second photo when the first is hard to read, and fills the gaps', async ({ page }) => {
+  test.slow();
+  await open(page, 'scan');
+  await choose(page, 'menu-glare.jpg');
+  const ask = page.locator('.ask');
+  await expect(ask).toContainText('One drink was hard to read', { timeout: 30_000 });
+  await expect(ask).toContainText('Not sure about Garden');
+  await expect(page.locator('.results h3', { hasText: 'Garden Party' })).toHaveCount(0);
+  await choose(page); // the same menu, without the glare
+  await expect(page.locator('.results h3')).toHaveText(['Smoke Signal', 'Garden Party', 'Negroni'], { timeout: 30_000 });
+  await expect(results(page).nth(1)).toContainText('elderflower');
+  await expect(ask).toHaveCount(0);
+  await expect(page.locator('.toast')).toContainText(/1 more drink found|The gaps are filled/);
+});
+
+test('stops asking once a person says it is right', async ({ page }) => {
+  test.slow();
+  await open(page, 'scan');
+  await choose(page, 'menu-glare.jpg');
+  await page.getByRole('button', { name: 'It looks right' }).click({ timeout: 30_000 });
+  await expect(page.locator('.ask, .doubt')).toHaveCount(0);
+  await expect(page.locator('.results h3', { hasText: 'Smoke Signal' })).toBeVisible();
+});
+
+test('takes the text of a PDF, from every page, also offline', async ({ page, context, baseURL }) => {
+  const asked: string[] = [];
+  context.on('request', (r) => asked.push(r.url()));
+  await open(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.getByRole('link', { name: 'Read a menu' }).click();
+  await choose(page, 'menu.pdf');
+  await expect(page.locator('.results h3')).toHaveText(['Smoke Signal', 'Garden Party', 'Negroni']);
+  await expect(page.locator('.ask')).toHaveCount(0);
+  // Text needs no text reader, and nothing leaves for another site.
+  expect(asked.filter((url) => url.includes('traineddata'))).toEqual([]);
+  expect(asked.filter((url) => !url.startsWith(baseURL!) && !/^(data|blob):/.test(url))).toEqual([]);
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await context.setOffline(true);
+  await choose(page, 'menu.pdf');
+  await expect(results(page)).toHaveCount(3);
+});
+
+test('reads a scanned PDF like a photo', async ({ page }) => {
+  test.slow();
+  await open(page, 'scan');
+  await choose(page, 'menu-scan.pdf');
+  await expect(page.locator('.results h3')).toHaveText(['Smoke Signal', 'Garden Party', 'Negroni'], { timeout: 30_000 });
+});
+
+test('says so when a PDF is locked', async ({ page }) => {
+  await open(page, 'scan');
+  await choose(page, 'menu-locked.pdf');
+  await expect(page.getByRole('alert')).toHaveText('This PDF is locked with a password. Take screenshots of it and choose those.');
+});
+
+test('takes a pasted text and a dropped file, and shows an example', async ({ page }) => {
+  await open(page, 'scan');
+  await page.getByRole('button', { name: 'Try an example' }).click();
+  await expect(results(page)).toHaveCount(4);
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(results(page)).toHaveCount(0);
+  await page.evaluate((text) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', text);
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  }, AS_TEXT);
+  await expect(results(page)).toHaveCount(3);
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await page.evaluate((bytes) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([Uint8Array.from(bytes)], 'menu.pdf', { type: 'application/pdf' }));
+    for (const type of ['dragover', 'drop']) document.body.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }));
+  }, [...readFileSync(fixture('menu.pdf'))]);
+  await expect(results(page)).toHaveCount(3);
 });
 
 test('saves a guess as an own recipe, and comes back to the list', async ({ page }) => {
@@ -119,11 +198,11 @@ test('a guess edited before it was saved also counts as saved', async ({ page })
 
 test('says so when a file is not a picture, and can be cancelled', async ({ page, problems }) => {
   await open(page, 'scan');
-  await page.getByLabel('Choose a photo of a menu').setInputFiles({ name: 'menu.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') });
-  await expect(page.getByRole('alert')).toHaveText('This file is not a picture this device can open.');
+  await page.getByLabel('Choose photos or a PDF of a menu').setInputFiles({ name: 'menu.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') });
+  await expect(page.getByRole('alert')).toHaveText('This device cannot open that file. Use a picture or a PDF, or take a screenshot of it.');
   await page.route('**/reader/**', () => {}); // a connection that never answers
   await choose(page);
-  await expect(page.getByText('Getting the text reader ready')).toBeVisible();
+  await expect(page.getByText('Getting the reader ready')).toBeVisible();
   await expect(page.getByRole('img', { name: 'Your photo of the menu' }).locator('canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('button', { name: 'Take a photo' })).toBeVisible();

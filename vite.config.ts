@@ -45,15 +45,27 @@ function offlineWorker(zero: boolean): Plugin {
 }
 
 // --- Text reader --------------------------------------------------------------
-// The files that find words in a photo of a menu (Tesseract, Apache 2.0). They are
-// served from this site like everything else, but only fetched when someone uses them.
+// The files that find words in a photo of a menu (Tesseract) and that open a PDF (PDF.js),
+// both Apache 2.0. They are served from this site like everything else, but only fetched
+// when someone uses them. The older-browser build of PDF.js also runs on current ones.
 const READER = `reader/${pkg.dependencies['tesseract.js']}/`;
+const PDF = `pdf-${pkg.dependencies['pdfjs-dist']}/`;
 const READER_FILES: Record<string, string> = {
   'worker.min.js': 'tesseract.js/dist/worker.min.js',
   'tesseract-core-simd-lstm.js': 'tesseract.js-core/tesseract-core-simd-lstm.js',
   'tesseract-core-simd-lstm.wasm': 'tesseract.js-core/tesseract-core-simd-lstm.wasm',
   'eng.traineddata': '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
   'LICENSE.txt': 'tesseract.js-core/LICENSE',
+  [`${PDF}pdf.js`]: 'pdfjs-dist/legacy/build/pdf.min.mjs',
+  [`${PDF}pdf.worker.js`]: 'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+  // Scanned pages are often stored in one of these two picture formats.
+  [`${PDF}openjpeg.wasm`]: 'pdfjs-dist/wasm/openjpeg.wasm',
+  [`${PDF}jbig2.wasm`]: 'pdfjs-dist/wasm/jbig2.wasm',
+  [`${PDF}qcms_bg.wasm`]: 'pdfjs-dist/wasm/qcms_bg.wasm',
+  [`${PDF}LICENSE.txt`]: 'pdfjs-dist/LICENSE',
+  [`${PDF}LICENSE_OPENJPEG.txt`]: 'pdfjs-dist/wasm/LICENSE_OPENJPEG',
+  [`${PDF}LICENSE_JBIG2.txt`]: 'pdfjs-dist/wasm/LICENSE_JBIG2',
+  [`${PDF}LICENSE_QCMS.txt`]: 'pdfjs-dist/wasm/LICENSE_QCMS',
 };
 function textReader(): Plugin {
   return {
@@ -65,7 +77,7 @@ function textReader(): Plugin {
       server.middlewares.use((request, response, next) => {
         const file = READER_FILES[(request.url ?? '').split(READER)[1]?.split('?')[0] ?? ''];
         if (!file) return next();
-        response.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'application/octet-stream');
+        response.setHeader('Content-Type', /\.m?js$/.test(file) ? 'text/javascript' : 'application/octet-stream');
         response.end(readFileSync(join('node_modules', file)));
       });
     },
@@ -113,7 +125,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   publicDir: mode === 'zero' ? 'public-zero' : 'public',
   plugins: [react(), contentSecurityPolicy(), ...(mode === 'zero' ? [zeroHead()] : [textReader()]), ...(mode === 'native' ? [] : [offlineWorker(mode === 'zero')])],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version), __READER_PATH__: JSON.stringify(READER), __ZERO_EDITION__: JSON.stringify(mode === 'zero') },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __READER_PATH__: JSON.stringify(READER), __PDF_PATH__: JSON.stringify(READER + PDF), __ZERO_EDITION__: JSON.stringify(mode === 'zero') },
   build: { target: 'es2022', assetsInlineLimit: 0, outDir: mode === 'zero' ? 'dist/zero' : 'dist' },
   test: { include: ['tests/unit/**/*.test.{ts,tsx}'] },
 }));

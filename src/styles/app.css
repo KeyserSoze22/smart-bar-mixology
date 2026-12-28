@@ -535,6 +535,20 @@ textarea { resize: vertical; line-height: 1.45; }
 .guest-menu small { color: inherit; font-weight: 600; }
 
 /* Read a menu */
+/* The corners of a camera's viewfinder: eight short lines, drawn as backgrounds. */
+.finder { --corner: linear-gradient(var(--action), var(--action)) no-repeat; display: grid; justify-items: center; gap: 16px; padding: 34px 22px 26px; border-radius: var(--radius); text-align: center; background: var(--corner) 0 0 / 34px 3px, var(--corner) 0 0 / 3px 34px, var(--corner) 100% 0 / 34px 3px, var(--corner) 100% 0 / 3px 34px, var(--corner) 0 100% / 34px 3px, var(--corner) 0 100% / 3px 34px, var(--corner) 100% 100% / 34px 3px, var(--corner) 100% 100% / 3px 34px, color-mix(in srgb, var(--action) 7%, var(--surface)); }
+.finder[data-over] { outline: 3px dashed var(--action); outline-offset: 5px; }
+.finder > svg { width: 46px; height: 46px; color: var(--action); }
+.finder .inline { justify-content: center; }
+.finder .lead { max-width: 34ch; margin: 0; }
+.with-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) { .with-mouse { display: block; } }
+.ask { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--accent); border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.ask h2 { font: 700 1.15rem/1.2 var(--display); }
+.doubt { color: var(--accent); font-weight: 620; }
+.results .doubt { color: var(--accent); }
+.more-pages { display: grid; gap: 12px; }
+.more-pages h2 { font: 700 1.15rem/1.2 var(--display); }
 .scan-page, .reading { display: grid; gap: 22px; justify-items: start; }
 .scan-page > section, .scan-page > details, .scan-page > .field, .scan-page .field { width: 100%; }
 .menu-text { font-size: 1rem; line-height: 1.5; }

@@ -1,10 +1,10 @@
 // ============================================================================
 // READ A MENU
-// A photo of a drinks menu, or its text, becomes a list of drinks with a best guess at
-// the amounts. This screen loads on its own when it is opened, so the rest of the app
+// Photos or a PDF of a drinks menu, or its text, become a list of drinks with a best guess
+// at the amounts. This screen loads on its own when it is opened, so the rest of the app
 // starts as fast as before.
 // ============================================================================
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
 import { Empty, Icon, Page, tintOf, toast } from '../components/ui';
 import { inSentence } from '../data/ingredients';
@@ -13,8 +13,10 @@ import type { GarnishArt, IngredientId, Line, Recipe } from '../data/types';
 import { dropCameraPhotos, isNative, tap } from '../lib/device';
 import { guess, type Guess } from '../lib/guess';
 import { readMenu, type MenuDrink } from '../lib/menuText';
+import { combine, gapsIn, isDoubtful, type ReadLine } from '../lib/merge';
 import { finishRecipe } from '../lib/own';
-import { NotAPicture, readPhoto, type Progress } from '../lib/reader';
+import { LockedPdf } from '../lib/pdf';
+import { NotAPicture, readMenuFiles, type Progress, type Tip } from '../lib/reader';
 import { listWords } from '../lib/steps';
 import { formatLine } from '../lib/units';
 import { go } from '../state/router';
@@ -22,8 +24,33 @@ import { plainName } from '../lib/names';
 import { actions, newName, useRecipes, useSettings } from '../state/store';
 import { startDraft } from '../state/draft';
 
+/** A made-up menu, to see what this does without having one at hand. */
+const EXAMPLE = `Garden Party 13
+gin, elderflower, cucumber, lemon, soda
+
+Smoke Signal 15
+mezcal, grapefruit, lime, agave
+
+Velvet Hour 14
+bourbon, amaro, sweet vermouth, orange bitters
+
+Harvest Moon 15
+apple brandy, lemon, honey, cinnamon`;
+/** Both sides of a menu and a few pages more. */
+const MOST_FILES = 8;
+
 /** The last menu stays while the app is open, so Back from a recipe returns to it. */
-let lastText = '';
+let lastLines: ReadLine[] = [];
+/** The text after a change by hand. A line that is new was typed, so it is right. */
+function edited(text: string, before: ReadLine[]): ReadLine[] {
+  const sure = new Map(before.map((l) => [l.text, l.sure]));
+  return text.trim() ? text.split('\n').map((line) => ({ text: line, sure: sure.get(line) ?? 1 })) : [];
+}
+const TIPS: Record<Tip, string> = {
+  closer: 'Go closer this time, so the letters are larger. Part of the menu is enough.',
+  light: 'Find more light if you can.',
+  steady: 'Go close, hold the phone flat above it and keep it still.',
+};
 /** Drink on a menu -> own recipe made from it, even if that was changed since. */
 const kept = new Map<string, string>();
 const parts = (lines: Line[]): string => lines.map((l) => l.id).sort().join();
@@ -91,7 +118,7 @@ function keep(found: { drink: MenuDrink; result: Guess }[]): void {
   toast(made.length === 1 ? `Saved as ${made[0]!.name}` : `${made.length} drinks saved`, { label: 'Undo', run: () => made.forEach((r) => actions.deleteRecipe(r.id)) });
 }
 
-function Result({ drink, result, mine }: { drink: MenuDrink; result: Guess; mine: Recipe | undefined }) {
+function Result({ drink, result, mine, doubtful }: { drink: MenuDrink; result: Guess; mine: Recipe | undefined; doubtful: boolean }) {
   const { units } = useSettings();
   const draft = draftOf(drink, result);
   const open = mine ?? known(result);
@@ -107,6 +134,7 @@ function Result({ drink, result, mine }: { drink: MenuDrink; result: Guess; mine
       <div>
         <div className="result-head"><h3>{drink.name}</h3><span className="tag" data-sure={sure}>{mine ? 'Saved' : sure}</span></div>
         <p className="amounts">{result.lines.map((l) => <span key={l.id}><b>{formatLine(l, units)}</b> {inSentence(l.id)}</span>)}</p>
+        {doubtful && <p className="small doubt">Hard to read, so check the name and the ingredients.</p>}
         <p className="small"><Reason guess={result} />{drink.unknown.length > 0 && <> Not counted: {listWords(drink.unknown)}.</>}</p>
         <div className="inline">
           {open ? <a className="button" href={`#/drink/${open.id}`}>Open recipe</a> : <button type="button" className="button primary" onClick={() => keep([{ drink, result }])}><Icon name="plus" />Save</button>}
@@ -120,24 +148,33 @@ function Result({ drink, result, mine }: { drink: MenuDrink; result: Guess; mine
 // --- The screen -------------------------------------------------------------------
 export default function ScanPage() {
   const recipes = useRecipes();
-  const [text, setText] = useState(lastText);
+  const [lines, setLines] = useState(lastLines);
+  const text = lines.map((l) => l.text).join('\n');
+  const setText = (now: string) => setLines((before) => edited(now, before));
   const [typing, setTyping] = useState(false);
   const [picture, setPicture] = useState<HTMLCanvasElement | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [problem, setProblem] = useState('');
+  const [over, setOver] = useState(false);
+  const [tip, setTip] = useState<Tip | null>(null);
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const stop = useRef<AbortController | null>(null);
-  useEffect(() => { lastText = text; }, [text]);
+  useEffect(() => { lastLines = lines; }, [lines]);
   useEffect(() => {
     void dropCameraPhotos(); // one may be left if the app was closed while reading
     return () => stop.current?.abort();
   }, []);
 
-  const results = useMemo(() => readMenu(text, recipes.filter((r) => !r.custom)).flatMap((drink) => {
-    const result = guess(drink, recipes.filter((r) => !r.custom));
-    return result ? [{ drink, result }] : [];
-  }), [text, recipes]);
+  const { results, gaps } = useMemo(() => {
+    const own = recipes.filter((r) => !r.custom);
+    const drinks = readMenu(lines.map((l) => l.text).join('\n'), own);
+    const results = drinks.flatMap((drink) => {
+      const result = guess(drink, own);
+      return result ? [{ drink, result, doubtful: isDoubtful(drink, lines) }] : [];
+    });
+    return { results, gaps: gapsIn(drinks, lines) };
+  }, [lines, recipes]);
 
   /** The own recipe made from a drink on this menu, now or on an earlier visit. */
   const mineOf = (drink: MenuDrink, result: Guess) =>
@@ -145,22 +182,33 @@ export default function ScanPage() {
   const fresh = results.filter(({ drink, result }) => !mineOf(drink, result) && !known(result));
 
   const restart = () => {
-    setText('');
+    setLines([]);
+    setTip(null);
     setTyping(false);
     setProblem('');
   };
-  const read = async (file: File | undefined) => {
-    if (!file) return;
-    restart();
+  /** Reads pages and adds them to what is already there. "Start over" clears it. */
+  const read = async (files: File[]) => {
+    if (!files.length || progress) return;
+    setTyping(false);
+    setProblem('');
     const control = new AbortController();
     stop.current = control;
     try {
-      const found = await readPhoto(file, setPicture, setProgress, control.signal);
-      setText(found.trim());
-      if (!found.trim()) setProblem('No words found. Fill the picture with the menu, hold the phone steady and avoid glare.');
+      const found = await readMenuFiles(files.slice(0, MOST_FILES), setPicture, setProgress, control.signal);
+      // A second photo of the same page fills the gaps of the first; another page is added.
+      const now = found.pages.reduce(combine, lines);
+      setLines(now);
+      setTip(found.tip);
+      if (!found.pages.flat().length) setProblem('No words found. Fill the picture with the menu, hold the phone steady and avoid glare.');
+      else if (lines.length) {
+        const more = readMenu(now.map((l) => l.text).join('\n'), recipes).length - results.length;
+        const filled = gaps.length - gapsIn(readMenu(now.map((l) => l.text).join('\n'), recipes), now).length;
+        toast(more > 0 ? `${more === 1 ? '1 more drink' : `${more} more drinks`} found` : filled > 0 ? 'The gaps are filled' : now.map((l) => l.text).join('\n') === text ? 'Nothing new in that photo' : 'Some lines are clearer now');
+      }
     } catch (error) {
       if (control.signal.aborted) return;
-      setProblem(error instanceof NotAPicture ? 'This file is not a picture this device can open.' : navigator.onLine ? 'The photo could not be read on this device. You can type or paste the menu instead.' : 'The text reader is not on this device yet. Connect to the internet once, or type the menu.');
+      setProblem(error instanceof LockedPdf ? 'This PDF is locked with a password. Take screenshots of it and choose those.' : error instanceof NotAPicture ? 'This device cannot open that file. Use a picture or a PDF, or take a screenshot of it.' : navigator.onLine ? 'The menu could not be read on this device. You can type or paste it instead.' : 'The text reader is not on this device yet. Connect to the internet once, or type the menu.');
     } finally {
       void dropCameraPhotos();
       if (stop.current === control) {
@@ -176,9 +224,33 @@ export default function ScanPage() {
     setPicture(null);
   };
   const choose = (input: HTMLInputElement) => {
-    void read(input.files?.[0]);
+    void read([...(input.files ?? [])]);
     input.value = ''; // so the same photo can be chosen again
   };
+
+  // --- Paste and drop, for people at a computer
+  const onPaste = useEffectEvent((event: ClipboardEvent) => {
+    const files = [...(event.clipboardData?.files ?? [])];
+    if (files.length) {
+      event.preventDefault();
+      return void read(files);
+    }
+    if (event.target instanceof HTMLTextAreaElement || progress) return;
+    const copied = event.clipboardData?.getData('text/plain').trim();
+    if (copied) setText(text ? `${text}\n\n${copied}` : copied);
+  });
+  const onDrag = useEffectEvent((event: DragEvent) => {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault(); // or the browser would leave the app to show the file
+    setOver(event.type === 'dragover' && !progress);
+    if (event.type === 'drop') void read([...event.dataTransfer.files]);
+  });
+  useEffect(() => {
+    const control = new AbortController();
+    document.addEventListener('paste', (event) => onPaste(event), { signal: control.signal });
+    for (const type of ['dragover', 'dragleave', 'drop'] as const) document.addEventListener(type, (event) => onDrag(event), { signal: control.signal });
+    return () => control.abort();
+  }, []);
 
   const words = (
     <label className="field"><span>{typing ? 'The menu, one drink after another' : 'Fix the text'}</span>
@@ -188,46 +260,72 @@ export default function ScanPage() {
   const buttons = (
     <div className="inline">
       <button type="button" className="button primary" onClick={() => camera.current?.click()}><Icon name="camera" />Take a photo</button>
-      <button type="button" className="button" onClick={() => album.current?.click()}>Choose a photo</button>
-      {!typing && !text && <button type="button" className="button quiet" onClick={() => setTyping(true)}>Type it in</button>}
+      <button type="button" className="button" onClick={() => album.current?.click()}>Choose photos or a PDF</button>
     </div>
+  );
+  const pages = progress?.pages ?? 1;
+  /** Asks for a second photo when the first left doubts. Checked is checked: then it stops asking. */
+  const settle = () => {
+    setLines(lines.map((line) => ({ ...line, sure: 1 })));
+  };
+  const askAgain = tip && gaps.length > 0 && (
+    <section className="ask" role="status">
+      <h2>{gaps.length === 1 ? 'One drink was hard to read' : gaps.length > 2 && gaps.length > results.length / 3 ? 'This photo was hard to read' : `${gaps.length} drinks were hard to read`}</h2>
+      <p>Not sure about {gaps.length > 3 ? `${gaps.slice(0, 3).join(', ')} and ${gaps.length - 3} more` : listWords(gaps)}. A second photo of the menu fills the gaps. {TIPS[tip]}</p>
+      <div className="inline">
+        <button type="button" className="button primary" onClick={() => camera.current?.click()}><Icon name="camera" />Take a second photo</button>
+        <button type="button" className="button" onClick={() => album.current?.click()}>Choose one</button>
+        <button type="button" className="text-button" onClick={settle}>It looks right</button>
+      </div>
+    </section>
   );
 
   return (
     <Page title="Read a menu" back actions={text && !progress ? <button type="button" className="button quiet" onClick={restart}>Start over</button> : undefined}>
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo of a menu" onChange={(e) => choose(e.target)} />
-      <input ref={album} type="file" accept="image/*" hidden aria-label="Choose a photo of a menu" onChange={(e) => choose(e.target)} />
+      <input ref={album} type="file" accept="image/*,application/pdf,.pdf" multiple hidden aria-label="Choose photos or a PDF of a menu" onChange={(e) => choose(e.target)} />
 
       {progress ? (
         <div className="reading">
           {picture && <Preview picture={picture} />}
-          <p aria-live="polite">{progress.step === 'loading' ? 'Getting the text reader ready' : 'Reading the menu'}</p>
-          <progress max={1} value={progress.step === 'reading' ? progress.part : undefined} aria-label="Progress" />
+          <p aria-live="polite">{progress.step === 'loading' ? 'Getting the reader ready' : pages > 1 ? `Reading page ${progress.page} of ${pages}` : 'Reading the menu'}</p>
+          <progress max={1} value={progress.step === 'reading' ? ((progress.page ?? 1) - 1 + progress.part) / pages : undefined} aria-label="Progress" />
           <button type="button" className="button" onClick={cancel}>Cancel</button>
         </div>
       ) : (
         <div className="scan-page">
-          {!text && <p className="lead">Photograph a drinks menu and get a best guess at how to make each drink.</p>}
-          {!results.length && buttons}
+          {!text && !typing ? (
+            <section className="finder" data-over={over || undefined}>
+              <Icon name="camera" />
+              <p className="lead">Photograph a drinks menu and get a best guess at how to make each drink.</p>
+              {buttons}
+              <p className="small with-mouse">You can also drop a file here, or paste a screenshot.</p>
+              <div className="inline">
+                <button type="button" className="text-button" onClick={() => setTyping(true)}>Type it in</button>
+                <button type="button" className="text-button" onClick={() => setText(EXAMPLE)}>Try an example</button>
+              </div>
+            </section>
+          ) : !results.length && buttons}
           {problem && <p className="problem" role="alert">{problem}</p>}
           {!text && !typing && (
             <ul className="tips">
-              <li>Printed menus work best. Handwriting and fancy lettering often fail.</li>
-              <li>Fill the picture with the menu, hold the phone flat above it and avoid glare.</li>
-              <li>{isNative ? 'It works offline.' : 'The first photo downloads the text reader, about 4 MB. After that it works offline.'} Your photo stays on this device and is not saved.</li>
+              <li>Printed menus work best. Dim light, shadows and a tilted page are fine. Handwriting often fails.</li>
+              <li>Is the menu on a website? Save its PDF or take a screenshot, then choose it here.</li>
+              <li>{isNative ? 'It works offline.' : 'The first time downloads the reader, about 5 MB. After that it works offline.'} Your photos and files stay on this device and are not saved.</li>
             </ul>
           )}
           {typing && words}
+          {askAgain}
           {results.length > 0 && (
             <section>
               <div className="section-head"><h2>{results.length === 1 ? '1 drink' : `${results.length} drinks`}</h2>{fresh.length > 1 && <button type="button" className="text-button" onClick={() => keep(fresh)}><Icon name="plus" />Save all{fresh.length < results.length && ` ${fresh.length} new`}</button>}</div>
               <p className="small">Menus rarely say how much of anything goes in, so these are starting points, not the bar’s own recipes. Save one to keep it, or edit any amount.</p>
-              <ul className="results">{results.map(({ drink, result }, i) => <Result key={`${i}-${drink.name}`} drink={drink} result={result} mine={mineOf(drink, result)} />)}</ul>
+              <ul className="results">{results.map(({ drink, result, doubtful }, i) => <Result key={`${i}-${drink.name}`} drink={drink} result={result} doubtful={doubtful} mine={mineOf(drink, result)} />)}</ul>
             </section>
           )}
           {text && !results.length && <Empty title="No drinks found yet">{typing ? 'Write each drink’s name, then its ingredients on the next line.' : 'Check the text below. Each drink needs its name on one line and its ingredients on the next.'}</Empty>}
           {text && !typing && (results.length ? <details><summary>Something wrong? Fix the text</summary>{words}</details> : words)}
-          {results.length > 0 && buttons}
+          {results.length > 0 && <section className="more-pages"><h2>Another page, or a clearer photo?</h2><p className="small">Both are added to this list.</p>{buttons}</section>}
         </div>
       )}
     </Page>

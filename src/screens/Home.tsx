@@ -104,7 +104,7 @@ export function Home() {
         <Tile icon="bar" color="#2fbf8f" title="What can I make?" href={can.length ? '#/all/ready' : '#/bar'}>{can.length ? `${drinks(can.length)} right now` : 'Tick what you have'}</Tile>
         {zero
           ? <Tile icon="plus" color="#f0669a" title="Add your own" href="#/edit">Save a family recipe</Tile>
-          : <Tile icon="camera" color="#f0669a" title="Read a menu" href="#/scan">From a photo to recipes</Tile>}
+          : <Tile icon="camera" color="#f0669a" title="Read a menu" href="#/scan">From a photo or PDF</Tile>}
         <Tile icon="qr" color="#f0a040" title="Plan a party" href="#/party">One menu for every guest</Tile>
       </div>
 
