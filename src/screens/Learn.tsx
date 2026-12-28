@@ -17,7 +17,7 @@ import { actions, useDrinks, useSaved } from '../state/store';
 
 /** Drinks that stand for a guide. */
 const COVERS: Record<string, string> = { ratios: 'daiquiri', history: 'old-fashioned', 'zero-proof': 'basil-lemon-smash', fixes: 'whiskey-sour', techniques: 'mint-julep', syrups: 'jack-rose', glasses: 'dry-martini', sensible: 'gin-tonic', bottles: 'negroni', tools: 'moscow-mule', measures: 'sidecar', keeping: 'mojito', party: 'red-sangria', words: 'manhattan' };
-/** Smart Bar Zero has no drinks with alcohol to show. */
+/** Cosmic Zero has no drinks with alcohol to show. */
 const ZERO_COVERS: Record<string, string> = { fixes: 'black-tea-sour', techniques: 'mint-lime-cooler', syrups: 'cherry-ginger-fizz', glasses: 'hibiscus-sour', tools: 'ginger-lime-mule', measures: 'iced-tea-lemonade', keeping: 'cucumber-lime-cooler', party: 'sunrise-punch' };
 const coverOf = (guide: string, zero: boolean): Recipe => RECIPES.find((r) => r.id === ((zero && ZERO_COVERS[guide]) || COVERS[guide])) ?? RECIPES[0]!;
 const place = (title: string): string => `about-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;

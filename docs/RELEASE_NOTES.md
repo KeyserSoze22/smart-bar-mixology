@@ -1,11 +1,12 @@
 ## Install
 
-**Android:** download `smart-bar-mixology.apk`, open it, and allow the install when asked. Needs Android 8 or newer.
+**Android:** download `cosmic-cocktails.apk`, open it, and allow the install when asked. Needs Android 8 or newer.
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
 ## New in 5.7
 
+- A new name: Smart Bar Mixology is now Cosmic Cocktails, and Smart Bar Zero is Cosmic Zero. Everything you saved stays. An app that updated itself keeps its old name under the icon until you install this version by hand
 - Make the home page your own. Move, rename or remove what is on it, and add widgets: drinks of one kind, a single drink, shortcuts, your shopping list. In Settings, under "Home page"
 - The drink of the day comes from your own bar once it can make a few. Settings lets you choose any drink, your favorites, or only new ones
 - Bar tips made for each drink, such as two glasses for a Sazerac or cutting the core out of the lime for a Caipirinha
@@ -74,7 +75,7 @@
 - Send the menu as a link, or as a picture to print
 - Cost: type what you paid and see what a drink or a whole party costs
 - 24 more alcohol-free drinks, 40 in all, and a guide to what replaces alcohol
-- Smart Bar Zero: the same app without any alcohol, for all ages, at https://keysersoze22.github.io/smart-bar-mixology/zero/
+- Cosmic Zero: the same app without any alcohol, for all ages, at https://keysersoze22.github.io/smart-bar-mixology/zero/
 
 ## New in 5.1
 

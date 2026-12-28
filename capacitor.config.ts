@@ -12,7 +12,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'io.github.keysersoze22.smartbarmixology',
-  appName: 'Smart Bar',
+  appName: 'Cosmic',
   webDir: 'dist',
   // The dark theme's page color, so nothing flashes while the app loads.
   backgroundColor: '#07071a',

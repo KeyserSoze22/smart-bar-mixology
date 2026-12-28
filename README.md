@@ -1,4 +1,4 @@
-# Smart Bar Mixology
+# Cosmic Cocktails
 
 Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-proof, no brands, no ads, no account. Works offline.
 
@@ -30,7 +30,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
 - **Read a menu:** photograph a drinks menu, or choose pictures or a PDF, and get a best guess at how to make each drink. If part of it is hard to read, a second photo fills the gaps. Save the drinks one by one or all at once, and edit any of them. Everything is read on your device and nothing is uploaded.
 - **Cost:** type what you paid and see what a drink, or the whole party, costs.
-- **Smart Bar Zero:** the same app with only the 40 alcohol-free drinks and no age question.
+- **Cosmic Zero:** the same app with only the 40 alcohol-free drinks and no age question.
 - **Learn:** 14 guides with one search: first bottles, techniques with timers, ratios, syrups, how long things keep, hosting a party and more.
 - **Leave out:** hide drinks with egg, milk, nuts, coconut, fish or gluten from lists and random picks.
 
@@ -41,7 +41,7 @@ Every ingredient is a style, such as "London dry gin" or "orange liqueur". A tes
 | Phone | How |
 | --- | --- |
 | iPhone, iPad | Open the website in Safari, tap **Share**, then **Add to Home Screen**. It runs full screen and offline. |
-| Android | Download `smart-bar-mixology.apk` from [Releases](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest), open it, and allow the install when asked. From version 5.6 it updates itself. Or open the website in Chrome and choose **Install app**. |
+| Android | Download `cosmic-cocktails.apk` from [Releases](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest), open it, and allow the install when asked. From version 5.6 it updates itself. Or open the website in Chrome and choose **Install app**. |
 | Computer | Open the website in Chrome or Edge and choose **Install**. |
 
 iPhones have no APK. The iPhone file on the Releases page is unsigned, so it needs an Apple ID and a computer to install: see [docs/APP_STORES.md](docs/APP_STORES.md#install-the-iphone-file-yourself), which also covers publishing.

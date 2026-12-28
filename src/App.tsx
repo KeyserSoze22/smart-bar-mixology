@@ -19,7 +19,7 @@ import { RecipePage } from './screens/RecipePage';
 import { canGoBack, useRoute, useScrollMemory, type Route, swap } from './state/router';
 import { actions, useSaved } from './state/store';
 
-/** Loaded when opened, so the app starts faster. Smart Bar Zero cannot read menus: they are mostly alcohol. */
+/** Loaded when opened, so the app starts faster. Cosmic Zero cannot read menus: they are mostly alcohol. */
 const Learn = lazy(() => import('./screens/Learn'));
 const Editor = lazy(() => import('./screens/Editor'));
 const PartyPage = lazy(() => import('./screens/PartyPage'));
@@ -173,7 +173,7 @@ export function App() {
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <nav className="tabs" aria-label="Main">
-        <a className="wordmark" href="#/">Smart Bar<span>{ZERO_EDITION ? 'Zero' : 'Mixology'}</span></a>
+        <a className="wordmark" href="#/">Cosmic<span>{ZERO_EDITION ? 'Zero' : 'Cocktails'}</span></a>
         {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
           <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={(e) => tapped(e, screen)}>
             <Icon name={icon} />

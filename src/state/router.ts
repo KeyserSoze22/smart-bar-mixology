@@ -66,7 +66,7 @@ export function place(): string {
 export function below(): string {
   const known = entry().below;
   if (known !== undefined) return known;
-  // Newer browsers can look it up. The page before may be another site's, or Smart Bar Zero.
+  // Newer browsers can look it up. The page before may be another site's, or Cosmic Zero.
   const { navigation } = window as { navigation?: { entries(): { url: string | null }[]; currentEntry: { index: number } | null } };
   const [page, hash] = navigation?.entries()[(navigation.currentEntry?.index ?? 0) - 1]?.url?.split('#') ?? [];
   return page === window.location.href.split('#')[0] ? `#${hash || '/'}` : '';

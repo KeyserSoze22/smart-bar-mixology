@@ -11,7 +11,7 @@
 - One recipe is one normal drink. A test limits it to 2.2 US standard drinks.
 - Never encourage heavy drinking. The app stores reject it, and so do we.
 - The app contacts no other site and collects nothing. The one exception is the phone app, which reads the app's own website to update itself. The content security policy in `vite.config.ts` and a browser test enforce this.
-- Smart Bar Zero (`…/zero/`) is for all ages: no alcoholic recipes, no link to the other app, no way to switch alcohol on. Browser tests enforce this.
+- Cosmic Zero (`…/zero/`) is for all ages: no alcoholic recipes, no link to the other app, no way to switch alcohol on. Browser tests enforce this.
 - The app never guesses a price. Costs come only from what the person typed, and name what is missing.
 - Amounts guessed from a menu are always called a guess, never the bar's recipe. Photos and PDFs are read on the device and never saved or sent.
 - Removing something offers Undo (`undoPoint`) instead of asking first. Only "Erase everything" asks.
@@ -21,6 +21,7 @@
 ## Where things are
 | To change | Edit |
 | --- | --- |
+| The name of the app | `src/lib/edition.ts`, `src/App.tsx` (the wordmark), `index.html`, both `manifest.webmanifest`, `public/privacy.html`, `capacitor.config.ts`, `strings.xml`, `Info.plist`, `vite.config.ts` (the page head of the zero edition). Leave the old name in the storage keys, the app ID, the cache names, `smartbar://` and the website address: saved data and updates depend on them |
 | A recipe | `src/data/recipes/<base>.ts`; the `pour` format is explained in `src/data/pour.ts` |
 | An ingredient, its swaps or strength | `src/data/ingredients.ts` |
 | Method wording | `src/lib/steps.ts` (steps are generated, not typed per recipe). `src/components/MixMode.tsx` shows them one at a time |
@@ -49,7 +50,7 @@
 | Reading a menu: text to drinks | `src/lib/menuText.ts`, with its words in `src/data/menuWords.ts` |
 | Own ingredients | `OwnItem` in `src/data/types.ts`, looked up by `ingredient()` like any other; names in `src/lib/items.ts`, the sheet in `src/components/ItemSheet.tsx`. Rules about an ingredient ask `kindOf(id)`, not the id |
 | Guessing the amounts | `src/lib/guess.ts`. A test measures it against our own recipes; do not lower its limits |
-| Smart Bar Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
+| Cosmic Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
 | Updates of the phone app | `src/lib/updates.ts` holds the rules, `src/lib/phoneUpdates.ts` the phone's side. `update.json`, made by `vite.config.ts`, lists the files. A merge to `main` reaches every phone, so raise the version only for something people should get. If the web files start to use a phone feature that older installed apps lack, raise `needs` in `shell.json` |
 | App icon shortcuts | `src/lib/shortcuts.ts`, plus `shortcuts.xml` and `Info.plist`; a test keeps them equal |
 | Drink pictures | `src/components/DrinkArt.tsx` |

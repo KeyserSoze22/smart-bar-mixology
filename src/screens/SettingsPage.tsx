@@ -29,7 +29,7 @@ export default function SettingsPage() {
   const restore = async (picked: File | undefined) => {
     if (!picked) return;
     const ok = picked.size <= MAX_BACKUP_BYTES && actions.importData(await picked.text());
-    toast(ok ? 'Backup restored' : 'That file is not a Smart Bar backup');
+    toast(ok ? 'Backup restored' : 'That file is not a Cosmic Cocktails backup');
     if (file.current) file.current.value = ''; // allow choosing the same file again
   };
 
@@ -93,9 +93,9 @@ export default function SettingsPage() {
 
         {!ZERO_EDITION && (
           <section>
-            <h2>Smart Bar Zero</h2>
+            <h2>Cosmic Zero</h2>
             <p>The same app with only the {ZERO_COUNT} alcohol-free drinks, and no age question. Good for families and for anyone who is not drinking. It keeps its own list and settings.</p>
-            <div><a className="button" href={siteUrl(true)} target="_blank" rel="noopener">Open Smart Bar Zero</a></div>
+            <div><a className="button" href={siteUrl(true)} target="_blank" rel="noopener">Open Cosmic Zero</a></div>
           </section>
         )}
 
@@ -103,7 +103,7 @@ export default function SettingsPage() {
           <h2>Your data</h2>
           <p>Your bar, lists, prices, notes and recipes are stored only on this device. There is no account and nothing is sent anywhere.</p>
           <div className="inline">
-            <button type="button" className="button" onClick={async () => { if (!(await saveFile('smart-bar-backup.json', actions.exportData()))) toast('Could not save the backup'); }}>Save a backup</button>
+            <button type="button" className="button" onClick={async () => { if (!(await saveFile('cosmic-cocktails-backup.json', actions.exportData()))) toast('Could not save the backup'); }}>Save a backup</button>
             <button type="button" className="button" onClick={() => file.current?.click()}>Restore a backup</button>
             <input ref={file} type="file" accept="application/json,.json" hidden aria-label="Choose a backup file" onChange={(e) => void restore(e.target.files?.[0])} />
             <ConfirmButton label="Erase everything" confirm="Tap again to erase" onConfirm={actions.eraseAll} />

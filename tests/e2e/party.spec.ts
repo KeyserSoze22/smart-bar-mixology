@@ -1,5 +1,5 @@
 // ============================================================================
-// PARTY MENU, PRICES AND SMART BAR ZERO
+// PARTY MENU, PRICES AND COSMIC ZERO
 // The code is photographed and read the way a guest's phone does it, and the address
 // inside is then opened by a visitor who has never used the app.
 // ============================================================================
@@ -137,10 +137,10 @@ test('prices bottles from the shelf', async ({ page }) => {
   await expect(page.locator('.prices li')).toHaveCount(2); // simple syrup costs pennies
 });
 
-// --- Smart Bar Zero ---------------------------------------------------------
-test('Smart Bar Zero has no age question and no alcohol', async ({ page }) => {
+// --- Cosmic Zero ---------------------------------------------------------
+test('Cosmic Zero has no age question and no alcohol', async ({ page }) => {
   await page.goto('./zero/');
-  await expect(page).toHaveTitle('Smart Bar Zero');
+  await expect(page).toHaveTitle('Cosmic Zero');
   await expect(page.getByRole('link', { name: 'See all 40 drinks, A to Z' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Lab' })).toHaveCount(0);
   // Only filters that lead somewhere.
@@ -158,7 +158,7 @@ test('Smart Bar Zero has no age question and no alcohol', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '../privacy.html');
 });
 
-test('neither saved data nor a backup can switch alcohol on in Smart Bar Zero', async ({ page }) => {
+test('neither saved data nor a backup can switch alcohol on in Cosmic Zero', async ({ page }) => {
   await page.addInitScript(([key]) => localStorage.setItem(key!, JSON.stringify({ version: 1, settings: { show: 'all' } })), [ZERO_KEY]);
   await page.goto('./zero/');
   await expect(page.getByRole('link', { name: 'See all 40 drinks, A to Z' })).toBeVisible();
@@ -214,7 +214,7 @@ test.describe('accessibility', () => {
   }
 
   for (const hash of ['', 'settings', 'learn/zero-proof', 'drink/hot-ginger-lemon']) {
-    test(`Smart Bar Zero /${hash}`, async ({ page }) => {
+    test(`Cosmic Zero /${hash}`, async ({ page }) => {
       await page.goto(`./zero/#/${hash}`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
