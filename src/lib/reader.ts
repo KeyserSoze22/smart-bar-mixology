@@ -16,6 +16,9 @@ const LONG_SIDE = 2400;
 /** Small pictures are enlarged to this, because letters under about 20 pixels are misread. */
 const SHORT_SIDE = 1500;
 
+/** Longest side of the picture shown while reading. */
+const PREVIEW_SIDE = 900;
+
 export type Progress = { step: 'loading' | 'reading'; part: number };
 
 /** The photo could not be opened as a picture. */
@@ -84,8 +87,19 @@ export function flatten(pixels: Uint8ClampedArray, width: number, height: number
   }
 }
 
-async function prepare(photo: Blob): Promise<HTMLCanvasElement> {
+/** A small copy to show on the screen, so the full photo can be let go at once. */
+function copyOf(picture: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
+  const scale = Math.min(1, PREVIEW_SIDE / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  canvas.getContext('2d')?.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+async function prepare(photo: Blob, onPicture: (preview: HTMLCanvasElement) => void): Promise<HTMLCanvasElement> {
   const { picture, width, height, close } = await open(photo);
+  onPicture(copyOf(picture, width, height));
   const scale = Math.min(LONG_SIDE / Math.max(width, height), Math.max(1, SHORT_SIDE / Math.min(width, height)));
   const [w, h] = [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
   const canvas = document.createElement('canvas');
@@ -105,9 +119,9 @@ async function prepare(photo: Blob): Promise<HTMLCanvasElement> {
 }
 
 /** Reads the words in a photo. Stops early, with an AbortError, when asked to. */
-export async function readPhoto(photo: Blob, onProgress: (progress: Progress) => void, signal: AbortSignal): Promise<string> {
+export async function readPhoto(photo: Blob, onPicture: (preview: HTMLCanvasElement) => void, onProgress: (progress: Progress) => void, signal: AbortSignal): Promise<string> {
   onProgress({ step: 'loading', part: 0 });
-  const [{ default: engine }, page] = await Promise.all([import('tesseract.js'), prepare(photo)]);
+  const [{ default: engine }, page] = await Promise.all([import('tesseract.js'), prepare(photo, (preview) => { if (!signal.aborted) onPicture(preview); })]);
   signal.throwIfAborted();
   const folder = new URL(__READER_PATH__, document.baseURI.split('#')[0]).href;
   const starting = engine.createWorker('eng', engine.OEM.LSTM_ONLY, {

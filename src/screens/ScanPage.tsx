@@ -4,7 +4,7 @@
 // the amounts. This screen loads on its own when it is opened, so the rest of the app
 // starts as fast as before.
 // ============================================================================
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
 import { Empty, Icon, Page, tintOf, toast } from '../components/ui';
 import { inSentence } from '../data/ingredients';
@@ -53,6 +53,13 @@ function draftOf({ name, rim }: MenuDrink, { lines, method, style, glass, ice, c
   };
 }
 
+// --- The photo while it is read -----------------------------------------------------
+function Preview({ picture }: { picture: HTMLCanvasElement }) {
+  const frame = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => frame.current?.replaceChildren(picture), [picture]);
+  return <div className="scan" role="img" aria-label="Your photo of the menu" ref={frame} />;
+}
+
 // --- One drink --------------------------------------------------------------------
 function Result({ drink, result, savedAs, onSaved }: { drink: MenuDrink; result: Guess; savedAs?: string | undefined; onSaved: (id: string) => void }) {
   const { units } = useSettings();
@@ -89,7 +96,7 @@ export default function ScanPage() {
   const recipes = useRecipes();
   const [text, setText] = useState(lastText);
   const [typing, setTyping] = useState(false);
-  const [photo, setPhoto] = useState<string | null>(null);
+  const [picture, setPicture] = useState<HTMLCanvasElement | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [problem, setProblem] = useState('');
   const [saved, setSaved] = useState<Record<number, string>>({}); // place on the menu -> recipe
@@ -101,7 +108,6 @@ export default function ScanPage() {
     void dropCameraPhotos(); // one may be left if the app was closed while reading
     return () => stop.current?.abort();
   }, []);
-  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
 
   const results = useMemo(() => readMenu(text, recipes.filter((r) => !r.custom)).flatMap((drink) => {
     const result = guess(drink, recipes.filter((r) => !r.custom));
@@ -117,11 +123,10 @@ export default function ScanPage() {
   const read = async (file: File | undefined) => {
     if (!file) return;
     restart();
-    setPhoto(URL.createObjectURL(file));
     const control = new AbortController();
     stop.current = control;
     try {
-      const found = await readPhoto(file, setProgress, control.signal);
+      const found = await readPhoto(file, setPicture, setProgress, control.signal);
       setText(found.trim());
       if (!found.trim()) setProblem('No words found. Fill the picture with the menu, hold the phone steady and avoid glare.');
     } catch (error) {
@@ -131,7 +136,7 @@ export default function ScanPage() {
       void dropCameraPhotos();
       if (stop.current === control) {
         setProgress(null);
-        setPhoto(null);
+        setPicture(null);
       }
     }
   };
@@ -139,7 +144,7 @@ export default function ScanPage() {
     stop.current?.abort();
     stop.current = null;
     setProgress(null);
-    setPhoto(null);
+    setPicture(null);
   };
   const choose = (input: HTMLInputElement) => {
     void read(input.files?.[0]);
@@ -166,7 +171,7 @@ export default function ScanPage() {
 
       {progress ? (
         <div className="reading">
-          {photo && <div className="scan"><img src={photo} alt="Your photo of the menu" /></div>}
+          {picture && <Preview picture={picture} />}
           <p aria-live="polite">{progress.step === 'loading' ? 'Getting the text reader ready' : 'Reading the menu'}</p>
           <progress max={1} value={progress.step === 'reading' ? progress.part : undefined} aria-label="Progress" />
           <button type="button" className="button" onClick={cancel}>Cancel</button>

@@ -74,11 +74,12 @@ test('says so when a file is not a picture, and can be cancelled', async ({ page
   await page.route('**/reader/**', () => {}); // a connection that never answers
   await choose(page);
   await expect(page.getByText('Getting the text reader ready')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Your photo of the menu' }).locator('canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('button', { name: 'Take a photo' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
-  // Playwright's recorder tries to copy the photo on screen, and our security policy
-  // refuses. Without the recorder (--trace=off) there is no message.
+  // Playwright's recorder tries to copy the photo that is being opened, and our security
+  // policy refuses. Without the recorder (--trace=off) there is no message.
   problems.splice(0, problems.length, ...problems.filter((p) => !p.startsWith("Connecting to 'blob:")));
 });
 

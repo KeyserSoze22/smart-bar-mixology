@@ -75,8 +75,11 @@ photo android-3-reopened
 
 # --- Icon shortcuts: Android must list them, and one must open its own screen from closed
 "$ADB" shell dumpsys shortcut > smoke/shortcuts.txt
+# Written to a file first: "grep | grep -q" fails at random, because the second one stops
+# reading at the first match and the first then reports an error.
+grep -A60 "$APP_ID" smoke/shortcuts.txt > smoke/our-shortcuts.txt || fail "the app has no icon shortcuts"
 for id in random bar list; do
-  grep -A60 "$APP_ID" smoke/shortcuts.txt | grep -q "id=$id," || fail "the \"$id\" icon shortcut is missing"
+  grep -q "id=$id," smoke/our-shortcuts.txt || fail "the \"$id\" icon shortcut is missing"
 done
 "$ADB" shell am force-stop "$APP_ID"
 "$ADB" shell am start -W -a android.intent.action.VIEW -d smartbar://list -n "$APP_ID/.MainActivity" >/dev/null
@@ -110,7 +113,7 @@ tap_text "Take a photo"
 for _ in $(seq 20); do
   sleep 2
   "$ADB" shell dumpsys window > smoke/window.txt
-  if grep mCurrentFocus smoke/window.txt | grep -qi camera; then CAMERA=yes; break; fi
+  if grep -qi 'mCurrentFocus.*camera' smoke/window.txt; then CAMERA=yes; break; fi
 done
 photo android-6-camera
 [ "${CAMERA:-}" = yes ] || fail "the camera did not open"
