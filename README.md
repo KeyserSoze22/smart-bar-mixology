@@ -27,7 +27,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Ratio lab, in Learn:** start from a classic ratio, change the parts, watch the balance move, and save the result as your own recipe.
 - **Your own:** change any drink and keep it as a version next to the original. Swipe to compare them, and choose the main one that lists show. Or start from nothing. Add notes to any drink.
 - **Shopping list, in My bar:** plan several drinks and get one shopping list, grouped by aisle. Bottles you marked low or used up are on it too. Ticked items can go straight into your bar.
-- **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
+- **Plan a party:** say how many come, and get drinks that suit your shelf, the shopping, the ice, and what to prepare ahead. Guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
 - **Scan:** photograph a drinks menu, or choose pictures or a PDF, and get a best guess at how to make each drink. If part of it is hard to read, a second photo fills the gaps. Save the drinks one by one or all at once, and edit any of them. Everything is read on your device and nothing is uploaded.
 - **Printed recipes:** photograph a recipe card or a page of a book, and it keeps its own amounts, method, glass and garnish.
 - **Your bottles:** photograph 3 to 5 bottles at a time, tick what is right, and they are on your shelf. The labels are read on your device.

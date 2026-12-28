@@ -1,6 +1,6 @@
 {
   "name": "cosmic-mixology",
-  "version": "5.10.0",
+  "version": "5.11.0",
   "private": true,
   "type": "module",
   "description": "Brand-neutral cocktail app: balanced recipes, a what-can-I-make bar, a ratio lab, batching and shopping lists. Works offline on web, iOS and Android.",

@@ -47,6 +47,8 @@
 | Random drinks | `src/lib/random.ts` picks, `src/components/Dice.tsx` holds the button and the history, `src/components/Deck.tsx` the swiping |
 | Constellations in "Your sky" | `src/data/constellations.ts` |
 | The share pictures | `src/lib/card.ts` |
+| Planning a party | `src/lib/host.ts` picks the drinks, shares them out and sorts the work; `src/screens/PartyPage.tsx` shows it. The plan is the shopping list (`menu`), never a second copy |
+| Choosing an ingredient | `src/components/IngredientPicker.tsx`; `src/components/products.ts` understands product names |
 | Party menu: what is in the code | `src/lib/party.ts`. Old codes may be printed, so new versions must still read them |
 | Allergens on the guests' menu | `src/data/allergens.ts` |
 | Cost per drink | `src/lib/cost.ts`, `src/components/Cost.tsx` |

@@ -1,6 +1,7 @@
 // ============================================================================
 // MAIN JOURNEYS: what people actually do, start to finish
 // ============================================================================
+import { PRODUCTS } from '../../src/data/menuWords';
 import { readFileSync } from 'node:fs';
 import { expect, HOME, open, tab, test } from './helpers';
 
@@ -110,6 +111,27 @@ test('turns a ratio into a saved recipe, then edits and deletes it', async ({ pa
   await expect(page.getByRole('link', { name: 'Porch Lamp' })).toBeVisible();
 });
 
+/** Product names stand in one file only. */
+const PRODUCT = PRODUCTS['coffee-liqueur']!.split('|')[0]!;
+test('finds an ingredient by the name on the bottle', async ({ page }) => {
+  await open(page, 'edit', { have: ['gin'] });
+  await page.getByRole('button', { name: 'Ingredient 1: London dry gin' }).click();
+  await expect(page.locator('.pick').first()).toContainText('On your shelf');
+  await page.getByLabel('Find an ingredient').fill(PRODUCT);
+  await page.getByRole('button', { name: 'Coffee liqueur' }).click();
+  await expect(page.getByRole('button', { name: 'Ingredient 1: Coffee liqueur' })).toBeVisible();
+  // The phone's Back closes the sheet and stays in the recipe.
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'New recipe' })).toBeVisible();
+  await page.goto('./#/bar');
+  await page.getByRole('button', { name: 'My shelf' }).click();
+  await page.getByLabel('Find an ingredient').fill(PRODUCT);
+  await page.getByRole('button', { name: 'Coffee liqueur' }).click();
+  await expect(page.getByRole('button', { name: 'Coffee liqueur' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('writes a recipe by hand in milliliters, with soda added last', async ({ page }) => {
   await open(page, 'edit', { settings: { units: 'ml' } });
   await page.getByLabel('Name').fill('Garden Fizz');
@@ -120,7 +142,8 @@ test('writes a recipe by hand in milliliters, with soda added last', async ({ pa
   await expect(amount).toHaveValue('0.05');
   await amount.fill('45');
   await page.getByRole('button', { name: 'Add ingredient' }).click();
-  await page.getByLabel('Ingredient 4').selectOption('soda-water');
+  await page.getByLabel('Find an ingredient').fill('soda w');
+  await page.getByRole('button', { name: 'Soda water', exact: true }).click();
   await page.getByLabel('Measure 4').selectOption('oz');
   await page.getByLabel('Amount 4').fill('90');
   await page.getByRole('button', { name: 'Save recipe' }).click();

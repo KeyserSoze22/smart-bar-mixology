@@ -18,6 +18,8 @@ export interface Batch {
   jugOz: number;
   /** How long it keeps in the fridge, limited by the most fragile part. */
   keeps: string;
+  /** It keeps for days, so it can be made well before a party. */
+  early: boolean;
 }
 
 /** Whether a pitcher version makes sense at all. */
@@ -44,5 +46,5 @@ export function batch(recipe: Recipe, servings: number): Batch {
       : has((l) => ingredient(l.id).aisle === 'wine')
         ? 'Keeps about 2 weeks in the fridge.'
         : 'Keeps for weeks in the fridge or freezer.';
-  return { jug, perGlass, waterOz: waterOz * servings, jugOz: (mixOz + waterOz) * servings, keeps };
+  return { jug, perGlass, waterOz: waterOz * servings, jugOz: (mixOz + waterOz) * servings, keeps, early: keeps.startsWith('Keeps') };
 }

@@ -110,10 +110,17 @@ export interface Saved {
   prices: Prices;
   /** Title of the party menu. */
   party: string;
+  /** How many people come, and how many drinks to plan for each. */
+  guests: number;
+  each: number;
   /** The home page as the person arranged it. null is the standard one. */
   home: Widget[] | null;
   settings: Settings;
 }
+
+/** Limits for planning a party. */
+export const GUESTS = { least: 1, most: 50 };
+export const EACH = { least: 1, most: 5 };
 
 export const EMPTY: Saved = {
   version: 1,
@@ -134,6 +141,8 @@ export const EMPTY: Saved = {
   tried: {},
   prices: {},
   party: '',
+  guests: 6,
+  each: 3,
   home: null,
   settings: { language: 'en', units: 'oz', region: 'us', currency: 'USD', look: 'cosmic', theme: 'dark', textSize: 'normal', lessMotion: false, sky: true, swipe: true, goOn: true, remember: true, strongest: null, servings: 1, keepAwake: false, haptics: true, sound: true, autoUpdate: true, calories: true, avoid: [], start: '', view: 'list', offer: true, show: null },
 };
@@ -295,6 +304,8 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
     tried,
     prices,
     party: text(input.party, 40),
+    guests: Math.round(number(input.guests, GUESTS.least, GUESTS.most, EMPTY.guests)),
+    each: Math.round(number(input.each, EACH.least, EACH.most, EMPTY.each)),
     home: sanitizeHome(input.home),
     settings: {
       language: oneOf(s.language, keys(LANGUAGES), 'en'),

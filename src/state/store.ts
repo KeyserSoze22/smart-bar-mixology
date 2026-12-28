@@ -199,6 +199,8 @@ export const actions = {
   /** null goes back to the standard home page. */
   setHome: (home: Widget[] | null) => update({ home }),
   setParty: (party: string) => update({ party: party.slice(0, 40) }),
+  /** The whole plan at once: who comes, and how many of each drink. */
+  planParty: (plan: { guests?: number; each?: number; menu?: Saved['menu'] }) => update(plan),
   /** Returns the recipe as it was saved: with another name if a drink already had this one. */
   saveRecipe: (recipe: Recipe): Recipe => {
     const named = { ...recipe, name: freeName(recipe.name, taken(state.custom, recipe.id)) };
