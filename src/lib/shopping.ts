@@ -7,6 +7,7 @@ import { AISLE_LABELS, ingredient } from '../data/ingredients';
 import type { Aisle, Recipe } from '../data/types';
 import { shelfId } from './match';
 import { formatVolume, volumeOz, type UnitSystem } from './units';
+import { t } from './language';
 
 /** How many slices come out of one fruit. */
 export const SLICES_PER_FRUIT = 8;
@@ -72,7 +73,7 @@ export function shoppingList(menu: MenuEntry[], have: ReadonlySet<string>, syste
       const name = FRUIT.has(id) && buy !== '1' ? PLURAL[item.name]! : item.name;
       return { id, name, buy, uses, aisle: item.aisle, have: have.has(id) };
     })
-    .sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name));
+    .sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || t(a.name).localeCompare(t(b.name)));
 }
 
 /** Plain text, one item per line, so it pastes cleanly into any notes app. */

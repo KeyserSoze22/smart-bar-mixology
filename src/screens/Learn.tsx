@@ -13,7 +13,7 @@ import type { Recipe } from '../data/types';
 import { RECIPES } from '../data/recipes';
 import { tap } from '../lib/device';
 import { inUnits } from '../lib/guideText';
-import { normalize } from '../lib/search';
+import { both, normalize } from '../lib/search';
 import { actions, useDrinks, useSaved } from '../state/store';
 
 /** Drinks that stand for a guide. */
@@ -53,7 +53,7 @@ function Index({ guides, zero }: { guides: Guide[]; zero: boolean }) {
   const [text, setText] = useState('');
   const words = normalize(text).split(' ').filter(Boolean);
   const found = words.length ? guides.flatMap((guide) => guide.entries.flatMap((entry) => {
-    const [title, all] = [normalize(entry.title), normalize([entry.title, entry.text, entry.tag, guide.title, ...(entry.points ?? [])].join(' '))];
+    const [title, all] = [normalize(both(entry.title)), normalize([entry.title, entry.text, entry.tag, guide.title, ...(entry.points ?? [])].map((x) => both(x ?? '')).join(' '))];
     return words.every((w) => all.includes(w)) ? [{ guide, entry, rank: words.every((w) => title.includes(w)) ? 0 : 1 }] : [];
   })).sort((a, b) => a.rank - b.rank) : [];
   return (

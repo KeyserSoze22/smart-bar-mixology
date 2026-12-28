@@ -2,12 +2,13 @@
 // APP SHELL
 // Navigation, theme, the first-run age question, and choosing the screen.
 // ============================================================================
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState, useRef, type MouseEvent, type ReactNode } from 'react';
 import { useDice } from './components/Dice';
 import { DrinkArt } from './components/DrinkArt';
 import { APP_NAME, ZERO_EDITION } from './lib/edition';
 import { Icon, Toast, toast, type IconName } from './components/ui';
 import { keepScreenOn, matchStatusBar, onNewVersion, updatesItself } from './lib/device';
+import { language, loadLanguage } from './lib/language';
 import { applyLook } from './lib/look';
 import { prefersLessMotion } from './lib/motion';
 import { skyAt } from './lib/sky';
@@ -121,7 +122,23 @@ function AgeQuestion({ invited }: { invited: boolean }) {
   );
 }
 
+/** Everything is drawn anew in another language, because text can be anywhere. */
 export function App() {
+  const { language: wanted } = useSaved().settings;
+  const [shown, setShown] = useState(language);
+  useEffect(() => {
+    let current = true;
+    void loadLanguage(wanted).then(() => {
+      if (!current) return;
+      setShown(language());
+      if (language() !== wanted) toast('That language is not on this device yet. Connect to the internet and open the app again.');
+    });
+    return () => { current = false; };
+  }, [wanted]);
+  return <Screens key={shown} />;
+}
+
+function Screens() {
   const route = useRoute();
   const { settings, menu } = useSaved();
   const { look, textSize, lessMotion, sky } = settings;

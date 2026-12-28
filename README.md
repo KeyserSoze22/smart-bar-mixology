@@ -31,6 +31,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Scan:** photograph a drinks menu, or choose pictures or a PDF, and get a best guess at how to make each drink. If part of it is hard to read, a second photo fills the gaps. Save the drinks one by one or all at once, and edit any of them. Everything is read on your device and nothing is uploaded.
 - **Printed recipes:** photograph a recipe card or a page of a book, and it keeps its own amounts, method, glass and garnish.
 - **Your bottles:** photograph 3 to 5 bottles at a time, tick what is right, and they are on your shelf. The labels are read on your device.
+- **English or Spanish:** choose in Settings. English is the default, and drinks keep their names.
 - **Cost:** type what you paid and see what a drink, or the whole party, costs.
 - **Cosmic Zero:** the same app with only the 40 alcohol-free drinks and no age question.
 - **Learn:** 14 guides with one search: first bottles, techniques with timers, ratios, syrups, how long things keep, hosting a party and more.

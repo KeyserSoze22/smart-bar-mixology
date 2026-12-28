@@ -6,6 +6,7 @@
 // file somebody else made. sanitize() never trusts it: anything with the wrong
 // type, an unknown ingredient or an absurd size is dropped, and the rest is kept.
 // ============================================================================
+import { LANGUAGES, type Language } from '../lib/language';
 import { ALLERGEN_LABELS, type Allergen } from '../data/allergens';
 import { AISLE_LABELS, ingredient, INGREDIENTS, isFizzy, isIngredient as known, setOwnItems } from '../data/ingredients';
 import { GLASSES } from '../data/glassware';
@@ -38,6 +39,8 @@ export const MOST_SERVINGS = 12;
 export const GRAMS = { least: 7, any: 31 };
 
 export interface Settings {
+  /** English unless changed here, whatever the device says. */
+  language: Language;
   units: UnitSystem;
   region: Region;
   currency: Currency;
@@ -132,7 +135,7 @@ export const EMPTY: Saved = {
   prices: {},
   party: '',
   home: null,
-  settings: { units: 'oz', region: 'us', currency: 'USD', look: 'cosmic', theme: 'dark', textSize: 'normal', lessMotion: false, sky: true, swipe: true, goOn: true, remember: true, strongest: null, servings: 1, keepAwake: false, haptics: true, sound: true, autoUpdate: true, calories: true, avoid: [], start: '', view: 'list', offer: true, show: null },
+  settings: { language: 'en', units: 'oz', region: 'us', currency: 'USD', look: 'cosmic', theme: 'dark', textSize: 'normal', lessMotion: false, sky: true, swipe: true, goOn: true, remember: true, strongest: null, servings: 1, keepAwake: false, haptics: true, sound: true, autoUpdate: true, calories: true, avoid: [], start: '', view: 'list', offer: true, show: null },
 };
 
 export const MAX_RECENT = 8;
@@ -294,6 +297,7 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
     party: text(input.party, 40),
     home: sanitizeHome(input.home),
     settings: {
+      language: oneOf(s.language, keys(LANGUAGES), 'en'),
       units: oneOf(s.units, ['oz', 'ml', 'cl'] as const, 'oz'),
       region: oneOf(s.region, ['us', 'uk', 'au'] as const, 'us'),
       currency: oneOf(s.currency, CURRENCIES, currency),

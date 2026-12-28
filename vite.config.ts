@@ -12,6 +12,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -144,7 +145,9 @@ function zeroHead(): Plugin {
 export default defineConfig(({ mode }) => ({
   base: './',
   publicDir: mode === 'zero' ? 'public-zero' : 'public',
-  plugins: [react(), contentSecurityPolicy(mode === 'zero'), ...(mode === 'zero' ? [zeroHead()] : [textReader(), updateList()]), ...(mode === 'native' ? [] : [offlineWorker(mode === 'zero')])],
+  // Every element passes src/languages/jsx-runtime.ts, which puts the chosen language on the screen.
+  resolve: { alias: { '@languages': fileURLToPath(new URL('./src/languages', import.meta.url)) } },
+  plugins: [react({ jsxImportSource: '@languages' }), contentSecurityPolicy(mode === 'zero'), ...(mode === 'zero' ? [zeroHead()] : [textReader(), updateList()]), ...(mode === 'native' ? [] : [offlineWorker(mode === 'zero')])],
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __READER_PATH__: JSON.stringify(READER), __PDF_PATH__: JSON.stringify(READER + PDF), __ZERO_EDITION__: JSON.stringify(mode === 'zero'), __SELF_UPDATE__: JSON.stringify(mode !== 'zero' && process.env.STORE_BUILD !== '1') },
   build: { target: 'es2022', assetsInlineLimit: 0, outDir: mode === 'zero' ? 'dist/zero' : 'dist' },
   test: { include: ['tests/unit/**/*.test.{ts,tsx}'] },

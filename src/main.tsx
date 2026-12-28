@@ -9,6 +9,7 @@ import './styles/app.css';
 import { App } from './App';
 import { Rescue } from './components/Rescue';
 import { setUpDevice, updatesItself } from './lib/device';
+import { loadLanguage } from './lib/language';
 import { applyLook } from './lib/look';
 import { followMouse } from './lib/tilt';
 import { startAt } from './state/router';
@@ -22,7 +23,7 @@ void loadState().then(async () => {
   if (await (await updates)?.openIfReady().catch(() => false)) return;
   const settings = getSettings();
   const { show, start } = settings;
-  await applyLook(settings); // so the first picture is already in the chosen theme
+  await Promise.all([applyLook(settings), loadLanguage(settings.language)]); // so the first picture is already right
   if (show !== null) startAt(start);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

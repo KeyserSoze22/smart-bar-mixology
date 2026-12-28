@@ -63,16 +63,16 @@ test('the age question passes too', async ({ page }) => {
   expect(violations.map((v) => v.id)).toEqual([]);
 });
 
-// In halves because Safari refuses more than 200 address changes in 10 seconds,
-// and each drink needs two.
-for (const half of [0, 1]) {
-  test(`every drink opens, half ${half + 1}`, async ({ page }) => {
+// In quarters because Safari refuses more than 200 address changes in 10 seconds and each
+// drink needs two, and because half of them took GitHub's slowest machine a whole minute.
+for (const quarter of [0, 1, 2, 3]) {
+  test(`every drink opens, quarter ${quarter + 1}`, async ({ page }) => {
     test.setTimeout(60_000);
     await open(page, 'all');
     await expect.poll(() => page.locator('.index-rows a').count()).toBeGreaterThan(150); // the first screenful is drawn before the rest
     const all = await page.locator('.index-rows a').evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
-    const middle = Math.ceil(all.length / 2);
-    for (const link of half === 0 ? all.slice(0, middle) : all.slice(middle)) {
+    const size = Math.ceil(all.length / 4);
+    for (const link of all.slice(quarter * size, (quarter + 1) * size)) {
       await page.evaluate((to) => { location.hash = to; }, link);
       await expect(page.locator('.hero')).toBeVisible();
       await page.evaluate(() => { location.hash = '#/learn'; });

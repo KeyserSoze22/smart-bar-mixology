@@ -13,6 +13,7 @@ import { APP_NAME } from './edition';
 import { inSentence } from '../data/ingredients';
 import type { Analysis } from './strength';
 import { formatLine, type UnitSystem } from './units';
+import { t } from './language';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -130,7 +131,7 @@ export async function drawCard(recipe: Recipe, analysis: Analysis, units: UnitSy
   if (servings > 1) {
     pen.fillStyle = INK_2;
     pen.font = `500 36px ${BODY}`;
-    pen.fillText(`For ${servings} drinks`, WIDTH / 2, 808);
+    pen.fillText(t(`For ${servings} drinks`), WIDTH / 2, 808);
     top = 842;
   }
 
@@ -147,7 +148,7 @@ export async function drawCard(recipe: Recipe, analysis: Analysis, units: UnitSy
   }
 
   // --- Amounts and ingredients. Long lists get smaller rows.
-  const lines = recipe.lines.map((l) => [formatLine(l, units, servings), `${ingredient(l.id).name}${l.optional ? ' (optional)' : ''}`] as const);
+  const lines = recipe.lines.map((l) => [t(formatLine(l, units, servings)), t(`${ingredient(l.id).name}${l.optional ? ' (optional)' : ''}`)] as const);
   const row = Math.min(62, (1262 - top - 40) / lines.length);
   const size = Math.min(40, row * 0.72);
   pen.font = `700 ${size}px ${BODY}`;
@@ -194,7 +195,7 @@ export async function drawMenu(title: string, drinks: Recipe[], code: boolean[][
       fit(pen, drink.name, (s) => `700 ${s}px ${BODY}`, size, WIDTH - EDGE * 2);
       pen.fillText(drink.name, WIDTH / 2, y);
       pen.fillStyle = INK_2;
-      const parts = [...new Set(drink.lines.map((l) => l.id))].filter((id) => id !== 'water').map(inSentence).join(', ');
+      const parts = [...new Set(drink.lines.map((l) => l.id))].filter((id) => id !== 'water').map((id) => t(inSentence(id))).join(', ');
       fit(pen, parts, (s) => `400 ${s}px ${BODY}`, size * 0.72, WIDTH - EDGE * 2);
       pen.fillText(parts, WIDTH / 2, y + size * 0.92);
     }

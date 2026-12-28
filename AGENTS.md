@@ -17,6 +17,8 @@
 - Removing something offers Undo (`undoPoint`) instead of asking first. Only "Erase everything" asks.
 - All movement sits inside `prefers-reduced-motion: no-preference`. Nothing may depend on an animation finishing.
 - Screen text is US English, plain and short. No emoji.
+- Other languages: text stays in English in the source, and `src/languages/<code>.json` holds the translation with the English as the key. `src/languages/jsx-runtime.ts` puts it on the screen, so screens never call a translate function; only text that is drawn or sent does (`t()` in `src/lib/language.ts`). After changing or adding text run `node scripts/collect-text.mjs --list es` and translate what it prints; a unit test fails while something is missing. Parts that change are `{0}`, `{1}`. English is always the default. Mark what a person typed with `translate="no"` where it could be mistaken for app text.
+- A new language: a file in `src/languages`, one line each in `LANGUAGES`, `FILES` and `AND` (`src/lib/language.ts`), its small words in `SMALL` (`src/lib/search.ts`), and its code in `scripts/check-size.mjs` and `scripts/collect-text.mjs`.
 
 ## Where things are
 | To change | Edit |

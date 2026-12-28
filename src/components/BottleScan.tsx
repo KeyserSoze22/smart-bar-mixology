@@ -14,7 +14,7 @@ import { CLEAR, findBottles } from '../lib/bottles';
 import { dropCameraPhotos, isNative, tap } from '../lib/device';
 import { matchRecipe, shelfId, STOCKABLE } from '../lib/match';
 import { NotAPicture, readBottles, type Progress } from '../lib/reader';
-import { normalize } from '../lib/search';
+import { both, normalize } from '../lib/search';
 import { go } from '../state/router';
 import { actions, undoPoint, useDrinks, useSaved, useSetOf } from '../state/store';
 import { Preview } from './Preview';
@@ -56,7 +56,7 @@ export default function BottleScan({ children }: { children: ReactNode }) {
   const clear = fresh.filter((id) => found[id] === undefined || found[id] >= CLEAR);
   const unsure = fresh.filter((id) => !clear.includes(id));
   const ticked = fresh.filter(isOn);
-  const matches = query.trim() ? [...STOCKABLE, ...saved.items.map((i) => i.id)].filter((id) => allowed(id) && !ids.includes(id) && !have.has(id) && normalize(ingredient(id).name).includes(normalize(query))).slice(0, 8) : [];
+  const matches = query.trim() ? [...STOCKABLE, ...saved.items.map((i) => i.id)].filter((id) => allowed(id) && !ids.includes(id) && !have.has(id) && normalize(both(ingredient(id).name)).includes(normalize(query))).slice(0, 8) : [];
 
   // --- Reading ------------------------------------------------------------------
   const read = async (files: File[]) => {

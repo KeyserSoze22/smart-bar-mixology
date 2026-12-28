@@ -13,7 +13,7 @@ import { packOf } from '../lib/cost';
 import { tap } from '../lib/device';
 import { lastBarView, rememberBarView, type BarView } from '../lib/barView';
 import { bestNextBuys, matchRecipe, shelfId, STOCKABLE, type Match } from '../lib/match';
-import { normalize } from '../lib/search';
+import { both, normalize } from '../lib/search';
 import { actions, levelOf, undoPoint, useDrinks, useSaved, useSetOf } from '../state/store';
 
 const ItemSheet = lazy(() => import('../components/ItemSheet'));
@@ -62,7 +62,7 @@ export function MyBar() {
   const priced = all.filter((id) => have.has(id) && packOf(id));
   // A few are in no recipe here. They show once they are ticked or looked for.
   const listed = new Set([...useful, ...own.map((i) => i.id), ...(query.trim() ? all : saved.have)]);
-  const shelf = all.filter((id) => listed.has(id) && normalize(ingredient(id).name).includes(normalize(query)));
+  const shelf = all.filter((id) => listed.has(id) && normalize(both(ingredient(id).name)).includes(normalize(query)));
 
   /** Ticks an ingredient and says how many drinks that opened up. */
   const toggle = (id: string) => {

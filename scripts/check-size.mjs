@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const LIMITS = { js: 160, css: 15 }; // KB to start the app, for each edition
+const LANGUAGE = 90; // KB for one language, fetched only when it is chosen
 const LATER = 96; // KB of script fetched only when used: the ratio lab, themes, guides, tips, settings, the home page editor, reading menus, recipes, bottles and PDFs, your taste, and phone features
 
 let tooBig = false;
@@ -27,7 +28,10 @@ for (const folder of ['dist', 'dist/zero']) {
     const start = files.filter((name) => page.includes(name));
     if (!start.length) throw new Error(`No .${type} files in ${folder}. Run npm run build first.`);
     check(folder, type, start, limit);
-    if (type === 'js') check(folder, 'js for later', files.filter((name) => !start.includes(name)), LATER);
+    if (type !== 'js') continue;
+    const languages = files.filter((name) => /^(es)-/.test(name));
+    for (const name of languages) check(folder, `language ${name.slice(0, 2)}`, [name], LANGUAGE);
+    check(folder, 'js for later', files.filter((name) => !start.includes(name) && !languages.includes(name)), LATER);
   }
 }
 if (tooBig) {
