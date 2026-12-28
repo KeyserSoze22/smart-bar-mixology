@@ -5,7 +5,10 @@
 // ============================================================================
 import { describe, expect, it } from 'vitest';
 import { GLASSES } from '../../src/data/glassware';
-import { GUIDES } from '../../src/data/guides';
+import { needsAny, type Allergen } from '../../src/data/allergens';
+import { GUIDES, guidesFor } from '../../src/data/guides';
+import { inUnits } from '../../src/lib/guideText';
+import { sanitize } from '../../src/state/saved';
 import { isFizzy, INGREDIENTS, ingredient, inSentence } from '../../src/data/ingredients';
 import { RECIPES } from '../../src/data/recipes';
 import { analyse, analyseRecipe, balance } from '../../src/lib/strength';
@@ -103,6 +106,37 @@ describe('dilution model', () => {
       expect(abv, id).toBeLessThanOrEqual(20.5);
     }
   });
+});
+
+it('guides lead to drinks and ingredients that exist, and suit what is on show', () => {
+  for (const zero of [false, true]) {
+    const guides = guidesFor(zero);
+    expect(guides.length).toBe(zero ? GUIDES.filter((g) => !g.adults).length : GUIDES.length);
+    for (const g of guides) {
+      expect(new Set(g.entries.map((e) => e.title)).size, g.id).toBe(g.entries.length);
+      for (const e of g.entries) {
+        for (const id of e.drinks ?? []) expect(RECIPES.some((r) => r.id === id), `${e.title}: ${id}`).toBe(true);
+        if (e.makes) expect(RECIPES.some((r) => r.lines.some((l) => l.id === e.makes)), e.title).toBe(true);
+        if (zero) expect(e.adults, e.title).toBeUndefined();
+      }
+    }
+  }
+});
+
+it('shows amounts in the guides in the chosen units', () => {
+  expect(inUnits('1½ oz, ¼ oz and 12 oz of ice', 'ml')).toBe('45 ml, 7.5 ml and 360 ml of ice');
+  expect(inUnits('The ounce, or oz', 'cl')).toBe('The ounce, or oz');
+  expect(inUnits('2 oz', 'oz')).toBe('2 oz');
+});
+
+it('leaves out drinks that need something, but not those that can do without it', () => {
+  const out = (avoid: Allergen[]) => RECIPES.filter((r) => needsAny(r, avoid)).map((r) => r.id);
+  expect(out([])).toEqual([]);
+  expect(out(['egg'])).toContain('pisco-sour');
+  expect(out(['egg'])).not.toContain('whiskey-sour'); // the egg white is optional there
+  expect(out(['nuts'])).toContain('mai-tai');
+  expect(out(['fish'])).toContain('bloody-mary');
+  expect(sanitize({ version: 1, settings: { avoid: ['egg', 'egg', 'sand', 7, 'toString'], start: 'settings' } }).settings).toMatchObject({ avoid: ['egg'], start: '' });
 });
 
 it('uses US spelling in everything people read', () => {

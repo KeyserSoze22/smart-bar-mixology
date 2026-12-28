@@ -55,8 +55,9 @@ export const TASTE_LABELS: Record<Taste, string> = {
 };
 
 /** Practical groups worked out from the recipe itself. */
-export type Need = 'few' | 'crowd' | 'noshaker';
+export type Need = 'original' | 'few' | 'crowd' | 'noshaker';
 export const NEED_LABELS: Record<Need, string> = {
+  original: 'The originals, before 1920',
   few: 'Three ingredients or fewer',
   crowd: 'A crowd',
   noshaker: 'No shaker needed',

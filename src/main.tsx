@@ -10,7 +10,8 @@ import { App } from './App';
 import { Rescue } from './components/Rescue';
 import { setUpDevice, updatesItself } from './lib/device';
 import { followMouse } from './lib/tilt';
-import { loadState } from './state/store';
+import { startAt } from './state/router';
+import { getSettings, loadState } from './state/store';
 
 setUpDevice();
 followMouse();
@@ -18,6 +19,8 @@ followMouse();
 const updates = __SELF_UPDATE__ && updatesItself ? import('./lib/phoneUpdates') : null;
 void loadState().then(async () => {
   if (await (await updates)?.openIfReady().catch(() => false)) return;
+  const { show, start } = getSettings();
+  if (show !== null) startAt(start);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <Rescue>

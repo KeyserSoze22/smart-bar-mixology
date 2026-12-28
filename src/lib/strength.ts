@@ -10,6 +10,7 @@
 // ============================================================================
 import { ingredient } from '../data/ingredients';
 import type { Line, Method, Recipe, Role } from '../data/types';
+import { calories, GRAMS_PER_OZ_ALCOHOL } from './energy';
 import { volumeOz } from './units';
 
 export type Region = 'us' | 'uk' | 'au';
@@ -20,9 +21,6 @@ export const REGIONS: Record<Region, { grams: number; one: string; many: string;
   uk: { grams: 8, one: 'unit', many: 'units', title: 'Alcohol units', label: 'United Kingdom (8 g)' },
   au: { grams: 10, one: 'standard drink', many: 'standard drinks', title: 'Standard drinks', label: 'Australia (10 g)' },
 };
-
-/** One US fluid ounce of pure alcohol weighs about 23.3 grams. */
-const GRAMS_PER_OZ_ALCOHOL = 23.3;
 
 /** Water added by mixing, as a fraction of the starting volume. abv is 0 to 1. */
 export function dilution(method: Method, abv: number): number {
@@ -55,6 +53,7 @@ export interface Analysis {
   alcoholGrams: number;
   sugar: number;
   acid: number;
+  kcal: number;
   byRole: { role: Role; oz: number }[];
 }
 
@@ -69,11 +68,13 @@ export function analyse(lines: Line[], method: Method): Analysis {
   let sideAlcohol = 0;
   let sugar = 0;
   let acid = 0;
+  let kcal = 0;
   const roles = new Map<Role, number>();
 
   for (const line of lines) {
     // Optional parts are left out, and a rinse is mostly poured away.
     if (line.optional || line.when === 'rinse') continue;
+    kcal += calories(line);
     const item = ingredient(line.id);
     const oz = volumeOz(line);
     const alcohol = (oz * item.abv) / 100;
@@ -105,6 +106,7 @@ export function analyse(lines: Line[], method: Method): Analysis {
     alcoholGrams: (alcohol + sideAlcohol) * GRAMS_PER_OZ_ALCOHOL,
     sugar,
     acid,
+    kcal,
     byRole: ROLE_ORDER.filter((role) => roles.has(role)).map((role) => ({ role, oz: roles.get(role)! })),
   };
 }

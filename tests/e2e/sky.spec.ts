@@ -36,7 +36,7 @@ test('a recipe you try lights a star, and stays after a reload', async ({ page }
 test('a random drink respects the filters, and Back returns to the list', async ({ page }) => {
   await open(page, 'all');
   await page.getByRole('group', { name: 'Base' }).getByRole('button', { name: 'Zero-proof' }).click();
-  await page.getByRole('button', { name: 'Surprise me' }).click();
+  await page.getByRole('button', { name: 'Pick one for me' }).click();
   await expect(page.locator('.stats')).toContainText('None');
   await expect(page.locator('.warp')).toHaveCount(0); // the animation cleans up after itself
   await page.goBack();

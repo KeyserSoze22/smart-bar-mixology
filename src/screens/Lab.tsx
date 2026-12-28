@@ -3,7 +3,6 @@
 // ============================================================================
 import { blend } from '../lib/blend';
 import { useState } from 'react';
-import { DiceButton } from '../components/Dice';
 import { DrinkArt } from '../components/DrinkArt';
 import { BalanceMeter, Icon, Page, RatioBar, Stats, Stepper, tintOf } from '../components/ui';
 import { ingredient } from '../data/ingredients';
@@ -55,7 +54,7 @@ export function Lab() {
   };
 
   return (
-    <Page title="Ratio lab" actions={<DiceButton />}>
+    <Page title="Ratio lab">
       <p className="lead">Most cocktails follow one of a few ratios. Pick one, swap the parts and make it yours.</p>
       <a className="panel scan-link" href="#/scan"><Icon name="camera" /><span><b>Seen a drink on a menu?</b><small>Take a photo or open its PDF, and get a best guess at the recipe.</small></span><Icon name="next" /></a>
       <div className="scroller" role="group" aria-label="Formula">

@@ -1,8 +1,8 @@
 // ============================================================================
 // THE RANDOM BUTTON AND ITS HISTORY
-// The same button sits at the top of every main screen and every drink. Each tap opens a
-// new address, so Back returns to the drink before; the history reaches further back
-// and is still there after the app was closed. Swiping (Deck.tsx) walks through both.
+// The button sits on the Random tab, and nowhere else. Each tap opens a new address, so Back
+// returns to the drink before; the history reaches further back and is still there after the
+// app was closed. Swiping (Deck.tsx) walks through both.
 // ============================================================================
 import type { ReactNode } from 'react';
 import { BASE_LABELS, PICK_LABELS, STYLE_LABELS } from '../data/labels';
@@ -85,11 +85,6 @@ export function useDice({ from, current, plain }: Options): (show?: (address: st
 }
 
 const Dice = ({ onClick }: { onClick: () => void }) => <span className="dice"><IconButton icon="dice" label="Surprise me" onClick={onClick} /></span>;
-
-export function DiceButton(options: Options) {
-  const roll = useDice(options);
-  return <Dice onClick={() => roll()} />;
-}
 
 /**
  * Any drink as a card in a deck. On the left is another random drink. On the right is

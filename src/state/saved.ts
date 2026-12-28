@@ -6,6 +6,7 @@
 // file somebody else made. sanitize() never trusts it: anything with the wrong
 // type, an unknown ingredient or an absurd size is dropped, and the rest is kept.
 // ============================================================================
+import { ALLERGEN_LABELS, type Allergen } from '../data/allergens';
 import { AISLE_LABELS, ingredient, INGREDIENTS, isFizzy, isIngredient as known, setOwnItems } from '../data/ingredients';
 import { GLASSES } from '../data/glassware';
 import { BASE_LABELS, METHOD_LABELS, STYLE_LABELS } from '../data/labels';
@@ -14,10 +15,15 @@ import { CURRENCIES, currencyOf, packOf, type Currency, type Prices } from '../l
 import { distinctItems } from '../lib/items';
 import type { Region } from '../lib/strength';
 import type { UnitSystem } from '../lib/units';
+import { sanitizeHome, type Widget } from '../lib/widgets';
 
 export type Theme = 'auto' | 'light' | 'dark';
 /** What you thought of a drink you have tried. */
 export type Verdict = 'no' | 'good' | 'great';
+
+/** Screens the app can open with. The empty word is Home. */
+export const STARTS = { '': 'Home', random: 'A random drink', bar: 'My bar', list: 'Shopping list' } as const;
+export type Start = keyof typeof STARTS;
 
 /** What the random button chooses from. */
 export type Pick = 'all' | 'ready' | 'new';
@@ -33,6 +39,12 @@ export interface Settings {
   sound: boolean;
   /** Phone apps only: fetch newer versions from the app's own website. */
   autoUpdate: boolean;
+  /** Whether drinks show their calories. */
+  calories: boolean;
+  /** Drinks that need one of these are left out of lists and random picks. */
+  avoid: Allergen[];
+  /** The screen the app opens with. */
+  start: Start;
   /** How the list of all drinks looks. */
   view: 'list' | 'cards';
   /** Whether the home page still offers to install the app. */
@@ -69,6 +81,8 @@ export interface Saved {
   prices: Prices;
   /** Title of the party menu. */
   party: string;
+  /** The home page as the person arranged it. null is the standard one. */
+  home: Widget[] | null;
   settings: Settings;
 }
 
@@ -91,7 +105,8 @@ export const EMPTY: Saved = {
   tried: {},
   prices: {},
   party: '',
-  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', keepAwake: false, haptics: true, sound: true, autoUpdate: true, view: 'list', offer: true, show: null },
+  home: null,
+  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', keepAwake: false, haptics: true, sound: true, autoUpdate: true, calories: true, avoid: [], start: '', view: 'list', offer: true, show: null },
 };
 
 export const MAX_RECENT = 8;
@@ -251,6 +266,7 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
     tried,
     prices,
     party: text(input.party, 40),
+    home: sanitizeHome(input.home),
     settings: {
       units: oneOf(s.units, ['oz', 'ml', 'cl'] as const, 'oz'),
       region: oneOf(s.region, ['us', 'uk', 'au'] as const, 'us'),
@@ -260,6 +276,9 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
       haptics: s.haptics !== false,
       sound: s.sound !== false,
       autoUpdate: s.autoUpdate !== false,
+      calories: s.calories !== false,
+      avoid: strings(s.avoid, 20).filter((a): a is Allergen => Object.hasOwn(ALLERGEN_LABELS, a)),
+      start: oneOf(s.start, keys(STARTS), ''),
       offer: s.offer !== false,
       view: oneOf(s.view, ['list', 'cards'] as const, 'list'),
       show: s.show === 'all' || s.show === 'zero' ? s.show : null,

@@ -21,3 +21,6 @@ function guessBase(lines: Line[]): Base {
 
 /** Checks a recipe and gives it an address and a base. Null if it cannot be used. */
 export const finishRecipe = (recipe: Partial<Recipe>, lines: Line[], id = newId('my', recipe.name ?? '')): Recipe | null => sanitizeRecipe({ ...recipe, id, base: guessBase(lines), lines });
+
+/** How the description of a drink made from a menu begins. */
+export const FROM_MENU = 'A best guess from a menu';

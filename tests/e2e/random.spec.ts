@@ -1,6 +1,6 @@
 // ============================================================================
 // RANDOM DRINKS
-// The dice on every screen, going back, and the history that outlives a visit.
+// The Random tab and its dice, going back, and the history that outlives a visit.
 // ============================================================================
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
@@ -9,10 +9,10 @@ import { expect, HOME, KEY, open, tab, test } from './helpers';
 
 const dice = (page: Page) => page.getByRole('button', { name: 'Surprise me' });
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
-/** Taps the dice and returns the name of the drink that opened. */
+/** Taps the Random tab, or its dice when it is open, and returns the name of the drink that opened. */
 async function roll(page: Page): Promise<string> {
   const before = page.url();
-  await dice(page).click();
+  await (before.includes('#/random/') ? dice(page) : tab(page, 'Random')).click();
   await expect(page).not.toHaveURL(before);
   await expect(page).toHaveURL(/#\/random\/./);
   await expect(page.getByText('Random pick')).toBeVisible();
@@ -22,12 +22,12 @@ async function roll(page: Page): Promise<string> {
 test.describe('random drinks', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-  test('the dice is on every main screen and every drink', async ({ page }) => {
-    await open(page, 'drink/negroni');
-    await expect(dice(page)).toBeVisible();
-    for (const name of ['Home', 'My bar', 'Lab', 'List', 'Learn']) {
-      await tab(page, name).click();
-      await expect(dice(page)).toBeVisible();
+  test('the dice is on the Random tab and nowhere else', async ({ page }) => {
+    for (const hash of ['drink/negroni', 'all', 'all/gin', 'bar', 'lab', 'list', 'learn', 'learn/syrups', 'sky', 'settings']) {
+      await page.goto('./privacy.html');
+      await open(page, hash);
+      await expect(page.locator('.dice'), hash).toHaveCount(0);
+      await expect(dice(page), hash).toHaveCount(0);
     }
     await roll(page);
     await expect(dice(page)).toBeVisible();
@@ -80,6 +80,8 @@ test.describe('random drinks', () => {
     await open(page, 'all');
     await page.getByRole('group', { name: 'Base' }).getByRole('button', { name: 'Vodka' }).click();
     const vodka = new Set(VODKA.map((r) => r.name));
+    await page.getByRole('button', { name: 'Pick one for me' }).click();
+    await expect(page.getByText('Random pick: Vodka')).toBeVisible();
     for (let i = 0; i < 6; i++) {
       expect(vodka).toContain(await roll(page));
       await expect(page.getByText('Random pick: Vodka')).toBeVisible();

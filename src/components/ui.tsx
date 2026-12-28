@@ -4,6 +4,7 @@
 // ============================================================================
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ROLE_LABELS, TASTE_LABELS } from '../data/labels';
+import { since } from '../data/originals';
 import type { Recipe } from '../data/types';
 import { glow } from '../lib/color';
 import { APP_NAME } from '../lib/edition';
@@ -12,6 +13,7 @@ import { analyseRecipe, balance, drinkCount, REGIONS, STRENGTH_LABELS, strengthB
 import { formatVolume, type UnitSystem } from '../lib/units';
 import { goBack } from '../state/router';
 import { actions, useReady, useSaved } from '../state/store';
+import { Counter } from './Counter';
 import { DrinkArt } from './DrinkArt';
 
 // --- Icons ------------------------------------------------------------------
@@ -32,6 +34,7 @@ const ICONS = {
   share: 'M12 15V4M8 7.5 12 4l4 3.5M6 12v7h12v-7',
   filter: 'M4 6h16M7 12h10M10 18h4',
   plus: 'M12 5v14M5 12h14',
+  grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   minus: 'M5 12h14',
   close: 'm6 6 12 12M18 6 6 18',
   check: 'm5 12.5 4.5 4.5L19 7.5',
@@ -81,15 +84,18 @@ export function Page({ title, home, back, actions: buttons, children, className 
 }
 
 /** Alcohol, strength and size, in the person's own units. */
-export function Stats({ analysis }: { analysis: Analysis }) {
-  const { units, region } = useSaved().settings;
+export function Stats({ analysis, waiting }: { analysis: Analysis; waiting?: boolean | undefined }) {
+  const { units, region, calories } = useSaved().settings;
   const alcoholic = analysis.alcoholGrams >= 1;
   return (
+    <>
     <dl className="stats">
       <div><dt>{alcoholic ? REGIONS[region].title : 'Alcohol'}</dt><dd>{alcoholic ? drinkCount(analysis.alcoholGrams, region) : 'None'}</dd></div>
       {alcoholic && <div><dt>Strength</dt><dd>about {Math.round(analysis.abv)}%</dd></div>}
       <div><dt>In the glass</dt><dd>about {formatVolume(Math.round(analysis.finalOz * 2) / 2, units)}</dd></div>
     </dl>
+    {calories && <Counter kcal={analysis.kcal} waiting={waiting} />}
+    </>
   );
 }
 
@@ -320,7 +326,7 @@ export function DrinkCard({ recipe, note, ready }: { recipe: Recipe; note?: stri
   const analysis = analyseRecipe(recipe);
   const favourite = favourites.includes(recipe.id);
   return (
-    <article className={stacked ? 'card stacked' : 'card'} style={tint(recipe)}>
+    <article className={stacked ? 'card stacked' : 'card'} style={tint(recipe)} data-since={since(recipe.id)}>
       <a href={`#/drink/${recipe.id}`}>
         {ready && <span className="card-ready" title="You have everything for this"><Icon name="check" /><span className="hidden">Ready to make: </span></span>}
         <DrinkArt {...recipe} />

@@ -9,6 +9,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
+import { needsAny } from '../data/allergens';
 import { setOwnItems } from '../data/ingredients';
 import { RECIPES } from '../data/recipes';
 import type { OwnItem, Recipe } from '../data/types';
@@ -18,6 +19,7 @@ import { matchRecipe } from '../lib/match';
 import { freeItemName } from '../lib/items';
 import { freeName, plainName } from '../lib/names';
 import { topCards } from '../lib/versions';
+import type { Widget } from '../lib/widgets';
 import { EMPTY, localSettings, MAX_RECENT, MAX_ROLLED, sanitize, sanitizeRecipe, type Pick, type Saved, type Settings, type Verdict } from './saved';
 
 /** Both editions share one web address, so each keeps its own data. */
@@ -97,11 +99,14 @@ export function useRecipes(): Recipe[] {
   }, [custom, settings.show]);
 }
 
-/** One card per drink, for lists: the version chosen as the main one. */
+/**
+ * One card per drink, for lists: the version chosen as the main one. Without the drinks that
+ * need something the person leaves out; own recipes stay, and a search by name finds all.
+ */
 export function useDrinks(): Recipe[] {
   const recipes = useRecipes();
-  const { main } = useSaved();
-  return useMemo(() => topCards(recipes, main), [recipes, main]);
+  const { main, settings: { avoid } } = useSaved();
+  return useMemo(() => topCards(recipes, main).filter((r) => r.custom || !needsAny(r, avoid)), [recipes, main, avoid]);
 }
 
 /** Turns a saved list into a Set for quick lookups. */
@@ -188,6 +193,8 @@ export const actions = {
     else delete prices[id];
     update({ prices });
   },
+  /** null goes back to the standard home page. */
+  setHome: (home: Widget[] | null) => update({ home }),
   setParty: (party: string) => update({ party: party.slice(0, 40) }),
   /** Returns the recipe as it was saved: with another name if a drink already had this one. */
   saveRecipe: (recipe: Recipe): Recipe => {

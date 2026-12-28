@@ -65,6 +65,35 @@ test('a flick is enough, a scroll is not a swipe, and a change of mind counts', 
   await expect(title(page)).toHaveText(before!);
 });
 
+test('mixing: left for the next step, right for the one before, and up still scrolls', async ({ page }) => {
+  await open(page, 'drink/bramble');
+  await page.getByRole('button', { name: 'Start mixing' }).click();
+  const mix = page.getByRole('dialog', { name: 'Mixing Bramble' });
+  await expect(mix.getByText('Swipe left for each next step')).toBeVisible();
+  await finger(page, [330, 420], [-240, 8]);
+  await expect(mix.getByText(/^Step 1 of/)).toBeVisible();
+  await finger(page, [330, 420], [-240, 8]);
+  await expect(mix.getByText(/^Step 2 of/)).toBeVisible();
+  await finger(page, [80, 420], [240, 8]);
+  await expect(mix.getByText(/^Step 1 of/)).toBeVisible();
+  await finger(page, [200, 520], [10, -200]);
+  await expect(mix.getByText(/^Step 1 of/)).toBeVisible();
+});
+
+test('a widget is dragged by its handle, and the page still scrolls beside it', async ({ page }) => {
+  await open(page, 'arrange');
+  const names = () => page.locator('.arrange b').allTextContents();
+  await expect(page.locator('.arrange li')).toHaveCount(9);
+  const before = await names();
+  const grip = (await page.getByRole('button', { name: 'Move Drink of the day' }).boundingBox())!;
+  const line = (await page.locator('.arrange li').first().boundingBox())!;
+  await finger(page, [grip.x + 25, grip.y + 30], [0, (line.height + 10) * 2], 400);
+  await expect.poll(names).toEqual([before[1], before[2], before[0], ...before.slice(3)]);
+  await finger(page, [230, 600], [0, -260]);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20);
+  expect((await names())[2]).toBe(before[0]);
+});
+
 test('a short, gentle swipe counts too', async ({ page }) => {
   await open(page, 'drink/negroni');
   await finger(page, [300, 500], [-114, 3], 400);

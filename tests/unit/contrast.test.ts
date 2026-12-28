@@ -29,8 +29,8 @@ it.each([['light', light], ['dark', dark]])('keeps text readable on every drink,
   const wash = share(token(block, 'tint')) * 1.5; // the recipe and "drink of the day" panels
   const brightest = share(/hover\) \{ \.card:hover[^{]*\{ --power: ([^;]+);/.exec(css)![1]!);
   const shine = share(token(block, 'shine')); // lies wherever the mouse is, so also behind text
-  const tiles = [...readFileSync('src/screens/Home.tsx', 'utf8').matchAll(/color="(#\w{6})"/g)].map(([, color]) => ({ id: `tile ${color}`, colors: [color!] }));
-  expect(tiles).toHaveLength(5);
+  const tiles = [...readFileSync('src/screens/Home.tsx', 'utf8').matchAll(/color: '(#\w{6})'/g)].map(([, color]) => ({ id: `tile ${color}`, colors: [color!] }));
+  expect(tiles).toHaveLength(11);
   const poor = [...RECIPES, ...tiles].flatMap((r) => {
     const drink = r.colors[Math.floor(r.colors.length / 2)]!;
     const flat = mix(parseHex(lit ? glow(drink) : drink), wash, parseHex(token(block, 'surface')));

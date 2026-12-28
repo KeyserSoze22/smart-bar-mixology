@@ -172,7 +172,7 @@ test('neither saved data nor a backup can switch alcohol on in Smart Bar Zero', 
   await page.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
   await page.goto('./zero/#/');
   await expect(page.getByRole('link', { name: 'See all 41 drinks, A to Z' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'House Tea' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'House Tea', level: 3 })).toBeVisible();
   await page.goto('./zero/#/bar');
   await page.getByRole('button', { name: /^My shelf/ }).click();
   await page.getByRole('button', { name: 'Prices' }).click();

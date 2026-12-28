@@ -2,21 +2,27 @@
 // SETTINGS: units, appearance, backup and information about the app
 // ============================================================================
 import { lazy, Suspense, useRef } from 'react';
-import { BASE_LABELS } from '../data/labels';
+import { ALLERGEN_LABELS, needsAny, type Allergen } from '../data/allergens';
+import { BASE_LABELS, PICK_LABELS } from '../data/labels';
 import { RECIPES } from '../data/recipes';
 import { Choice, ConfirmButton, Icon, Page, Switch, toast } from '../components/ui';
 import { CURRENCIES, type Currency } from '../lib/cost';
 import { install, useInstallMethod, isNative, saveFile, siteUrl, updatesItself } from '../lib/device';
 import { WEB_URL, ZERO_EDITION } from '../lib/edition';
 import { REGIONS, type Region } from '../lib/strength';
-import { actions, useSaved } from '../state/store';
+import { STANDARD, TODAY } from '../lib/widgets';
+import { STARTS, type Pick, type Start } from '../state/saved';
+import { actions, useRecipes, useSaved } from '../state/store';
 
 const UpdateSettings = __SELF_UPDATE__ ? lazy(() => import('../components/UpdateSettings')) : null;
 const MAX_BACKUP_BYTES = 2_000_000;
 const ZERO_COUNT = RECIPES.filter((r) => r.base === 'none').length;
 
-export function SettingsPage() {
-  const { settings } = useSaved();
+export default function SettingsPage() {
+  const { settings, home, pick } = useSaved();
+  const left = useRecipes().filter((r) => !r.custom && needsAny(r, settings.avoid)).length;
+  const widgets = home ?? [...STANDARD];
+  const day = widgets.find((w) => w.kind === 'today');
   const how = useInstallMethod();
   const file = useRef<HTMLInputElement>(null);
 
@@ -44,9 +50,35 @@ export function SettingsPage() {
         <section>
           <h2>Display</h2>
           <div className="setting"><span>Theme</span><Choice label="Theme" value={settings.theme} options={[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']]} onChange={(theme) => actions.set({ theme })} /></div>
+          <Switch label="Show calories" hint="An estimate for each drink" checked={settings.calories} onChange={(calories) => actions.set({ calories })} />
           <Switch label="Keep the screen on" hint="While a recipe is open" checked={settings.keepAwake} onChange={(keepAwake) => actions.set({ keepAwake })} />
           <Switch label="Vibration" hint="On taps and when a timer ends" checked={settings.haptics} onChange={(haptics) => actions.set({ haptics })} />
           <Switch label="Timer sound" hint="A short tone when time is up" checked={settings.sound} onChange={(sound) => actions.set({ sound })} />
+        </section>
+
+        <section>
+          <h2>Home page</h2>
+          {day && (
+            <label className="setting"><span>Drink of the day<small>{(day.of ?? 'auto') === 'auto' && 'Any drink until your bar can make a few'}</small></span>
+              <select value={day.of ?? 'auto'} onChange={(e) => actions.setHome(widgets.map((w) => (w === day ? { ...w, of: e.target.value } : w)))}>{Object.entries(TODAY).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+            </label>
+          )}
+          <p>Move, rename or remove what is on it, and add widgets of your own.</p>
+          <div><a className="button" href="#/arrange"><Icon name="edit" />Change the home page</a></div>
+          <label className="setting"><span>Open the app with</span>
+            <select value={settings.start} onChange={(e) => actions.set({ start: e.target.value as Start })}>{Object.entries(STARTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+          </label>
+        </section>
+
+        <section>
+          <h2>Which drinks</h2>
+          <label className="setting"><span>Random picks from</span>
+            <select value={pick} onChange={(e) => actions.setPick(e.target.value as Pick)}>{Object.entries(PICK_LABELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+          </label>
+          <fieldset className="chips"><legend>Leave out drinks with</legend>
+            <div>{(Object.entries(ALLERGEN_LABELS) as [Allergen, string][]).map(([id, name]) => <button key={id} type="button" className="chip" aria-pressed={settings.avoid.includes(id)} onClick={() => actions.set({ avoid: settings.avoid.includes(id) ? settings.avoid.filter((a) => a !== id) : [...settings.avoid, id] })}>{name}</button>)}</div>
+          </fieldset>
+          <p className="small">{settings.avoid.length > 0 && `${left} ${left === 1 ? 'drink is' : 'drinks are'} left out of lists and random picks. A search still finds them. `}Bottles differ, so check the label if you have an allergy.</p>
           {!ZERO_EDITION && <Switch label="Zero-proof only" hint="Hide every drink that contains alcohol" checked={settings.show === 'zero'} onChange={(on) => actions.set({ show: on ? 'zero' : null })} />}
         </section>
 

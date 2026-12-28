@@ -23,7 +23,7 @@ export function freeName(name: string, taken: ReadonlySet<string>, plain = plain
 }
 
 /** "my-smoky-thing-k3f9": readable, unique and safe in an address. */
-export const newId = (start: 'my' | 'x', name: string): string => {
+export const newId = (start: 'my' | 'x' | 'w', name: string): string => {
   const slug = name.normalize('NFD').replace(/[^\w\s-]/g, '').trim().toLowerCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-').slice(0, 30).replace(/^-|-$/g, '');
   return `${start}-${slug || 'drink'}-${Date.now().toString(36).slice(-5)}`;
 };

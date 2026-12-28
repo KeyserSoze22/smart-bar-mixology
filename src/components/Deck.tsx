@@ -334,7 +334,7 @@ function UnderCard({ recipe, bar }: { recipe: Recipe; bar: boolean }) {
         <div className="page-actions">{(['star', 'share', 'dice'] as const).map((icon) => <span key={icon} className="icon-button"><Icon name={icon} /></span>)}</div>
       </header>
       {bar && <div className="random-bar" />}
-      <RecipeHero recipe={recipe} />
+      <RecipeHero recipe={recipe} waiting />
     </div>
   );
 }

@@ -12,6 +12,7 @@
 //   #/random/negroni              a drink that was picked at random
 //   #/party       host's menu     #/menu/<code>     what guests see
 //   #/scan        read a menu from a photo
+//   #/arrange     change the home page
 // ============================================================================
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
@@ -75,6 +76,13 @@ export const swap = (path: string): void => {
   inherited = below();
   window.location.replace(`#${path}`);
 };
+
+/** Opens the app on another screen than Home, unless an address was given. Only before the first screen is drawn. */
+export function startAt(screen: string): void {
+  if (!screen || window.location.hash.length > 2) return;
+  window.history.replaceState(null, '', `#/${screen}`);
+  shown = read();
+}
 
 const listeners = new Set<() => void>();
 window.addEventListener('hashchange', () => {

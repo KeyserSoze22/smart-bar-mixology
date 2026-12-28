@@ -3,9 +3,8 @@
 // Picture and numbers first, then ingredients, method, pitcher maths and notes.
 // Tapping an ingredient or a step ticks it off while you work.
 // ============================================================================
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
-import { BarTips } from '../components/BarTips';
 import { CostLine } from '../components/Cost';
 import { RandomBar, RandomHistory, SwipeHint, useRandomDeck } from '../components/Dice';
 import { MixMode } from '../components/MixMode';
@@ -17,13 +16,13 @@ import { ingredient, inSentence } from '../data/ingredients';
 import { VERDICT_LABELS } from '../data/labels';
 import { STORIES } from '../data/stories';
 import type { Line, Recipe } from '../data/types';
-import { FROM_MENU } from '../lib/barTips';
 import { batch, canBatch } from '../lib/batch';
 import { drawCard } from '../lib/card';
 import { isNative, tap } from '../lib/device';
 import { HOME_URL } from '../lib/edition';
 import { matchRecipe, shelfId } from '../lib/match';
 import { similar } from '../lib/search';
+import { FROM_MENU } from '../lib/own';
 import { oneSwapAway } from '../lib/swaps';
 import { analyseRecipe } from '../lib/strength';
 import { listWords, stepsFor } from '../lib/steps';
@@ -33,6 +32,8 @@ import { go } from '../state/router';
 import { actions, undoPoint, useDrinks, useRecipes, useSaved, useSetOf } from '../state/store';
 import type { Verdict } from '../state/saved';
 import { useTaste } from '../state/taste';
+
+const BarTips = lazy(() => import('../components/BarTips'));
 
 /** Ticks for one kind of row. They reset when you leave the recipe. */
 function useTicks(): [ReadonlySet<number>, (i: number) => void, () => void] {
@@ -157,7 +158,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
           <IconButton icon="star" filled={favourite} pressed={favourite} label="Favorite" onClick={() => { tap(); actions.toggleFavourite(id); }} />
           <IconButton icon="share" label="Share recipe" onClick={sharing.show} />
           {!isNative && <span className="only-wide"><IconButton icon="print" label="Print recipe" onClick={() => window.print()} /></span>}
-          {deck.dice}
+          {random && deck.dice}
         </>
       }
     >
@@ -231,7 +232,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
             ))}
           </ol>
           <Switch label="Keep the screen on" checked={keepAwake} onChange={(on) => actions.set({ keepAwake: on })} />
-          <BarTips recipe={recipe} fromMenu={recipe.blurb.startsWith(FROM_MENU)} />
+          <Suspense><BarTips recipe={recipe} fromMenu={recipe.blurb.startsWith(FROM_MENU)} /></Suspense>
           {recipe.why && <div className="why"><h3>Why it works</h3><p>{recipe.why}</p></div>}
           {story && <div className="why"><h3>The story</h3><p>{story}</p></div>}
         </section>
