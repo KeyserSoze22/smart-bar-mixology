@@ -3,7 +3,8 @@
 // The front page is a place to start. The full list has its own address, remembers
 // where you were when you come Back, and starts fresh when you open it again.
 // ============================================================================
-import { expect, HOME, open, tab, test } from './helpers';
+import type { Page } from '@playwright/test';
+import { expect, HOME, KEY, open, tab, test } from './helpers';
 
 test('home is short, and searching starts right there', async ({ page }) => {
   await open(page);
@@ -80,4 +81,41 @@ test('every word the home page links to finds drinks', async ({ page }) => {
     await expect(page.locator('.index-rows a').first(), link).toBeVisible();
     await expect(page.getByRole('button', { name: 'Clear', exact: true }), link).toBeVisible();
   }
+});
+
+// --- One name, one drink ------------------------------------------------------------
+const own = (id: string, name: string) => ({ id, name, base: 'gin', style: 'sour', method: 'shake', glass: 'coupe', colors: ['#ffffff'], garnish: '', blurb: '', taste: ['tart'], lines: [{ id: 'gin', amount: 2, unit: 'oz' }, { id: 'lemon-juice', amount: 1, unit: 'oz' }] });
+const names = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).custom.map((r: { name: string }) => r.name), KEY);
+
+test('the editor refuses a name another drink has, but keeps a drink its own', async ({ page }) => {
+  await open(page, 'edit/new', { custom: [own('my-porch', 'Porch Light')] });
+  for (const name of [' pina  COLADA', 'porch light']) {
+    await page.getByLabel('Name').fill(name);
+    await page.getByRole('button', { name: 'Save recipe' }).click();
+    await expect(page.getByRole('alert')).toContainText('There is already a drink called');
+  }
+  await page.getByLabel('Name').fill('Porch Lamp');
+  await page.getByRole('button', { name: 'Save recipe' }).click();
+  await expect(page.getByRole('heading', { name: 'Porch Lamp', level: 1 })).toBeVisible();
+  await page.goto('./#/edit/my-porch');
+  await page.getByLabel('Amount 1').fill('1.5');
+  await page.getByRole('button', { name: /^Save/ }).click();
+  await expect(page.getByRole('heading', { name: 'Porch Light', level: 1 })).toBeVisible();
+  expect(await names(page)).toEqual(['Porch Lamp', 'Porch Light']);
+});
+
+test('older data with twins gets separate names, and nothing is lost', async ({ page }) => {
+  await open(page, 'all/mine', { custom: [own('my-a', 'Porch Light'), own('my-b', 'porch light'), own('my-c', 'Negroni')] });
+  await expect(page.locator('.index-rows b')).toHaveText(['My Negroni', 'My porch light', 'Porch Light']);
+});
+
+test('a menu drink with a name the app has gets its own', async ({ page }) => {
+  await open(page, 'scan');
+  await page.getByRole('button', { name: 'Type it in' }).click();
+  await page.getByLabel('The menu, one drink after another').fill('Mojito\nmezcal, pineapple, lime, agave');
+  const result = page.locator('.results li');
+  await result.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved as My Mojito')).toBeVisible();
+  await expect(result).toContainText('Saved');
+  expect(await names(page)).toEqual(['My Mojito']);
 });

@@ -28,6 +28,7 @@
 | Where a drink came from | `src/data/stories.ts`: own words, a source for every fact, people and cities but no bars or brands |
 | The home page | `src/screens/Home.tsx`. `src/screens/Drinks.tsx` holds the search box around it, and the list of all drinks |
 | The index from A to Z | `src/components/DrinkIndex.tsx` |
+| Two drinks may not share a name | `src/lib/names.ts`, applied in `src/state/store.ts` whenever a recipe is saved, loaded or restored |
 | Card depth | "Depth" tokens at the top of `src/styles/app.css`; `src/lib/tilt.ts` follows the mouse |
 | Random drinks | `src/lib/random.ts` picks, `src/components/Dice.tsx` holds the button and the history, `src/components/Deck.tsx` the swiping |
 | Constellations in "Your sky" | `src/data/constellations.ts` |

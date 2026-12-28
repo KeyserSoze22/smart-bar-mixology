@@ -17,7 +17,7 @@ import { NotAPicture, readPhoto, type Progress } from '../lib/reader';
 import { listWords } from '../lib/steps';
 import { formatLine } from '../lib/units';
 import { go } from '../state/router';
-import { actions, useRecipes, useSettings } from '../state/store';
+import { actions, newName, useRecipes, useSettings } from '../state/store';
 import { startDraft } from './Editor';
 
 /** The last menu stays while the app is open, so Back from a recipe returns to it. */
@@ -72,12 +72,11 @@ function keep(found: { drink: MenuDrink; result: Guess }[]): void {
     const recipe = finishRecipe(draftOf(drink, result), result.lines);
     if (!recipe) return [];
     kept.set(drink.name, recipe.id);
-    actions.saveRecipe(recipe);
-    return [recipe];
+    return [actions.saveRecipe(recipe)];
   });
   if (!made.length) return toast('Could not save this drink');
   tap();
-  toast(made.length === 1 ? `${made[0]!.name} saved` : `${made.length} drinks saved`, { label: 'Undo', run: () => made.forEach((r) => actions.deleteRecipe(r.id)) });
+  toast(made.length === 1 ? `Saved as ${made[0]!.name}` : `${made.length} drinks saved`, { label: 'Undo', run: () => made.forEach((r) => actions.deleteRecipe(r.id)) });
 }
 
 function Result({ drink, result, mine }: { drink: MenuDrink; result: Guess; mine: Recipe | undefined }) {
@@ -86,7 +85,7 @@ function Result({ drink, result, mine }: { drink: MenuDrink; result: Guess; mine
   const open = mine ?? known(result);
   const edit = () => {
     if (mine) return go(`/edit/${mine.id}`);
-    startDraft(draft, (id) => kept.set(drink.name, id));
+    startDraft({ ...draft, name: newName(drink.name) }, (id) => kept.set(drink.name, id));
     go('/edit/new');
   };
   const sure = sureOf(result, drink.unknown.length);
@@ -129,7 +128,7 @@ export default function ScanPage() {
   }), [text, recipes]);
 
   /** The own recipe made from a drink on this menu, now or on an earlier visit. */
-  const mineOf = ({ name }: MenuDrink) => recipes.find((r) => r.custom && r.id === kept.get(name)) ?? recipes.find((r) => r.custom && r.name === name);
+  const mineOf = ({ name }: MenuDrink) => recipes.find((r) => r.custom && r.id === kept.get(name)) ?? recipes.find((r) => r.custom && [name, `My ${name}`].includes(r.name));
   const fresh = results.filter(({ drink, result }) => !mineOf(drink) && !known(result));
 
   const restart = () => {

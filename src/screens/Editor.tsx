@@ -10,7 +10,7 @@ import { METHOD_LABELS, STYLE_LABELS } from '../data/labels';
 import type { Aisle, GlassId, Ice, IngredientId, Line, Method, Recipe, Style, Unit } from '../data/types';
 import { finishRecipe } from '../lib/own';
 import { analyse, standardDrinks } from '../lib/strength';
-import { actions, useSaved } from '../state/store';
+import { actions, nameTaken, useSaved } from '../state/store';
 
 /** Handed over from the lab or a menu, to be finished here. */
 let draft: Partial<Recipe> | null = null;
@@ -94,6 +94,7 @@ export function Editor({ id }: { id: string }) {
 
   const save = () => {
     if (!recipe.name?.trim()) return setProblem('Give your drink a name.');
+    if (nameTaken(recipe.name, existing?.id)) return setProblem(`There is already a drink called ${recipe.name.trim()}. Give this one another name.`);
     if (usable.length === 0) return setProblem('Add at least one ingredient with an amount.');
     const checked = finishRecipe(recipe, usable, existing?.id);
     if (!checked) return setProblem('Something in this recipe could not be saved. Check the amounts.');

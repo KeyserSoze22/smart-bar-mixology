@@ -7,6 +7,7 @@ import { pour } from '../../src/data/pour';
 import { batch, canBatch } from '../../src/lib/batch';
 import { FORMULAS, labLines } from '../../src/lib/lab';
 import { bestNextBuys, matchRecipe } from '../../src/lib/match';
+import { freeName, plainName } from '../../src/lib/names';
 import { closest, distance, filterRecipes, NO_FILTERS, similar, startWith } from '../../src/lib/search';
 import { listAsText, plural, shoppingList } from '../../src/lib/shopping';
 import { analyse, standardDrinks } from '../../src/lib/strength';
@@ -183,5 +184,23 @@ describe('ratio lab', () => {
       expect(finalOz, formula.id).toBeGreaterThan(2);
       expect(alcoholGrams / 14, formula.id).toBeLessThan(2.3);
     }
+  });
+});
+
+describe('drink names', () => {
+  it('has no two drinks with the same name', () => {
+    const names = RECIPES.map((r) => plainName(r.name));
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  });
+  it('finds the next free name, whatever the capitals, accents and spaces', () => {
+    const taken = new Set(['pina colada', 'my pina colada', 'mojito']);
+    expect(freeName('Porch Light', taken)).toBe('Porch Light');
+    expect(freeName('MOJITO ', taken)).toBe('My MOJITO');
+    expect(freeName('Piña  Colada', taken)).toBe('My Piña  Colada 2');
+    expect(freeName('My Pina Colada', taken)).toBe('My Pina Colada 2');
+    const long = 'x'.repeat(60);
+    const next = freeName(long, new Set([long, `my ${'x'.repeat(57)}`]));
+    expect(next).toHaveLength(60);
+    expect(next.endsWith('x 2')).toBe(true);
   });
 });

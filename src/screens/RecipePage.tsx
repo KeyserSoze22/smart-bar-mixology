@@ -25,7 +25,7 @@ import { analyseRecipe } from '../lib/strength';
 import { listWords, stepsFor } from '../lib/steps';
 import { formatLine, formatVolume, type UnitSystem } from '../lib/units';
 import { go } from '../state/router';
-import { actions, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
+import { actions, newName, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
 import type { Verdict } from '../state/saved';
 import { startDraft } from './Editor';
 
@@ -117,7 +117,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
   };
   /** Opens a copy in the editor; the original stays as it is. */
   const makeOwn = () => {
-    startDraft({ ...recipe, name: `My ${recipe.name}`.slice(0, 60) });
+    startDraft({ ...recipe, name: newName(`My ${recipe.name}`.slice(0, 60)) });
     go('/edit/new');
   };
   const finishStep = (i: number) => {
