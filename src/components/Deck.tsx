@@ -13,7 +13,7 @@
 // flies off, and only then does the address change. Otherwise it springs back.
 // ============================================================================
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import type { Recipe } from '../data/types';
 import { tap, thud } from '../lib/device';
 import { endScreenChange, prefersLessMotion, whenDone } from '../lib/motion';
@@ -57,8 +57,12 @@ const lag = (main: HTMLElement, x: number): void => {
   if (art) art.style.translate = x && !prefersLessMotion() ? `${x * -0.08}px` : '';
 };
 
+/** The lifted card's own background on its way out, see `settle`. */
+let fading: Animation | undefined;
+
 /** Turns the screen into a card the size of the window, wherever it is scrolled to. */
 function lift(main: HTMLElement): void {
+  fading?.cancel();
   main.style.setProperty('--seen', `${window.scrollY - main.offsetTop}px`);
   main.classList.add('lifted');
 }
@@ -121,6 +125,18 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
     if (under && drag.current?.side) raise(nearness(drag.current));
   }, [under]);
 
+  /** Back to a normal page. The lower card goes first: only the lifted one hides it. Then the
+   *  lifted card's background fades, so the stars behind the page do not jump back in. */
+  const settle = (main: HTMLElement) => {
+    flushSync(() => setUnder(null));
+    if (prefersLessMotion()) return putDown(main);
+    const fade = (fading = main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards', pseudoElement: '::before' }));
+    whenDone(fade.finished, 400, () => {
+      if (!drag.current?.side && !drag.current?.pull && !leaving.current) putDown(main); // else picked up again
+      fade.cancel();
+    });
+  };
+
   const flyOff = (main: HTMLElement, from: number, side: Side, card: Card) => {
     leaving.current = true;
     tap();
@@ -133,8 +149,7 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
         delete root.dataset.deck;
         leaving.current = false;
         main.getAnimations().forEach((a) => a.cancel());
-        putDown(main);
-        setUnder(null);
+        settle(main);
       }, 800);
     };
     if (prefersLessMotion()) return land();
@@ -243,7 +258,7 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
         const from = main.style.transform;
         main.style.transform = '';
         const rest = () => {
-          if (!drag.current?.side && !drag.current?.pull && !leaving.current) putDown(main);
+          if (!drag.current?.side && !drag.current?.pull && !leaving.current) settle(main);
           if (!drag.current?.pull) setPull(null);
         };
         if (prefersLessMotion()) return rest();
@@ -265,8 +280,7 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
       lag(main, 0);
       const rest = () => {
         if (drag.current?.side || leaving.current) return; // picked up again meanwhile
-        putDown(main);
-        setUnder(null);
+        settle(main);
       };
       main.style.transform = '';
       if (prefersLessMotion()) return rest();

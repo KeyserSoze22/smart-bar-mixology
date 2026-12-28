@@ -4,6 +4,10 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.8.1
+
+- Letting go of a swipe halfway no longer flashes the other drink over the page, and the stars come back softly
+
 ## New in 5.8
 
 - Themes. Classic Cosmic is the look you know. Pixel turns the app into a console game in space, with every drink drawn square by square, by day or by night. Neon Noir is a dark street with drinks in glowing lines. Choose one in Settings, under "Display"
