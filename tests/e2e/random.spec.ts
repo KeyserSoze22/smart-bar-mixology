@@ -214,7 +214,7 @@ test('the edge the other drink comes from glows, and goes dark again', async ({ 
   await swipe(page, -60, { end: '' });
   await expect(glow).toHaveAttribute('data-side', 'next');
   await expect.poll(light).toBeGreaterThan(0.3);
-  expect(await glow.evaluate((e) => Math.abs(e.getBoundingClientRect().right - document.documentElement.clientWidth))).toBeLessThan(1); // on the right
+  expect(await glow.evaluate((e) => innerWidth - e.getBoundingClientRect().right)).toBeLessThan(18); // on the right, next to a computer's scroll bar
   await swipe(page, 60, { end: '' });
   await expect(glow).toHaveAttribute('data-side', 'back');
   await expect.poll(light).toBeGreaterThan(0.3);
