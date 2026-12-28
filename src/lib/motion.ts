@@ -15,6 +15,22 @@ const root = document.documentElement;
 export const prefersLessMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
+ * Goes on when an animation has ended, or after `ms` on a device too busy to draw it.
+ * Nothing may depend on an animation alone: a slow phone would be stuck on it.
+ */
+export function whenDone(ended: Promise<unknown>, ms: number, next: () => void): void {
+  let over = false;
+  const go = () => {
+    if (over) return;
+    over = true;
+    clearTimeout(timer);
+    next();
+  };
+  const timer = setTimeout(go, ms);
+  ended.then(go, go);
+}
+
+/**
  * Safari's engine, which also runs every iPhone browser and the iOS app. It has
  * View Transitions, but the page crashes if the screen changes while one is
  * running, such as tapping a filter straight after a tab. The crash repeats every

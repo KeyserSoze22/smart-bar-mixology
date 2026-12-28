@@ -8,11 +8,11 @@
 // finger, and the other drink is drawn under it. Let go far or fast enough and the card
 // flies off, and only then does the address change. Otherwise it springs back.
 // ============================================================================
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Recipe } from '../data/types';
 import { tap } from '../lib/device';
-import { endScreenChange, prefersLessMotion } from '../lib/motion';
+import { endScreenChange, prefersLessMotion, whenDone } from '../lib/motion';
 import { RecipeHero } from './RecipeHero';
 import { Icon } from './ui';
 
@@ -113,7 +113,7 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
     if (prefersLessMotion()) return land();
     raise(1, true);
     const away = (side === 'next' ? -1.3 : 1.3) * window.innerWidth;
-    main.animate([{ transform: lean(from) }, { transform: lean(away) }], { duration: 250, easing: 'cubic-bezier(0.35, 0, 0.75, 0.6)', fill: 'forwards' }).finished.then(land, land);
+    whenDone(main.animate([{ transform: lean(from) }, { transform: lean(away) }], { duration: 250, easing: 'cubic-bezier(0.35, 0, 0.75, 0.6)', fill: 'forwards' }).finished, 450, land);
   };
 
   /** Plays the same swap without a finger: for the dice and the arrow keys. */
@@ -124,10 +124,12 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
     leaving.current = true;
     lift(main);
     setUnder(card);
-    requestAnimationFrame(() => requestAnimationFrame(() => flyOff(main, 0, side, card))); // once the lower card is drawn
+    const drawn = new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    whenDone(drawn, 200, () => flyOff(main, 0, side, card)); // once the lower card is there
   };
 
-  useEffect(() => {
+  // Before the drink is painted: with a plain effect, a swipe or key right after it appears is lost.
+  useLayoutEffect(() => {
     const main = document.getElementById('main');
     if (!on || !main) return;
 
@@ -186,7 +188,11 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
       };
       main.style.transform = '';
       if (prefersLessMotion()) return rest();
-      main.animate([{ transform: lean(d.moved) }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)' }).finished.then(rest, rest);
+      const spring = main.animate([{ transform: lean(d.moved) }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)' });
+      whenDone(spring.finished, 480, () => {
+        spring.cancel(); // if it is stuck, it would hold the card out of place
+        rest();
+      });
     };
     const key = (e: KeyboardEvent) => {
       const busy = e.target instanceof HTMLElement && e.target.matches('input, textarea, select');

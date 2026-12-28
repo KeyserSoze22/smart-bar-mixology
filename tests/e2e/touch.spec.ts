@@ -11,17 +11,19 @@ test.skip(({ isMobile, browserName }) => !isMobile || browserName !== 'chromium'
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
 
-/** Moves one finger from a point by a distance, in about `ms`. */
+/** Moves one finger from a point by a distance. The touches carry their own times, so it takes `ms` for the app on a busy computer too. */
 async function finger(page: Page, [x, y]: [number, number], [dx, dy]: [number, number], ms = 160): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
   const at = (part: number) => [{ x: x + dx * part, y: y + dy * part, id: 1 }];
   const steps = Math.max(4, Math.round(ms / 16));
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  const start = Date.now();
+  const when = (part: number) => (start + ms * part) / 1000;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0), timestamp: when(0) });
   for (let i = 1; i <= steps; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / steps) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / steps), timestamp: when(i / steps) });
     await page.waitForTimeout(ms / steps);
   }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: when(1) });
   await cdp.detach();
 }
 const settled = (page: Page) => expect(page.locator('.under-card, .lifted')).toHaveCount(0);

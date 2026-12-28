@@ -212,6 +212,28 @@ test('the drink that shows under the card is the one that opens', async ({ page 
   await expect(title(page)).toHaveText(promised!);
 });
 
+test('a phone too busy to draw still swaps the card', async ({ page }) => {
+  // Frames come after 20 seconds and animations never end, which is how a very slow device looks to the app.
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (next) => window.setTimeout(() => next(performance.now()), 20_000);
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, frames, options) {
+      const animation = animate.call(this, frames, options);
+      animation.pause();
+      return animation;
+    };
+  });
+  await open(page, 'random/negroni', START);
+  await page.keyboard.press('ArrowLeft');
+  await expect(title(page)).toHaveText('Mai Tai');
+  await expect(page.locator('.under-card, .lifted')).toHaveCount(0);
+  await swipe(page, 40, { pause: 60 }); // too short: it springs back
+  await expect(page.locator('.under-card, .lifted')).toHaveCount(0);
+  await expect(title(page)).toHaveText('Mai Tai');
+  await dice(page).click();
+  await expect(title(page)).not.toHaveText('Mai Tai');
+});
+
 test('the arrow keys deal cards too, but not while typing', async ({ page }) => {
   await open(page, 'random/negroni', START);
   await page.keyboard.press('ArrowLeft');
