@@ -33,7 +33,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Cosmic Zero:** the same app with only the 40 alcohol-free drinks and no age question.
 - **Learn:** 14 guides with one search: first bottles, techniques with timers, ratios, syrups, how long things keep, hosting a party and more.
 - **Leave out:** hide drinks with egg, milk, nuts, coconut, fish or gluten, or above a strength you choose, from lists and random picks.
-- **Settings:** text size, less animation, a plain background, how many drinks a recipe starts with, and more.
+- **Settings:** three themes (Classic Cosmic, Pixel and Neon Noir), text size, less animation, a plain background, how many drinks a recipe starts with, and more.
 
 Every ingredient is a style, such as "London dry gin" or "orange liqueur". A test fails if a brand name appears.
 
@@ -79,6 +79,6 @@ Everything you save stays on your device. The website contacts no other site. Th
 
 ## License
 
-[MIT](LICENSE). The bundled fonts, Bricolage Grotesque and Hanken Grotesk, use the SIL Open Font License. Menu photos are read by [Tesseract](https://github.com/tesseract-ocr/tesseract) through [Tesseract.js](https://github.com/naptha/tesseract.js), and PDFs by [PDF.js](https://github.com/mozilla/pdf.js), all under the Apache License 2.0.
+[MIT](LICENSE). The bundled fonts, Bricolage Grotesque, Hanken Grotesk and Jersey 15, use the SIL Open Font License. Menu photos are read by [Tesseract](https://github.com/tesseract-ocr/tesseract) through [Tesseract.js](https://github.com/naptha/tesseract.js), and PDFs by [PDF.js](https://github.com/mozilla/pdf.js), all under the Apache License 2.0.
 
 Please drink responsibly.

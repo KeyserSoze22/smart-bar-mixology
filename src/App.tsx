@@ -122,24 +122,22 @@ function AgeQuestion({ invited }: { invited: boolean }) {
 export function App() {
   const route = useRoute();
   const { settings, menu } = useSaved();
-  const { textSize, lessMotion, sky } = settings;
+  const { look, textSize, lessMotion, sky } = settings;
   const roll = useDice({ plain: true });
   useScrollMemory(route);
 
-  // Dark unless changed in Settings. The browser's own bar takes the page color,
-  // and with "Auto" both follow the device when it switches.
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = settings.theme;
-    matchStatusBar(settings.theme);
-    const paintBar = () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
-    paintBar();
+  // Dark unless changed in Settings. With "Auto" the page and the browser's own bar follow
+  // the device when it switches.
+  const theme = look === 'noir' ? 'dark' : settings.theme;
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    matchStatusBar(theme);
+    const apply = () => void applyLook({ look, textSize, sky, lessMotion });
+    apply();
     const device = window.matchMedia('(prefers-color-scheme: light)');
-    device.addEventListener('change', paintBar);
-    return () => device.removeEventListener('change', paintBar);
-  }, [settings.theme]);
-
-  useLayoutEffect(() => applyLook({ textSize, lessMotion, sky }), [textSize, lessMotion, sky]);
+    device.addEventListener('change', apply);
+    return () => device.removeEventListener('change', apply);
+  }, [theme, look, textSize, sky, lessMotion]);
 
   // The dark sky follows the clock, checked on each new screen and on returning.
   useEffect(() => {

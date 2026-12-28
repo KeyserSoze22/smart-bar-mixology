@@ -137,7 +137,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
 
   /** The picture copies the drink's drawing from this page. */
   const draw = async () => {
-    const drawing = document.querySelector<SVGSVGElement>('.recipe .hero .art');
+    const drawing = document.querySelector<SVGSVGElement | HTMLCanvasElement>('.recipe .hero .art');
     return drawing && drawCard(recipe, analysis, units, servings, drawing);
   };
 

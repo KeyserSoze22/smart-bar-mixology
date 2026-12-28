@@ -12,7 +12,7 @@ import { WEB_URL, ZERO_EDITION } from '../lib/edition';
 import { isLeftOut } from '../lib/leaveOut';
 import { REGIONS, standardDrinks, type Region } from '../lib/strength';
 import { STANDARD, TODAY } from '../lib/widgets';
-import { GRAMS, MOST_SERVINGS, STARTS, type Pick, type Start } from '../state/saved';
+import { GRAMS, LOOKS, MOST_SERVINGS, STARTS, type Look, type Pick, type Start } from '../state/saved';
 import { actions, undoPoint, useRecipes, useSaved } from '../state/store';
 
 const UpdateSettings = __SELF_UPDATE__ ? lazy(() => import('../components/UpdateSettings')) : null;
@@ -56,7 +56,12 @@ export default function SettingsPage() {
 
         <section>
           <h2>Display</h2>
-          <div className="setting"><span>Theme</span><Choice label="Theme" value={settings.theme} options={[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']]} onChange={(theme) => actions.set({ theme })} /></div>
+          <div className="setting"><span>Theme</span>
+            <div className="looks" role="group" aria-label="Theme">
+              {(Object.entries(LOOKS) as [Look, string][]).map(([look, name]) => <button key={look} type="button" data-for={look} aria-pressed={settings.look === look} onClick={() => actions.set({ look })}><i />{name}</button>)}
+            </div>
+          </div>
+          {settings.look === 'noir' ? <p className="small">Neon Noir is always dark.</p> : <div className="setting"><span>Light or dark</span><Choice label="Light or dark" value={settings.theme} options={[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']]} onChange={(theme) => actions.set({ theme })} /></div>}
           <div className="setting"><span>Text size</span><Choice label="Text size" value={settings.textSize} options={[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large'], ['largest', 'Largest']]} onChange={(textSize) => actions.set({ textSize })} /></div>
           <Switch label="Less animation" hint="Your device’s own setting counts too" checked={settings.lessMotion} onChange={(lessMotion) => actions.set({ lessMotion })} />
           <Switch label="Starry background" hint="Off for a plain, calmer page" checked={settings.sky} onChange={(sky) => actions.set({ sky })} />

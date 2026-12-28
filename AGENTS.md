@@ -28,6 +28,7 @@
 | Your taste | `src/lib/liking.ts` learns from ratings; `tests/unit/liking.test.ts` measures it with made-up people |
 | Low or used up | `src/components/Stock.tsx`, saved as `low` and `out` |
 | Bar tips | `src/data/tips.ts`: tips for named drinks first, then those that fit by ice, method and ingredients. `src/lib/barTips.ts` chooses |
+| Themes | `src/looks/`: Pixel paints its own drinks in `pixel.tsx`, Neon Noir is styles only. `src/lib/look.ts` fetches one when it is chosen. A new one needs an entry in `LOOKS` (`src/state/saved.ts`), one in `look.ts`, a small picture in `.looks` (`app.css`), and a line in `tests/unit/contrast.test.ts` |
 | Text size, stars, less animation | `src/lib/look.ts`. Use rem for text, and `prefersLessMotion()` before animating from a script |
 | Drinks left out in Settings | `src/lib/leaveOut.ts`, applied by `useDrinks()` |
 | Calories | `src/lib/energy.ts` holds the figures, `src/components/Counter.tsx` the counter |
@@ -55,7 +56,7 @@
 | Cosmic Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
 | Updates of the phone app | `src/lib/updates.ts` holds the rules, `src/lib/phoneUpdates.ts` the phone's side. `update.json`, made by `vite.config.ts`, lists the files. A merge to `main` reaches every phone, so raise the version only for something people should get. If the web files start to use a phone feature that older installed apps lack, raise `needs` in `shell.json` |
 | App icon shortcuts | `src/lib/shortcuts.ts`, plus `shortcuts.xml` and `Info.plist`; a test keeps them equal |
-| Drink pictures | `src/components/DrinkArt.tsx` |
+| Drink pictures | `src/components/DrinkArt.tsx`; the shapes of glasses are in `src/data/shapes.ts` |
 | Colors and layout | `src/styles/app.css` (tokens are at the top) |
 | Animation | Section 9 of `src/styles/app.css`, and `src/lib/motion.ts` for screen changes |
 | Search words and typing mistakes | `src/lib/search.ts` |

@@ -6,6 +6,9 @@
 
 ## New in 5.8
 
+- Themes. Classic Cosmic is the look you know. Pixel turns the app into a console game in space, with every drink drawn square by square, by day or by night. Neon Noir is a dark street with drinks in glowing lines. Choose one in Settings, under "Display"
+- The calorie counter is smaller and plainer, like the display of a pocket calculator
+
 More choices in Settings:
 
 - Text size: small, normal, large or largest, on every screen

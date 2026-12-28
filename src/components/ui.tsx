@@ -84,7 +84,7 @@ export function Page({ title, home, back, actions: buttons, children, className 
 }
 
 /** Alcohol, strength and size, in the person's own units. */
-export function Stats({ analysis, waiting }: { analysis: Analysis; waiting?: boolean | undefined }) {
+export function Stats({ analysis }: { analysis: Analysis }) {
   const { units, region, calories } = useSaved().settings;
   const alcoholic = analysis.alcoholGrams >= 1;
   return (
@@ -94,7 +94,7 @@ export function Stats({ analysis, waiting }: { analysis: Analysis; waiting?: boo
       {alcoholic && <div><dt>Strength</dt><dd>about {Math.round(analysis.abv)}%</dd></div>}
       <div><dt>In the glass</dt><dd>about {formatVolume(Math.round(analysis.finalOz * 2) / 2, units)}</dd></div>
     </dl>
-    {calories && <Counter kcal={analysis.kcal} waiting={waiting} />}
+    {calories && <Counter kcal={analysis.kcal} />}
     </>
   );
 }

@@ -28,6 +28,9 @@ export type Start = keyof typeof STARTS;
 /** What the random button chooses from. */
 export type Pick = 'all' | 'ready' | 'new';
 
+/** Themes. The first is what everyone starts with. */
+export const LOOKS = { cosmic: 'Classic Cosmic', pixel: 'Pixel', noir: 'Neon Noir' } as const;
+export type Look = keyof typeof LOOKS;
 export type TextSize = 'small' | 'normal' | 'large' | 'largest';
 /** The most a recipe can open with. */
 export const MOST_SERVINGS = 12;
@@ -38,6 +41,8 @@ export interface Settings {
   units: UnitSystem;
   region: Region;
   currency: Currency;
+  look: Look;
+  /** Dark, light, or as the device. Neon Noir is always dark. */
   theme: Theme;
   textSize: TextSize;
   /** Less animation, whatever the device says. A device that asks for less always gets it. */
@@ -127,7 +132,7 @@ export const EMPTY: Saved = {
   prices: {},
   party: '',
   home: null,
-  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', textSize: 'normal', lessMotion: false, sky: true, swipe: true, goOn: true, remember: true, strongest: null, servings: 1, keepAwake: false, haptics: true, sound: true, autoUpdate: true, calories: true, avoid: [], start: '', view: 'list', offer: true, show: null },
+  settings: { units: 'oz', region: 'us', currency: 'USD', look: 'cosmic', theme: 'dark', textSize: 'normal', lessMotion: false, sky: true, swipe: true, goOn: true, remember: true, strongest: null, servings: 1, keepAwake: false, haptics: true, sound: true, autoUpdate: true, calories: true, avoid: [], start: '', view: 'list', offer: true, show: null },
 };
 
 export const MAX_RECENT = 8;
@@ -292,6 +297,7 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
       units: oneOf(s.units, ['oz', 'ml', 'cl'] as const, 'oz'),
       region: oneOf(s.region, ['us', 'uk', 'au'] as const, 'us'),
       currency: oneOf(s.currency, CURRENCIES, currency),
+      look: oneOf(s.look, keys(LOOKS), 'cosmic'),
       theme: oneOf(s.theme, ['auto', 'light', 'dark'] as const, 'dark'),
       textSize: oneOf(s.textSize, ['small', 'normal', 'large', 'largest'] as const, 'normal'),
       lessMotion: s.lessMotion === true,

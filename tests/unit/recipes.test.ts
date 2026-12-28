@@ -139,6 +139,7 @@ it('leaves out drinks that need something, but not those that can do without it'
   expect(out(['fish'])).toContain('bloody-mary');
   expect(sanitize({ version: 1, settings: { avoid: ['egg', 'egg', 'sand', 7, 'toString'], start: 'settings' } }).settings).toMatchObject({ avoid: ['egg'], start: '' });
   expect(sanitize({ version: 1, settings: { textSize: 'huge', lessMotion: 'yes', servings: 99 } }).settings).toMatchObject({ textSize: 'normal', lessMotion: false, servings: 12 });
+  expect(['pixel', 'constructor', 4].map((look) => sanitize({ version: 1, settings: { look } }).settings.look)).toEqual(['pixel', 'cosmic', 'cosmic']);
   expect(sanitize({ version: 1, settings: { servings: 1.5 } }).settings.servings).toBe(1);
   for (const [given, kept] of [[14, 14], [31, null], [3, null], ['14', null], [Number.NaN, null]] as const) expect(sanitize({ version: 1, settings: { strongest: given } }).settings.strongest).toBe(kept);
 });
