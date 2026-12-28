@@ -67,8 +67,8 @@ export interface Filters {
   sort: Sort;
 }
 
-export type Sort = 'name' | 'few' | 'light' | 'strong';
-export const SORT_LABELS: Record<Sort, string> = { name: 'A to Z', few: 'Fewest ingredients', light: 'Lightest first', strong: 'Strongest first' };
+export type Sort = 'name' | 'taste' | 'few' | 'light' | 'strong';
+export const SORT_LABELS: Record<Sort, string> = { name: 'A to Z', taste: 'Your taste first', few: 'Fewest ingredients', light: 'Lightest first', strong: 'Strongest first' };
 
 export const NO_FILTERS: Filters = { text: '', base: null, style: null, taste: null, strength: null, need: null, favourites: false, ready: false, mine: false, sort: 'name' };
 
@@ -77,6 +77,7 @@ export function startWith(word: string): Filters {
   const own = (labels: object) => Object.hasOwn(labels, word);
   if (word === 'ready') return { ...NO_FILTERS, ready: true };
   if (word === 'mine') return { ...NO_FILTERS, mine: true };
+  if (word === 'for-you') return { ...NO_FILTERS, sort: 'taste' };
   if (word === 'favorites') return { ...NO_FILTERS, favourites: true };
   if (own(BASE_LABELS)) return { ...NO_FILTERS, base: word as Base };
   if (own(STYLE_LABELS)) return { ...NO_FILTERS, style: word as Style };
@@ -97,6 +98,7 @@ const NEEDS: Record<Need, (recipe: Recipe) => boolean> = {
 const alcohol = (recipe: Recipe): number => analyseRecipe(recipe).alcoholGrams;
 const ORDER: Record<Sort, ((a: Recipe, b: Recipe) => number) | null> = {
   name: null, // the list is already in this order
+  taste: null, // Drinks.tsx does this one, because it depends on the person
   few: (a, b) => a.lines.length - b.lines.length,
   light: (a, b) => alcohol(a) - alcohol(b),
   strong: (a, b) => alcohol(b) - alcohol(a),

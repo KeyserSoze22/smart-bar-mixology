@@ -19,12 +19,14 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Start mixing:** one step at a time in large letters, with amounts and timers, while the screen stays on.
 - **Make it like a bar:** a few tips that fit each drink, from clear ice to a fresh bottle of vermouth.
 - **Surprise me:** a Random tab, and the dice on every main screen. Swipe any drink left for another, right to go back through your history. No drink returns until you have seen the others.
+- **Your own ingredients:** add what is missing, with its strength, and use it on your shelf and in your recipes.
+- **Your taste:** rate a few drinks you know, and it points out others you would probably like, on any menu you photograph too. Worked out on your device.
 - **Your sky:** each recipe you try lights a star in a constellation. It counts recipes, never drinks.
 - **Share:** send a recipe as a picture or as text.
 - **My bar:** tick what you own to see what you can make now, what works with a swap, and which bottle to buy next.
 - **Lab:** start from a classic ratio, change the parts, watch the balance move, and save the result as your own recipe.
 - **Your own:** change any drink and keep it as a version next to the original. Swipe to compare them, and choose the main one that lists show. Or start from nothing. Add notes to any drink.
-- **List:** plan several drinks and get one shopping list, grouped by aisle. Ticked items can go straight into your bar.
+- **List:** plan several drinks and get one shopping list, grouped by aisle. Bottles you marked low or used up are on it too. Ticked items can go straight into your bar.
 - **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
 - **Read a menu:** photograph a drinks menu, or choose pictures or a PDF, and get a best guess at how to make each drink. If part of it is hard to read, a second photo fills the gaps. Save the drinks one by one or all at once, and edit any of them. Everything is read on your device and nothing is uploaded.
 - **Cost:** type what you paid and see what a drink, or the whole party, costs.
@@ -38,7 +40,7 @@ Every ingredient is a style, such as "London dry gin" or "orange liqueur". A tes
 | Phone | How |
 | --- | --- |
 | iPhone, iPad | Open the website in Safari, tap **Share**, then **Add to Home Screen**. It runs full screen and offline. |
-| Android | Download `smart-bar-mixology.apk` from [Releases](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest), open it, and allow the install when asked. Or open the website in Chrome and choose **Install app**. |
+| Android | Download `smart-bar-mixology.apk` from [Releases](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest), open it, and allow the install when asked. From version 5.6 it updates itself. Or open the website in Chrome and choose **Install app**. |
 | Computer | Open the website in Chrome or Edge and choose **Install**. |
 
 iPhones have no APK. The iPhone file on the Releases page is unsigned, so it needs an Apple ID and a computer to install: see [docs/APP_STORES.md](docs/APP_STORES.md#install-the-iphone-file-yourself), which also covers publishing.
@@ -71,7 +73,7 @@ How recipes were chosen and checked: [docs/RECIPES.md](docs/RECIPES.md).
 
 ## Privacy
 
-Everything you save stays on your device. The app contacts no other site. See the [privacy policy](https://keysersoze22.github.io/smart-bar-mixology/privacy.html).
+Everything you save stays on your device. The website contacts no other site. The installed phone app contacts one, this same website, to look for a newer version, and you can turn that off. See the [privacy policy](https://keysersoze22.github.io/smart-bar-mixology/privacy.html).
 
 ## License
 

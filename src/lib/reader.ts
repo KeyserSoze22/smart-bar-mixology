@@ -11,6 +11,7 @@
 // ============================================================================
 import { inReadingOrder, type Word } from './columns';
 import { mend } from './mend';
+import { isLink } from './menuText';
 import type { ReadLine } from './merge';
 import { GRAINY, type Gray } from './page';
 import type { Jobs } from './page.worker';
@@ -237,7 +238,7 @@ const isPdf = async (file: Blob): Promise<boolean> => file.type === 'application
 
 /**
  * Reads the words in photos and PDFs of a menu, one after the other. The files stay on the
- * device. Gives the lines of each page, and a tip for a clearer photo. `onPicture` gets a
+ * device. Gives the lines of each photo or PDF, and a tip for a clearer photo. `onPicture` gets a
  * small copy of each page to show, and `signal` stops it at any time.
  */
 export async function readMenuFiles(files: Blob[], onPicture: (preview: HTMLCanvasElement) => void, onProgress: (progress: Progress) => void, signal: AbortSignal): Promise<{ pages: ReadLine[][]; tip: Tip | null }> {
@@ -277,13 +278,17 @@ export async function readMenuFiles(files: Blob[], onPicture: (preview: HTMLCanv
         throw error instanceof Error && error.name === 'InvalidPDFException' ? new NotAPicture() : error;
       });
       pages += pdf.pages - 1;
+      const before = texts.length;
       for (let number = 1; number <= pdf.pages; number++) {
         if (number > 1) page++;
         tell({ step: 'reading', part: (number - 1) / pdf.pages });
         const found = await Promise.race([pdf.page(number), stopped]);
-        if ('lines' in found) texts.push(found.lines.map((text) => ({ text, sure: 0.99 })));
+        if ('lines' in found) texts.push(found.lines.filter((text) => !isLink(text)).map((text) => ({ text, sure: 0.99 })));
         else await read({ picture: found.picture, width: found.picture.width, height: found.picture.height, close: () => {} });
       }
+      // Its pages follow each other. Joining them here keeps them from being taken for two
+      // photos of one page, which would mix up drinks that look alike.
+      texts.push(texts.splice(before).flatMap((lines, i) => (i ? [{ text: '', sure: 1 }, ...lines] : lines)));
       pdf.close();
       pdf = null;
     }

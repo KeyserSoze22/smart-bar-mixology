@@ -9,7 +9,7 @@
 // tests fail if a recipe uses an unknown id, a substitute does not exist, or a
 // brand name slips into the text.
 // ============================================================================
-import type { Aisle, Ingredient, Role } from './types';
+import type { Aisle, Ingredient, IngredientId, OwnItem, Role } from './types';
 
 type Extra = Partial<Omit<Ingredient, 'name' | 'aisle' | 'abv'>>;
 
@@ -70,6 +70,7 @@ export const INGREDIENTS = {
   cassis: liqueur('Crème de cassis', 17, { sugar: 13, about: 'Blackcurrant liqueur, tart and deep.', subs: ['blackberry-liqueur'] }),
   'elderflower-liqueur': liqueur('Elderflower liqueur', 20, { sugar: 5.5, about: 'Floral with pear and lychee notes.' }),
   'maraschino-liqueur': liqueur('Maraschino liqueur', 32, { sugar: 10, about: 'Dry, nutty cherry-stone liqueur. Not the syrup from a cherry jar.' }),
+  'walnut-liqueur': liqueur('Walnut liqueur', 26, { sugar: 9, about: 'Dark, spiced and bittersweet, made from green walnuts.', subs: ['amaro'] }),
   'cherry-liqueur': liqueur('Cherry liqueur', 24, { sugar: 9, about: 'Dark, red cherry liqueur, also sold as cherry brandy.' }),
   'violet-liqueur': liqueur('Violet liqueur', 20, { sugar: 9, about: 'Sold as crème de violette. Floral, so measure carefully.' }),
   'passionfruit-liqueur': liqueur('Passion fruit liqueur', 18, { sugar: 8, subs: ['peach-liqueur'] }),
@@ -95,6 +96,7 @@ export const INGREDIENTS = {
   'blanc-vermouth': wine('Blanc vermouth', 16, { sugar: 4, about: 'Clear but sweet, with vanilla and herbs.', subs: ['blanc-aperitif'] }),
   'blanc-aperitif': wine('Blanc aperitif wine', 17, { sugar: 3, about: 'Wine with citrus liqueur and a hint of quinine.', subs: ['blanc-vermouth'] }),
   'fino-sherry': wine('Fino sherry', 15, { sugar: 0.1, about: 'Bone dry and saline. Drink within a week or two of opening.', subs: ['dry-vermouth'] }),
+  port: wine('Port', 20, { sugar: 3, about: 'Sweet, strong red wine. Ruby is fruity, tawny is nutty.', subs: ['sweet-vermouth'] }),
   'amontillado-sherry': wine('Amontillado sherry', 18, { sugar: 0.3, about: 'Dry and nutty.', subs: ['fino-sherry'] }),
   'sparkling-wine': wine('Dry sparkling wine', 12, { say: 'sparkling wine', sugar: 0.3, acid: 0.2, role: 'length', about: 'Any brut style: prosecco, cava, crémant or champagne.' }),
   'red-wine': wine('Dry red wine', 13.5, { sugar: 0.1, acid: 0.2, role: 'base', about: 'Fruity and low in tannin.' }),
@@ -112,6 +114,7 @@ export const INGREDIENTS = {
   'lemon-juice': juice('Lemon juice', 0, { role: 'sour', sugar: 0.7, acid: 1.8, from: { id: 'lemon', perPieceOz: 1.5 }, subs: ['lime-juice'], about: 'Squeeze it the same day.' }),
   'orange-juice': juice('Orange juice', 0, { sugar: 2.6, acid: 0.24, from: { id: 'orange', perPieceOz: 2.5 } }),
   'grapefruit-juice': juice('Grapefruit juice', 0, { sugar: 2.2, acid: 0.7, from: { id: 'grapefruit', perPieceOz: 6 } }),
+  'guava-nectar': juice('Guava nectar', 0, { sugar: 4, acid: 0.1, packOz: 32, pack: 'carton', about: 'Thick and sweet, sold in cartons.' }),
   'pineapple-juice': juice('Pineapple juice', 0, { sugar: 3.2, acid: 0.25, packOz: 32, pack: 'carton', about: 'Unsweetened. Fresh juice also gives a better foam.' }),
   'watermelon-juice': juice('Watermelon juice', 0, { sugar: 1.8, acid: 0.04, packOz: 48, pack: 'watermelon', about: 'Blend seedless watermelon and strain it. Use it the same day.' }),
   lime: fresh('Lime', 0),
@@ -163,6 +166,7 @@ export const INGREDIENTS = {
   orgeat: syrup('Orgeat', 0, { sugar: 18, about: 'Almond syrup with orange flower water. Contains nuts.' }),
   'maple-syrup': syrup('Maple syrup', 0, { sugar: 26, about: 'The real one, dark if possible.', subs: ['demerara-syrup', 'honey-syrup'] }),
   'ginger-syrup': syrup('Ginger syrup', 0, { sugar: 18, subs: ['honey-syrup'] }),
+  'vanilla-syrup': syrup('Vanilla syrup', 0, { sugar: 18, subs: ['simple-syrup'] }),
   'cinnamon-syrup': syrup('Cinnamon syrup', 0, { sugar: 18, subs: ['demerara-syrup'] }),
   'raspberry-syrup': syrup('Raspberry syrup', 0, { sugar: 17, acid: 0.2, subs: ['grenadine'] }),
   'passionfruit-syrup': syrup('Passion fruit syrup', 0, { sugar: 17, acid: 0.4 }),
@@ -192,9 +196,33 @@ export const INGREDIENTS = {
   'orange-flower-water': pantry('Orange flower water', 0),
 } satisfies Record<string, Ingredient>;
 
-/** The same registry, typed for lookups by any string. */
+// --- The person's own -------------------------------------------------------
+/** What an own ingredient does in a drink if it is not like anything in the list. */
+const TYPICAL: Record<Aisle, IngredientId> = {
+  spirits: 'vodka', liqueurs: 'orange-liqueur', wine: 'dry-vermouth', bitters: 'aromatic-bitters', fresh: 'mint', mixers: 'tonic', syrups: 'simple-syrup', dairy: 'milk', pantry: 'nutmeg',
+};
+const OWN = new Map<string, { item: OwnItem; as: Ingredient }>();
+/** Only for a moment after one was removed, for example in a recipe that is still being written. */
+const GONE: Ingredient = { name: 'Removed ingredient', aisle: 'pantry', role: 'accent', abv: 0 };
+
+/** The saved data calls this whenever the person's own ingredients change. */
+export function setOwnItems(items: readonly OwnItem[]): void {
+  OWN.clear();
+  for (const item of items) {
+    const { role, sugar, acid, packOz, pack } = ingredient(item.like ?? TYPICAL[item.aisle]);
+    OWN.set(item.id, { item, as: { name: item.name, say: item.name, aisle: item.aisle, abv: item.abv, role, sugar, acid, packOz, pack } });
+  }
+}
+export const isIngredient = (id: string): boolean => Object.hasOwn(INGREDIENTS, id) || OWN.has(id);
+/** The built-in ingredient that the rules for this one come from: allergens, colors, spirit. */
+export const kindOf = (id: string): IngredientId => (OWN.get(id)?.item.like ?? id) as IngredientId;
+/** Own ingredients that can take the place of a built-in one. They never bring alcohol into a drink without it. */
+export const standIns = (...ids: string[]): string[] =>
+  [...OWN.values()].filter(({ item }) => item.like && ids.includes(item.like) && (item.abv === 0 || ids.every((id) => ingredient(id).abv > 0))).map(({ item }) => item.id);
+
+/** Looks up any ingredient, built in or the person's own. */
 export const ingredient = (id: string): Ingredient => {
-  const found = (INGREDIENTS as Record<string, Ingredient>)[id];
+  const found = (INGREDIENTS as Record<string, Ingredient>)[id] ?? OWN.get(id)?.as ?? (id.startsWith('x-') ? GONE : undefined);
   if (!found) throw new Error(`Unknown ingredient: ${id}`);
   return found;
 };
@@ -222,4 +250,5 @@ export const inSentence = (id: string): string => {
 };
 
 /** Sparkling drinks. Shaking one can burst the shaker, so they always go in last. */
-export const FIZZY: ReadonlySet<string> = new Set(['sparkling-wine', 'stout', 'lager', 'soda-water', 'tonic', 'cola', 'ginger-beer', 'ginger-ale', 'lemon-lime-soda', 'grapefruit-soda', 'root-beer']);
+const FIZZY: ReadonlySet<string> = new Set(['sparkling-wine', 'stout', 'lager', 'soda-water', 'tonic', 'cola', 'ginger-beer', 'ginger-ale', 'lemon-lime-soda', 'grapefruit-soda', 'root-beer']);
+export const isFizzy = (id: string): boolean => FIZZY.has(kindOf(id)) || OWN.get(id)?.item.fizzy === true;

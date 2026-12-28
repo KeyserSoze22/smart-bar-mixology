@@ -3,7 +3,8 @@
 #
 #   android   an optimized APK, started on an emulator, where it also reads a menu
 #   ios       an unsigned IPA for iPhone and iPad, and the same check on a simulator
-#   release   for a version tag such as v5.1.0: puts both files on the Releases page
+#   release   for a version tag such as v5.1.0: puts the APK on the Releases page at once,
+#             and the iPhone file (release-ios) whenever a Mac has finished it
 #
 # The APK is signed with a test key unless the ANDROID_KEYSTORE secrets exist. The
 # IPA must be signed with an Apple ID before an iPhone accepts it. See
@@ -95,23 +96,41 @@ jobs:
           retention-days: 30
 
   release:
-    # Free Mac runners are sometimes unavailable, and GitHub then cancels the job. The
-    # APK is published regardless; the iPhone file joins it when a Mac tested it.
-    if: startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success' && !cancelled()
-    needs: [android, ios]
+    # Does not wait for a Mac: there may be none free for hours, and nothing here needs one.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write # to create the release, and only in this job
+      contents: write # to create the release, and only in this job and the next
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Collect the files and publish them
+      - name: Publish the Android file
         run: |
           mkdir files
           gh run download "$GITHUB_RUN_ID" -n smart-bar-android -D files
-          gh run download "$GITHUB_RUN_ID" -n smart-bar-ios -D files || echo "::warning::No iPhone file in this release: no Mac finished the build"
           (cd files && sha256sum -- * > SHA256SUMS.txt)
           gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Smart Bar Mixology ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE_NOTES.md
         env:
           GH_TOKEN: ${{ github.token }}
+
+  release-ios:
+    # Joins the same release later, and only if the app started on a simulator.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [release, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Add the iPhone file
+        run: |
+          mkdir files
+          gh run download "$GITHUB_RUN_ID" -n smart-bar-ios -D files
+          gh release download "$GITHUB_REF_NAME" -p SHA256SUMS.txt -D .
+          (cd files && sha256sum -- * >> ../SHA256SUMS.txt)
+          gh release upload "$GITHUB_REF_NAME" files/* SHA256SUMS.txt --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

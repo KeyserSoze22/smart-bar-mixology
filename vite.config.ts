@@ -16,6 +16,26 @@ import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import pkg from './package.json' with { type: 'json' };
+import shell from './shell.json' with { type: 'json' };
+
+// --- Updates for the phone apps ----------------------------------------------
+// Lists the finished files with their fingerprints in update.json. The phone apps compare
+// the website's list with their own: see src/lib/updates.ts.
+const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+function updateList(): Plugin {
+  return {
+    name: 'update-list',
+    apply: 'build',
+    closeBundle() {
+      const files = walk('dist')
+        .map((file) => ({ file, path: relative('dist', file).replaceAll('\\', '/') }))
+        .filter(({ path }) => !/^(sw\.js|update\.json|zero\/.*|.*\.map)$/.test(path))
+        .map(({ file, path }) => ({ path, data: readFileSync(file) }))
+        .map(({ path, data }) => [path, createHash('sha256').update(data).digest('hex'), data.length]);
+      writeFileSync('dist/update.json', JSON.stringify({ version: pkg.version, needs: shell.needs, files }));
+    },
+  };
+}
 
 // --- Offline support --------------------------------------------------------
 // After a web build, list every output file and stamp the list into sw.js. The
@@ -29,8 +49,7 @@ function offlineWorker(zero: boolean): Plugin {
       outDir = config.build.outDir;
     },
     closeBundle() {
-      const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
-      const files = walk(outDir).filter((f) => !/(sw\.js|\.map)$/.test(f) && !/^(zero|reader)\b/.test(relative(outDir, f))).sort();
+      const files = walk(outDir).filter((f) => !/(sw\.js|update\.json|\.map)$/.test(f) && !/^(zero|reader)\b/.test(relative(outDir, f))).sort();
       const hash = createHash('sha256');
       for (const file of files) hash.update(readFileSync(file));
       const list = files.map((f) => `./${relative(outDir, f).replaceAll('\\', '/')}`).map((f) => (f === './index.html' ? './' : f));
@@ -86,8 +105,9 @@ function textReader(): Plugin {
 
 // --- Content security policy ------------------------------------------------
 // Added to builds only, because the dev server needs inline scripts. Nothing may
-// load from, or send to, any other site.
-function contentSecurityPolicy(): Plugin {
+// load from, or send to, any other site. The phone apps have no site of their own, so for
+// their updates they may also read the app's website.
+function contentSecurityPolicy(zero: boolean): Plugin {
   const policy = [
     "default-src 'none'",
     "script-src 'self'",
@@ -96,7 +116,7 @@ function contentSecurityPolicy(): Plugin {
     "font-src 'self'",
     "manifest-src 'self'",
     "worker-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${zero ? '' : ' https://keysersoze22.github.io/smart-bar-mixology/'}`,
     "base-uri 'none'",
     "form-action 'none'",
   ].join('; ');
@@ -124,8 +144,8 @@ function zeroHead(): Plugin {
 export default defineConfig(({ mode }) => ({
   base: './',
   publicDir: mode === 'zero' ? 'public-zero' : 'public',
-  plugins: [react(), contentSecurityPolicy(), ...(mode === 'zero' ? [zeroHead()] : [textReader()]), ...(mode === 'native' ? [] : [offlineWorker(mode === 'zero')])],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version), __READER_PATH__: JSON.stringify(READER), __PDF_PATH__: JSON.stringify(READER + PDF), __ZERO_EDITION__: JSON.stringify(mode === 'zero') },
+  plugins: [react(), contentSecurityPolicy(mode === 'zero'), ...(mode === 'zero' ? [zeroHead()] : [textReader(), updateList()]), ...(mode === 'native' ? [] : [offlineWorker(mode === 'zero')])],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __READER_PATH__: JSON.stringify(READER), __PDF_PATH__: JSON.stringify(READER + PDF), __ZERO_EDITION__: JSON.stringify(mode === 'zero'), __SELF_UPDATE__: JSON.stringify(mode !== 'zero' && process.env.STORE_BUILD !== '1') },
   build: { target: 'es2022', assetsInlineLimit: 0, outDir: mode === 'zero' ? 'dist/zero' : 'dist' },
   test: { include: ['tests/unit/**/*.test.{ts,tsx}'] },
 }));

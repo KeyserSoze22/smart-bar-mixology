@@ -33,6 +33,13 @@ describe('sanitize', () => {
   });
 });
 
+describe('how much is left', () => {
+  it('is only low when it is on the shelf, and only used up when it is not', () => {
+    const { have, low, out } = sanitize({ have: ['gin', 'lime'], low: ['gin', 'bourbon', 'motor-oil'], out: ['lime', 'bourbon', '__proto__'] });
+    expect({ have, low, out }).toEqual({ have: ['gin', 'lime'], low: ['gin'], out: ['bourbon'] });
+  });
+});
+
 describe('sanitizeRecipe', () => {
   it('accepts a simple recipe and fills in the rest', () => expect(sanitizeRecipe(mine)).toMatchObject({ name: 'Test', custom: true, glass: 'rocks' }));
   it.each([

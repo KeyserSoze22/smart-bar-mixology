@@ -24,6 +24,7 @@ import { formatLine } from '../lib/units';
 import { go } from '../state/router';
 import { plainName } from '../lib/names';
 import { actions, newName, useRecipes, useSettings } from '../state/store';
+import { useTaste } from '../state/taste';
 import { startDraft } from '../state/draft';
 
 /** A made-up menu, to see what this does without having one at hand. */
@@ -120,7 +121,7 @@ function keep(found: { drink: MenuDrink; result: Guess }[]): void {
   toast(made.length === 1 ? `Saved as ${made[0]!.name}` : `${made.length} drinks saved`, { label: 'Undo', run: () => made.forEach((r) => actions.deleteRecipe(r.id)) });
 }
 
-function Result({ drink, result, mine, doubtful }: { drink: MenuDrink; result: Guess; mine: Recipe | undefined; doubtful: boolean }) {
+function Result({ drink, result, mine, doubtful, like }: { drink: MenuDrink; result: Guess; mine: Recipe | undefined; doubtful: boolean; like: string | undefined }) {
   const { units } = useSettings();
   const draft = draftOf(drink, result);
   const open = mine ?? known(result);
@@ -136,6 +137,7 @@ function Result({ drink, result, mine, doubtful }: { drink: MenuDrink; result: G
       <DrinkArt glass={result.glass} ice={result.ice} colors={result.colors} art={draft.art} foam={draft.foam} rim={draft.rim} />
       <div>
         <div className="result-head"><h3>{drink.name}</h3><span className="tag" data-sure={sure}>{mine ? 'Saved' : sure}</span></div>
+        {like && <p className="for-you"><Icon name="star" />Probably your taste, like the {like}</p>}
         <p className="amounts">{result.lines.map((l) => <span key={l.id}><b>{formatLine(l, units)}</b> {inSentence(l.id)}</span>)}</p>
         {doubtful && <p className="small doubt">Hard to read, so check the name and the ingredients.</p>}
         <p className="small"><Reason guess={result} />{drink.unknown.length > 0 && <> Not counted: {listWords(drink.unknown)}.</>}</p>
@@ -184,6 +186,14 @@ export default function ScanPage() {
   const mineOf = (drink: MenuDrink, result: Guess) =>
     recipes.find((r) => r.custom && r.id === kept.get(keyOf(drink, result))) ?? recipes.find((r) => r.custom && [drink.name, `My ${drink.name}`].includes(r.name) && parts(r.lines) === parts(result.lines));
   const fresh = results.filter(({ drink, result }) => !mineOf(drink, result) && !known(result));
+
+  /** The two or three on this menu that the person would probably like, and why. */
+  const taste = useTaste();
+  const liked = new Map<MenuDrink, string>();
+  if (taste) {
+    const guessed = new Map(results.flatMap(({ drink, result }) => { const r = finishRecipe(draftOf(drink, result), result.lines); return r ? [[r, drink] as const] : []; }));
+    for (const { recipe, because } of taste.picks([...guessed.keys()], results.length > 5 ? 3 : 1)) liked.set(guessed.get(recipe)!, because!.name);
+  }
 
   const restart = () => {
     setLines([]);
@@ -324,7 +334,8 @@ export default function ScanPage() {
             <section>
               <div className="section-head"><h2>{results.length === 1 ? '1 drink' : `${results.length} drinks`}</h2>{fresh.length > 1 && <button type="button" className="text-button" onClick={() => keep(fresh)}><Icon name="plus" />Save all{fresh.length < results.length && ` ${fresh.length} new`}</button>}</div>
               <p className="small">Menus rarely say how much of anything goes in, so these are starting points, not the bar’s own recipes. Save one to keep it, or edit any amount.</p>
-              <ul className="results">{results.map(({ drink, result, doubtful }, i) => <Result key={`${i}-${drink.name}`} drink={drink} result={result} doubtful={doubtful} mine={mineOf(drink, result)} />)}</ul>
+              {results.length > 2 && (liked.size ? <p className="for-you"><Icon name="star" />You would probably like {listWords([...liked.keys()].map((d) => d.name))}</p> : !taste && <p className="small"><a href="#/taste">Rate a few drinks you know</a>, and the app points out which of these you would probably like.</p>)}
+              <ul className="results">{results.map(({ drink, result, doubtful }, i) => <Result key={`${i}-${drink.name}`} drink={drink} result={result} doubtful={doubtful} mine={mineOf(drink, result)} like={liked.get(drink)} />)}</ul>
             </section>
           )}
           {text && !results.length && <Empty title="No drinks found yet">{typing ? 'Write each drink’s name, then its ingredients on the next line.' : 'Check the text below. Each drink needs its name on one line and its ingredients on the next.'}</Empty>}

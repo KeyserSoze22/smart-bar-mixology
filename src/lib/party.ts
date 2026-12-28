@@ -8,6 +8,7 @@
 //
 //   built-in drink   its id
 //   own drink        = name _ glass _ color _ garnish _ ingredients…
+//   own ingredient   + 1 with alcohol or 0 without + the closest built-in one + name
 //   ~                the menu's title comes last
 //
 // A guest opens an address somebody else made, so decodeMenu() trusts none of it:
@@ -15,7 +16,7 @@
 // ============================================================================
 import { allergensIn } from '../data/allergens';
 import { GLASSES } from '../data/glassware';
-import { INGREDIENTS, ingredient } from '../data/ingredients';
+import { INGREDIENTS, ingredient, kindOf } from '../data/ingredients';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { GarnishArt, GlassId, Ice, IngredientId, Recipe } from '../data/types';
 import { ART } from '../state/saved';
@@ -30,6 +31,8 @@ export interface GuestDrink {
   recipe: Recipe | null;
   name: string;
   ingredients: IngredientId[];
+  /** Names of ingredients the host added. */
+  others: string[];
   alcohol: boolean;
   contains: string[];
   look: { glass: GlassId; colors: string[]; art: GarnishArt; ice?: Ice; foam?: boolean; rim?: Recipe['rim'] };
@@ -44,8 +47,11 @@ export interface GuestMenu {
 const pack = (text: string): string => encodeURIComponent(text).replace(/[!'()*._~]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 const used = (recipe: Recipe): IngredientId[] => [...new Set(recipe.lines.map((l) => l.id))];
 
+/** A guest's app does not know the host's own ingredients, so those travel with all it needs to say. */
+const write = (id: IngredientId): string => (Object.hasOwn(INGREDIENTS, id) ? id : `+${ingredient(id).abv > 0 ? 1 : 0}+${kindOf(id) === id ? '' : kindOf(id)}+${pack(ingredient(id).name)}`);
+
 export function encodeMenu(title: string, recipes: Recipe[]): string {
-  const drinks = recipes.map((r) => (r.custom ? `=${[pack(r.name), r.glass, r.colors[0]!.slice(1), r.art, ...used(r)].join('_')}` : r.id));
+  const drinks = recipes.map((r) => (r.custom ? `=${[pack(r.name), r.glass, r.colors[0]!.slice(1), r.art, ...used(r).map(write)].join('_')}` : r.id));
   return drinks.join('.') + (title.trim() ? `~${pack(title.trim().slice(0, MAX_TITLE))}` : '');
 }
 
@@ -62,8 +68,21 @@ function unpack(text: string, max: number): string {
   }
 }
 
-function describe(recipe: Recipe | null, name: string, ingredients: IngredientId[], look: GuestDrink['look']): GuestDrink {
-  return { recipe, name, ingredients, look, alcohol: ingredients.some((id) => ingredient(id).abv > 0), contains: allergensIn(ingredients) };
+interface Other {
+  name: string;
+  alcohol: boolean;
+  like: IngredientId[];
+}
+/** Reads one of the host's own ingredients. */
+function readOther(part: string): Other | null {
+  const [, alcohol, like = '', name = ''] = /^\+([01])\+([a-z-]*)\+(.+)$/.exec(part) ?? [];
+  const words = unpack(name, 60);
+  return words ? { name: words, alcohol: alcohol === '1', like: Object.hasOwn(INGREDIENTS, like) ? [like as IngredientId] : [] } : null;
+}
+
+function describe(recipe: Recipe | null, name: string, ingredients: IngredientId[], look: GuestDrink['look'], others: Other[] = []): GuestDrink {
+  const alcohol = ingredients.some((id) => ingredient(id).abv > 0) || others.some((o) => o.alcohol);
+  return { recipe, name, ingredients, others: others.map((o) => o.name), look, alcohol, contains: allergensIn([...ingredients, ...others.flatMap((o) => o.like)]) };
 }
 
 function readDrink(part: string): GuestDrink | null {
@@ -73,13 +92,14 @@ function readDrink(part: string): GuestDrink | null {
   }
   const [name = '', glass = '', color = '', art = '', ...ids] = part.slice(1).split('_');
   const known = [...new Set(ids)].filter((id): id is IngredientId => Object.hasOwn(INGREDIENTS, id)).slice(0, 20);
+  const others = [...new Set(ids)].filter((id) => id.startsWith('+')).slice(0, 20).flatMap((id) => readOther(id) ?? []);
   const title = unpack(name, 60);
-  if (!title || !known.length) return null;
+  if (!title || !(known.length || others.length)) return null;
   return describe(null, title, known, {
     glass: Object.hasOwn(GLASSES, glass) ? (glass as GlassId) : 'rocks',
     colors: [/^[0-9a-f]{6}$/i.test(color) ? `#${color}` : '#d9a45c'],
     art: ART.includes(art as GarnishArt) ? (art as GarnishArt) : 'none',
-  });
+  }, others);
 }
 
 export function decodeMenu(code: string): GuestMenu {

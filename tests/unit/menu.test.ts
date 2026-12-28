@@ -294,6 +294,62 @@ describe('odd letters and layouts', () => {
 });
 
 // --- Two photos of one menu -----------------------------------------------------------
+// Found with a real bar's menu, saved from its website. The names here are made up.
+describe('menus from a website', () => {
+  const ids = (list: string) => one(`Low Tide\n${list}`).drink.ids;
+
+  it.each([
+    ['mount gay rum, lime', ['gold-rum', 'lime-juice']],
+    ['appleton dark rum, lime', ['dark-rum', 'lime-juice']],
+    ['jameson whiskey, lemon', ['irish-whiskey', 'lemon-juice']],
+    ['laphroaig scotch, honey', ['smoky-scotch', 'honey-syrup']],
+    ['tanqueray gin, dolin dry vermouth', ['gin', 'dry-vermouth']],
+    ['bourbon, cynar amaro', ['bourbon', 'dark-amaro']],
+    ['mezcal, tequila, lime', ['mezcal', 'tequila', 'lime-juice']], // two bottles, both meant
+  ])('takes a product and its kind for one bottle: %s', (list, expected) => expect(ids(list)).toEqual(expected));
+
+  it('takes a flavored spirit for a spirit, and says which flavor is missing', () => {
+    expect(one('Low Tide\npineapple rum, lime, orgeat').drink).toMatchObject({ ids: ['white-rum', 'lime-juice', 'orgeat'], unknown: ['pineapple'] });
+    expect(one('Low Tide\npineapple rum, pineapple, lime').drink).toMatchObject({ ids: ['white-rum', 'pineapple-juice', 'lime-juice'], unknown: [] });
+    expect(ids('jalapeno tequila, lime')).toEqual(['jalapeno', 'tequila', 'lime-juice']); // a slice in the shaker does the same
+  });
+
+  it.each([
+    ['clarified oat milk punch of blended rums, warm spices, pineapple and hibiscus', ['gold-rum', 'cinnamon-syrup', 'pineapple-juice', 'hibiscus-tea']],
+    ['spiced rum, tropical ginger syrup, tawny port, lemon', ['gold-rum', 'ginger-syrup', 'port', 'lemon-juice']],
+    ['bourbon, roasted banana, nocino, black walnut bitters', ['bourbon', 'banana-liqueur', 'walnut-liqueur', 'aromatic-bitters']],
+    ['gin, guava, cherry bark, vanilla, prosecco', ['gin', 'guava-nectar', 'aromatic-bitters', 'vanilla-syrup', 'sparkling-wine']],
+  ])('knows what bars write now: %s', (list, expected) => expect(one(`Low Tide\n${list}`).drink).toMatchObject({ ids: expected, unknown: [] }));
+
+  it('blends what is served frozen, and not what only has frozen fruit in it', () => {
+    expect(one('Low Tide\ncachaca, vanilla, coffee, frozen').result.method).toBe('blend');
+    expect(one('Frozen Low Tide\nwhite rum, pineapple, lime').result).toMatchObject({ method: 'blend', ice: 'blended' });
+    expect(one('Low Tide\nvodka, frozen strawberries, lemon').result.method).not.toBe('blend');
+  });
+
+  it('reads a name with a comma in it', () => {
+    const drinks = read('My Fox, My Hare\n$15.53\nbourbon, amaro, orange bitters\nSalt, Sea & Sky\ngin, lime, mint\nLime, Baby   14\ntequila, agave, soda');
+    expect(drinks.map((d) => d.name)).toEqual(['My Fox, My Hare', 'Salt, Sea & Sky', 'Lime, Baby']);
+    // A list that goes on in the next line is still a list.
+    expect(read('Low Tide\nLavender, Smoke\nGin, Lemon, Honey').map((d) => d.name)).not.toContain('Lavender, Smoke');
+    expect(read('Low Tide\nGin, Lime,\nMint, Soda')).toHaveLength(1);
+  });
+
+  it('leaves out how many it serves, and web addresses', () => {
+    const [tide, fox] = read('Food (//example.com/menu?id=1)\nLow Tide\n$24\ndark rum, orange juice, lime, gold rum floater - enough\nfor 2 people!\nFox\n$12\ngin, lemon, honey\nORDER (HTTPS://EXAMPLE.COM/ORDER?ID=6&LIME=TRUE&GIN=YES) JOBS');
+    expect(tide).toMatchObject({ name: 'Low Tide', ids: ['dark-rum', 'orange-juice', 'lime-juice', 'gold-rum'], unknown: [] });
+    expect(fox).toMatchObject({ name: 'Fox', ids: ['gin', 'lemon-juice', 'honey-syrup'], unknown: [] });
+    expect(clean('gin, lime, mint - serves 2 people!')).toBe('gin, lime, mint');
+    expect(clean('Tea for Two')).toBe('Tea for Two');
+  });
+
+  it('keeps two drinks with one name when they differ, and drops an exact repeat', () => {
+    const [a, b] = ['Low Tide\n14\ngin, rosemary, lime', 'Low Tide\n14\ngin, vanilla, prosecco'];
+    expect(read(`${a}\n${b}`)).toHaveLength(2);
+    expect(read(`${a}\nFox\n12\nrum, lime, mint\n${a}`)).toHaveLength(2);
+  });
+});
+
 describe('a second photo', () => {
   const page = (text: string, sure = 0.95): ReadLine[] => text.split('\n').map((line) => {
     const [words, own] = line.split(' @');

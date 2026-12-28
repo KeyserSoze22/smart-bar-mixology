@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { BASE_LABELS, PICK_LABELS, STYLE_LABELS } from '../data/labels';
 import type { Recipe } from '../data/types';
 import { tap } from '../lib/device';
-import { warp } from '../lib/motion';
+import { dealNext, warp } from '../lib/motion';
 import { pickRandom } from '../lib/random';
 import { below, canGoBack, go, goBack, swap } from '../state/router';
 import type { Pick } from '../state/saved';
@@ -36,6 +36,8 @@ interface Options {
   from?: Source | undefined;
   /** The drink on the screen. */
   current?: string;
+  /** Without stars, for a plain change of tab. */
+  plain?: boolean;
 }
 
 interface Picked {
@@ -69,14 +71,15 @@ function usePicker(current?: string) {
 const nothing = () => toast('There is no other drink to pick from');
 
 /** Returns the function that picks a drink and opens it. */
-export function useDice({ from, current }: Options): (show?: (address: string) => void) => void {
+export function useDice({ from, current, plain }: Options): (show?: (address: string) => void) => void {
   const { choose, open } = usePicker(current);
   return (show) => {
     source = from ?? null;
     const next = choose();
     if (!next) return nothing();
     tap();
-    warp();
+    if (!plain) warp();
+    dealNext();
     open(next, show);
   };
 }
@@ -94,6 +97,7 @@ export function DiceButton(options: Options) {
  */
 export function useRandomDeck(id: string, random: boolean): { under: ReactNode; dice: ReactNode; deal: (side: Side, card?: Card) => void } {
   const { recipes, rolled, pick, choose, open } = usePicker(id);
+  const { favourites } = useSaved();
   const find = (other: string | undefined) => recipes.find((r) => r.id === other);
   const past = rolled.filter(find);
   const place = random ? past.indexOf(id) : -1; // opened from a list, it has no place in the history
@@ -122,7 +126,7 @@ export function useRandomDeck(id: string, random: boolean): { under: ReactNode; 
       },
     };
   };
-  const { under, deal } = useDeck(true, `${pick} ${rolled.length}`, look);
+  const { under, deal } = useDeck(true, `${pick} ${rolled.length}`, look, { on: favourites.includes(id), toggle: () => actions.toggleFavourite(id) });
   const roll = () => {
     const next = fresh();
     if (next) deal('next', next);
@@ -133,7 +137,7 @@ export function useRandomDeck(id: string, random: boolean): { under: ReactNode; 
 
 /** Shown until people know. */
 export function SwipeHint() {
-  return useSaved().rolled.length <= 5 && <small className="swipe-hint">Swipe left for another drink, right to go back</small>;
+  return useSaved().rolled.length <= 5 && <small className="swipe-hint">Swipe left for another drink, right to go back. Pull down and hold to favorite</small>;
 }
 
 /** Shown above a drink that was picked at random. */

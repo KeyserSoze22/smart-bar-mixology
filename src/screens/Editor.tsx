@@ -1,13 +1,14 @@
 // ============================================================================
 // RECIPE EDITOR: write your own drink, or finish one started in the lab
 // ============================================================================
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
-import { BalanceMeter, Icon, Page, RatioBar, toast, tintOf } from '../components/ui';
+import ItemSheet from '../components/ItemSheet';
+import { BalanceMeter, Icon, Page, RatioBar, toast, tintOf, useSheet } from '../components/ui';
 import { AISLE_LABELS, INGREDIENTS, ingredient } from '../data/ingredients';
 import { GLASSES } from '../data/glassware';
 import { METHOD_LABELS, STYLE_LABELS } from '../data/labels';
-import type { Aisle, GlassId, Ice, IngredientId, Line, Method, Recipe, Style, Unit } from '../data/types';
+import type { Aisle, GlassId, Ice, IngredientId, Line, Method, OwnItem, Recipe, Style, Unit } from '../data/types';
 import { makeMain } from '../components/Versions';
 import { finishRecipe } from '../lib/own';
 import { analyse, standardDrinks } from '../lib/strength';
@@ -54,13 +55,16 @@ function Select<T extends string>({ label, value, options, onChange }: { label: 
   );
 }
 
-const INGREDIENT_GROUPS = (Object.entries(AISLE_LABELS) as [Aisle, string][]).map(([aisle, label]) => ({
+/** The list to choose from, with the person's own ingredients in it. */
+const groupsWith = (own: OwnItem[]) => (Object.entries(AISLE_LABELS) as [Aisle, string][]).map(([aisle, label]) => ({
   label,
-  ids: Object.keys(INGREDIENTS).filter((id) => ingredient(id).aisle === aisle).sort((a, b) => ingredient(a).name.localeCompare(ingredient(b).name)),
+  ids: [...Object.keys(INGREDIENTS), ...own.map((i) => i.id)].filter((id) => ingredient(id).aisle === aisle).sort((a, b) => ingredient(a).name.localeCompare(ingredient(b).name)),
 }));
 
 export default function Editor({ id }: { id: string }) {
-  const { custom, settings } = useSaved();
+  const { custom, items, settings } = useSaved();
+  const groups = useMemo(() => groupsWith(items), [items]);
+  const adding = useSheet();
   const existing = custom.find((r) => r.id === id);
   // Take the lab's draft once; opening the editor later starts blank.
   const start = (): Partial<Recipe> => structuredClone(existing ?? (id === 'new' ? currentDraft() : null) ?? (settings.show === 'zero' ? { ...BLANK, glass: 'highball' as const, ice: 'cubes' as const, lines: BLANK_ZERO } : BLANK));
@@ -86,6 +90,13 @@ export default function Editor({ id }: { id: string }) {
   const zero = settings.show === 'zero';
   const usable = lines.filter((l) => l.amount > 0);
   const analysis = analyse(usable, recipe.method ?? 'shake');
+
+  /** A line with the ingredient from the sheet, in a measure that suits it. */
+  const addOwn = (id: string) => {
+    adding.close();
+    const { aisle } = ingredient(id);
+    change({ lines: [...lines, { id: id as IngredientId, ...(aisle === 'bitters' ? { amount: 2, unit: 'dash' as const } : aisle === 'pantry' ? { amount: 1, unit: 'pinch' as const } : { amount: 1, unit: 'oz' as const }) }] });
+  };
 
   const save = () => {
     if (!recipe.name?.trim()) return setProblem('Give your drink a name.');
@@ -114,7 +125,7 @@ export default function Editor({ id }: { id: string }) {
             {lines.map((line, i) => (
               <li key={i}>
                 <select aria-label={`Ingredient ${i + 1}`} value={line.id} onChange={(e) => changeLine(i, { id: e.target.value as IngredientId, when: undefined })}>
-                  {INGREDIENT_GROUPS.map((g) => ({ ...g, ids: zero ? g.ids.filter((x) => ingredient(x).abv === 0) : g.ids })).filter((g) => g.ids.length).map((g) => <optgroup key={g.label} label={g.label}>{g.ids.map((x) => <option key={x} value={x}>{ingredient(x).name}</option>)}</optgroup>)}
+                  {groups.map((g) => ({ ...g, ids: zero ? g.ids.filter((x) => ingredient(x).abv === 0) : g.ids })).filter((g) => g.ids.length).map((g) => <optgroup key={g.label} label={g.label}>{g.ids.map((x) => <option key={x} value={x}>{ingredient(x).name}</option>)}</optgroup>)}
                 </select>
                 <AmountInput label={`Amount ${i + 1}`} value={line.amount * scale(line)} onChange={(amount) => changeLine(i, { amount: amount / scale(line) })} />
                 <select aria-label={`Measure ${i + 1}`} value={line.unit} onChange={(e) => changeLine(i, { unit: e.target.value as Unit })}><option value="oz">{settings.units}</option>{UNIT_LABELS.map(([u, name]) => <option key={u} value={u}>{name}</option>)}</select>
@@ -123,6 +134,7 @@ export default function Editor({ id }: { id: string }) {
             ))}
           </ul>
           <button type="button" className="button" disabled={lines.length >= 20} onClick={() => change({ lines: [...lines, zero ? { id: 'soda-water', amount: 3, unit: 'oz' } : { id: 'aromatic-bitters', amount: 2, unit: 'dash' }] })}><Icon name="plus" />Add ingredient</button>
+          <button type="button" className="text-button" aria-haspopup="dialog" disabled={lines.length >= 20} onClick={adding.show}>Not in the list? Add your own</button>
         </section>
 
         <section>
@@ -146,6 +158,7 @@ export default function Editor({ id }: { id: string }) {
           <button type="submit" className="button primary">Save recipe</button>
         </section>
       </form>
+      {adding.open && <ItemSheet use="Use it" onClose={adding.close} onDone={addOwn} />}
     </Page>
   );
 }

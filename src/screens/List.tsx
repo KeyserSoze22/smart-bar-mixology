@@ -6,10 +6,11 @@ import { DiceButton } from '../components/Dice';
 import { CostLine } from '../components/Cost';
 import { Empty, Icon, Page, Stepper, Switch, toast } from '../components/ui';
 import { AISLE_LABELS, ingredient } from '../data/ingredients';
+import { LEVEL_LABELS } from '../data/labels';
 import type { Aisle } from '../data/types';
 import { copyText, shareText, tap } from '../lib/device';
 import { listAsText, shoppingList, type MenuEntry } from '../lib/shopping';
-import { actions, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
+import { actions, levelOf, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
 
 export function List() {
   const recipes = useRecipes();
@@ -24,27 +25,31 @@ export function List() {
     return recipe ? [{ recipe, servings }] : [];
   }), [saved.menu, recipes]);
   const everything = useMemo(() => shoppingList(menu, have, saved.settings.units), [menu, have, saved.settings.units]);
-  const items = hideOwned ? everything.filter((i) => !i.have) : everything;
-  const owned = everything.length - everything.filter((i) => !i.have).length;
+  /** Owned, but nearly empty, so it is bought as well. */
+  const buying = (i: { id: string; have: boolean }) => !i.have || saved.low.includes(i.id);
+  const items = hideOwned ? everything.filter(buying) : everything;
+  const owned = everything.length - everything.filter(buying).length;
+  /** Low or used up, and not already asked for by a drink above. */
+  const restock = [...saved.out, ...saved.low].filter((id) => !items.some((i) => i.id === id));
 
   // Copy only what is still to buy, one plain line each.
-  const toBuy = () => listAsText([...items.filter((i) => !ticked.has(i.id)), ...saved.extras.filter((x) => !ticked.has(`+${x}`)).map((name) => ({ name, buy: '' }))]);
+  const toBuy = () => listAsText([...[...items, ...restock.map((id) => ({ id, name: ingredient(id).name, buy: '' }))].filter((i) => !ticked.has(i.id)), ...saved.extras.filter((x) => !ticked.has(`+${x}`)).map((name) => ({ name, buy: '' }))]);
   const copy = async () => toast((await copyText(toBuy())) ? 'List copied' : 'Could not copy from this browser');
   const share = async () => {
     if ((await shareText('Shopping list', toBuy())) === 'copied') toast('List copied');
   };
-  const everyId = [...items.map((i) => i.id), ...saved.extras.map((x) => `+${x}`)];
+  const everyId = [...items.map((i) => i.id), ...restock, ...saved.extras.map((x) => `+${x}`)];
   const doneCount = everyId.filter((id) => ticked.has(id)).length;
   // Ticked ingredients can go straight onto the shelf after shopping.
-  const boughtIds = items.filter((i) => ticked.has(i.id) && !i.have).map((i) => i.id);
+  const boughtIds = [...items.filter(buying).map((i) => i.id), ...restock].filter((id) => ticked.has(id));
   const putAway = () => {
     tap();
-    const undo = undoPoint('have', 'ticked');
+    const undo = undoPoint('have', 'low', 'out', 'ticked');
     actions.bought(boughtIds);
     toast(boughtIds.length === 1 ? `${ingredient(boughtIds[0]!).name} is in your bar` : `${boughtIds.length} items are in your bar`, { label: 'Undo', run: undo });
   };
   const clear = () => {
-    const undo = undoPoint('menu', 'ticked', 'extras');
+    const undo = undoPoint('menu', 'ticked', 'extras', 'low', 'out');
     actions.clearList();
     toast('List cleared', { label: 'Undo', run: undo });
   };
@@ -53,7 +58,12 @@ export function List() {
     actions.setServings(recipe.id, servings);
     if (servings === 0) toast(`${recipe.name} removed`, { label: 'Undo', run: undo });
   };
-  const empty = menu.length === 0 && saved.extras.length === 0;
+  const skip = (id: string) => {
+    const undo = undoPoint('low', 'out');
+    actions.skipRestock(id);
+    toast(`${ingredient(id).name} removed`, { label: 'Undo', run: undo });
+  };
+  const empty = menu.length === 0 && saved.extras.length === 0 && restock.length === 0;
 
   const row = (id: string, name: string, detail: string, onRemove?: () => void) => (
     <li key={id} data-done={ticked.has(id)}>
@@ -107,6 +117,13 @@ export function List() {
           );
         })}
         {menu.length > 0 && items.length === 0 && <p>You already have everything. Nice.</p>}
+
+        {restock.length > 0 && (
+          <div className="aisle">
+            <h3>To restock</h3>
+            <ul className="shop">{restock.map((id) => row(id, ingredient(id).name, LEVEL_LABELS[levelOf(saved, id)], () => skip(id)))}</ul>
+          </div>
+        )}
 
         <div className="aisle">
           <h3>Anything else</h3>

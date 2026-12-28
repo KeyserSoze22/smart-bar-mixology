@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { GLASSES } from '../../src/data/glassware';
 import { GUIDES } from '../../src/data/guides';
-import { FIZZY, INGREDIENTS, ingredient, inSentence } from '../../src/data/ingredients';
+import { isFizzy, INGREDIENTS, ingredient, inSentence } from '../../src/data/ingredients';
 import { RECIPES } from '../../src/data/recipes';
 import { analyse, analyseRecipe, balance } from '../../src/lib/strength';
 import { stepsFor } from '../../src/lib/steps';
@@ -24,9 +24,9 @@ describe('ingredients', () => {
     }
   });
 
-  it('has no ingredient that no recipe uses, other than whole fruit', () => {
+  it('has no ingredient that no recipe uses, other than whole fruit and what menus often name', () => {
     const used = new Set(RECIPES.flatMap((r) => r.lines.map((l) => l.id as string)));
-    const spare = Object.keys(INGREDIENTS).filter((id) => !used.has(id) && !['lemon', 'grapefruit', 'chili-lime-salt', 'chocolate-sauce', 'lemon-lime-soda'].includes(id));
+    const spare = Object.keys(INGREDIENTS).filter((id) => !used.has(id) && !['lemon', 'grapefruit', 'chili-lime-salt', 'chocolate-sauce', 'lemon-lime-soda', 'vanilla-syrup', 'guava-nectar', 'port', 'walnut-liqueur'].includes(id));
     expect(spare).toEqual([]);
   });
 });
@@ -111,6 +111,6 @@ it('uses US spelling in everything people read', () => {
 });
 
 it('never shakes, stirs or blends anything fizzy', () => {
-  const risky = RECIPES.filter((r) => ['shake', 'stir', 'blend'].includes(r.method) && !r.steps).flatMap((r) => r.lines.filter((l) => FIZZY.has(l.id) && (!l.when || l.when === 'muddle')).map((l) => `${r.id}: ${l.id}`));
+  const risky = RECIPES.filter((r) => ['shake', 'stir', 'blend'].includes(r.method) && !r.steps).flatMap((r) => r.lines.filter((l) => isFizzy(l.id) && (!l.when || l.when === 'muddle')).map((l) => `${r.id}: ${l.id}`));
   expect(risky).toEqual([]);
 });

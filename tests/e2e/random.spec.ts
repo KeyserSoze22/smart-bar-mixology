@@ -148,6 +148,8 @@ async function swipe(page: Page, by: number, { steps = 8, down = 0, end = 'point
     if (end) send(end, x + by, y + down);
   }, [by, steps, down, end, pause] as const);
 }
+/** Lifts the finger that a swipe without an end left on the screen. */
+const release = (page: Page) => page.evaluate(() => { document.querySelector('.hero')!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: 200, clientY: 450 })); });
 const idIn = (page: Page) => page.evaluate(() => location.hash.split('/').pop()!);
 const START = { rolled: ['negroni', 'mai-tai', 'mojito'] };
 
@@ -204,6 +206,59 @@ test('a short drag springs back, a quick flick is enough, and scrolling is left 
   await expect(title(page)).not.toHaveText('Negroni');
 });
 
+test('the edge the other drink comes from glows, and goes dark again', async ({ page }) => {
+  await open(page, 'random/negroni', START);
+  const glow = page.locator('.edge-glow');
+  const light = () => glow.evaluate((e) => Number(getComputedStyle(e).opacity));
+  await expect.poll(light).toBe(0);
+  await swipe(page, -60, { end: '' });
+  await expect(glow).toHaveAttribute('data-side', 'next');
+  await expect.poll(light).toBeGreaterThan(0.3);
+  expect(await glow.evaluate((e) => innerWidth - e.getBoundingClientRect().right)).toBeLessThan(18); // on the right, next to a computer's scroll bar
+  await swipe(page, 60, { end: '' });
+  await expect(glow).toHaveAttribute('data-side', 'back');
+  await expect.poll(light).toBeGreaterThan(0.3);
+  expect(await glow.evaluate((e) => Math.abs(e.getBoundingClientRect().left))).toBeLessThan(1);
+  await swipe(page, 40, { pause: 60 }); // let go: it springs back
+  await expect.poll(light).toBe(0);
+});
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`pulled down and held, the card changes the favorite, with motion: ${motion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await open(page, 'random/negroni', START);
+    const star = page.getByRole('button', { name: 'Favorite', exact: true });
+    const pull = (end: string) => swipe(page, 0, { down: 150, end });
+    await expect(star).toHaveAttribute('aria-pressed', 'false');
+    await pull('');
+    await expect(page.locator('.hold-star')).toContainText('Hold to favorite');
+    await expect(page.locator('.hold-star')).toContainText('Added to favorites');
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(700); // held on, it does not change back
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    await release(page);
+    await expect(page.locator('.hold-star, .lifted')).toHaveCount(0);
+
+    // The same again takes it out. Letting go early changes nothing.
+    await pull('');
+    await expect(page.locator('.hold-star')).toContainText('Removed from favorites');
+    await release(page);
+    await expect(page.locator('.hold-star, .lifted')).toHaveCount(0);
+    await expect(star).toHaveAttribute('aria-pressed', 'false');
+    await pull('pointerup');
+    await page.waitForTimeout(700);
+    await expect(star).toHaveAttribute('aria-pressed', 'false');
+    await expect(title(page)).toHaveText('Negroni');
+
+    // Further down the page, a pull is for scrolling.
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await pull('');
+    await page.waitForTimeout(700);
+    await expect(page.locator('.hold-star, .lifted')).toHaveCount(0);
+    await expect(star).toHaveAttribute('aria-pressed', 'false');
+  });
+}
+
 test('the drink that shows under the card is the one that opens', async ({ page }) => {
   await open(page, 'random/negroni', START);
   await swipe(page, -100, { end: '', pause: 20 });
@@ -256,6 +311,12 @@ test('real touches: sideways swaps the card, up and down scrolls, rows still sli
     for (let i = 1; i <= 10; i++) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(i / 10) });
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
+  // At the top of the page the browser leaves a downward pull to the app.
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 300 }] });
+  for (let i = 1; i <= 10; i++) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: 300 + i * 15 }] });
+  await expect(page.locator('.hold-star')).toContainText('Added to favorites');
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('.hold-star, .lifted')).toHaveCount(0);
   await touch(200, 500, 0, -300);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await expect(title(page)).toHaveText('Negroni');
@@ -280,6 +341,35 @@ test('the Random tab opens the deck, and deals the next card when tapped again',
   await expect(title(page)).toHaveText('Negroni'); // from the visit before
   await page.goBack();
   await expect(title(page)).toHaveText('My bar');
+});
+
+test('the tap on Random shows the drink at once, and the page around it holds still', async ({ page }) => {
+  await open(page, 'bar', START);
+  // Looks at every frame from here on.
+  await page.evaluate(() => {
+    const seen = { empty: 0, sizes: [] as string[], covered: 0 };
+    (window as unknown as { seen: typeof seen }).seen = seen;
+    const look = () => {
+      if (document.getElementById('main')?.ariaBusy === 'true') seen.empty++;
+      const { top, bottom } = document.querySelector('nav.tabs')!.getBoundingClientRect();
+      const size = `${innerWidth} ${Math.round(top)} ${Math.round(bottom)}`;
+      if (!seen.sizes.includes(size)) seen.sizes.push(size);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const seen = () => page.evaluate(() => (window as unknown as { seen: { empty: number; sizes: string[] } }).seen);
+  await tab(page, 'Random').click();
+  await expect(page.locator('.hero')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await seen()).toMatchObject({ empty: 0, sizes: [expect.any(String)] });
+
+  // A card that leaves to the right must not widen the page either.
+  await swipe(page, 60, { end: '' });
+  await page.waitForTimeout(100);
+  await swipe(page, 170);
+  await page.waitForTimeout(500);
+  expect((await seen()).sizes).toHaveLength(1);
 });
 
 test('quick taps leave nothing behind', async ({ page }) => {

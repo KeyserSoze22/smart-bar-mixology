@@ -126,6 +126,7 @@ main:focus { outline: none; }
 html { overscroll-behavior-y: contain; }
 button, .button, .tabs, .card a, .today, .tile, .spirit, .recent { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 body { position: relative; overflow-x: clip; } /* a screen sliding in must not make the page scroll sideways */
+.shell { overflow-x: clip; } /* nor make a phone zoom out for a moment, which moves the tab bar */
 .icon { width: 22px; height: 22px; flex: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .skip { position: fixed; left: 12px; top: -80px; z-index: 30; padding: 10px 16px; background: var(--action); color: var(--on-action); border-radius: 10px; }
 .skip:focus { top: calc(12px + var(--safe-top)); }
@@ -254,6 +255,8 @@ textarea { resize: vertical; line-height: 1.45; }
 .empty { display: grid; justify-items: start; gap: 10px; padding: 24px; border-radius: var(--radius); background: var(--sunken); }
 .empty p { max-width: 52ch; }
 .empty .button { margin-top: 6px; }
+.own-item, .twin { display: grid; gap: 14px; justify-items: stretch; }
+.field small { font-weight: 400; color: var(--ink-2); }
 
 /* --- 5 Cards and art ------------------------------------------------------ */
 .card, .today, .hero, .tile, .spirit, .version { --ink-2: var(--ink-tinted);
@@ -443,6 +446,25 @@ textarea { resize: vertical; line-height: 1.45; }
 .bar-tips b { display: block; }
 .recipe .bar-tips { padding: 4px 18px; background: var(--sunken); }
 .results .bar-tips { border-top: 1px solid var(--line); border-radius: 0; font-size: .95rem; }
+/* Your taste */
+.for-you { display: flex; align-items: center; gap: 8px; color: var(--link); font-weight: 650; }
+.small + .for-you { margin-top: 10px; }
+.for-you .icon { width: 18px; height: 18px; flex: none; fill: currentColor; }
+.rate { display: grid; gap: 10px; margin: 10px 0 14px; }
+.rate li { display: grid; grid-template-columns: 44px 1fr; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.rate .art { width: 44px; height: 44px; }
+.rate a { font-weight: 650; text-decoration: none; color: inherit; padding: 8px 0; }
+.rate .choice { grid-column: 1 / -1; display: flex; }
+.rate .choice button { flex: 1 1 auto; padding: 0 6px; }
+.nudge { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; color: inherit; text-decoration: none; }
+.nudge span { flex: 1; display: grid; gap: 2px; }
+.nudge small { color: var(--ink-2); }
+.levels li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-weight: 600; }
+.chip[data-level='low'], .chip[data-level='out'] { border-color: var(--accent); color: var(--accent); }
+.levels .choice button { min-width: 0; padding: 0 10px; }
+.chip small { font-weight: 400; color: inherit; }
+.stock-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+@media (min-width: 560px) { .rate li { grid-template-columns: 44px 1fr auto; } .rate .choice { grid-column: auto; min-width: 260px; } }
 .why { padding: 18px; border-radius: var(--radius); background: var(--sunken); display: grid; gap: 6px; }
 .recipe-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .recipe-actions .primary { flex: 1 1 240px; }
@@ -615,6 +637,21 @@ textarea { resize: vertical; line-height: 1.45; }
 .lifted::before { content: ''; position: absolute; z-index: -1; inset: var(--seen) 0 auto; height: 100lvh; border-radius: 30px; background: var(--clouds), var(--bg); box-shadow: inset 0 2px 0 var(--edge-lit), 0 0 0 1px var(--line), 0 4px 10px var(--shadow), 0 24px 70px var(--shadow); }
 .under-card { position: fixed; inset: 0 auto; z-index: 1; --near: 0; overflow: hidden; pointer-events: none; transform: scale(calc(0.9 + 0.1 * var(--near))); opacity: calc(0.4 + 0.6 * var(--near)); }
 .under-card * { animation: none !important; }
+/* The edge a drink comes from: red to yellow for the one before, blue to violet for the next.
+   The colors repeat on a strip twice as tall as the screen, which slides along as the card
+   moves, so all of them show all the time. */
+.edge-glow { --shine: 0; position: fixed; inset-block: 0; left: 0; z-index: 30; width: min(52vw, 300px); overflow: hidden; pointer-events: none; opacity: var(--shine);
+  mask-image: radial-gradient(100% 34% at 0 0, #000, transparent 78%), radial-gradient(100% 34% at 0 100%, #000, transparent 78%), linear-gradient(90deg, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.28) 16%, transparent 46%); }
+.edge-glow[data-side='next'] { left: auto; right: 0; transform: scaleX(-1); }
+.edge-glow::before { content: ''; position: absolute; inset: 0 0 -100%; background: linear-gradient(#ff2d55, #ff7a1a 12.5%, #ffd23f 25%, #ff7a1a 37.5%, #ff2d55 50%, #ff7a1a 62.5%, #ffd23f 75%, #ff7a1a 87.5%, #ff2d55); transform: translateY(calc(var(--shine) * -30%)); }
+.edge-glow[data-side='next']::before { background: linear-gradient(#a24bff, #2f8bff 12.5%, #22e0a1 25%, #2f8bff 37.5%, #a24bff 50%, #2f8bff 62.5%, #22e0a1 75%, #2f8bff 87.5%, #a24bff); }
+/* Pull down and hold */
+.hold-star { --pulled: 0; position: fixed; top: calc(10px + var(--safe-top)); left: 50%; z-index: 1; display: grid; justify-items: center; gap: 4px; translate: -50% 0; opacity: var(--pulled); pointer-events: none; font-size: .86rem; white-space: nowrap; }
+.hold-star span { position: relative; display: grid; place-items: center; width: 50px; height: 50px; transform: scale(calc(0.6 + 0.4 * var(--pulled))); }
+.hold-star .icon { position: relative; width: 25px; height: 25px; color: #ffd23f; }
+.hold-star svg:first-child { position: absolute; inset: 0; rotate: -90deg; }
+.hold-star circle { fill: color-mix(in srgb, #ffd23f 14%, var(--surface)); stroke: #ffd23f; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.hold-star[data-state='done'] circle { stroke-dashoffset: 0; }
 /* The rest of the deck shows under the picture. */
 .stacked .hero, .under-card .hero { margin-bottom: 10px; }
 .stacked .hero, .under-card .hero, .card.stacked { --deck: 0 9px 0 -4px var(--sunken), 0 9px 0 -3px var(--line), 0 18px 0 -9px var(--surface), 0 18px 0 -8px var(--line); }
@@ -622,7 +659,7 @@ textarea { resize: vertical; line-height: 1.45; }
 @media (pointer: coarse) { .swipe-hint { display: block; } }
 
 /* Warp jump: stars streak past while a random drink opens. */
-.warp { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; background: radial-gradient(circle at 50% 46%, #1c1650, #07071a 62%); opacity: 0; }
+.warp { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
 .warp i { position: absolute; left: 50%; top: 46%; width: 15vmax; height: 2px; border-radius: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, #fff); opacity: 0; }
 .warp i:nth-child(3n) { height: 3px; background: linear-gradient(90deg, transparent, #7ff0cb); }
 .warp i:nth-child(5n) { background: linear-gradient(90deg, transparent, #c3a4ff); }
@@ -669,12 +706,15 @@ textarea { resize: vertical; line-height: 1.45; }
   @keyframes comet { 0% { opacity: 0; transform: rotate(-24deg) translateX(0); } 15%, 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(-24deg) translateX(-170vw); } }
 
   /* Random drink: the sky closes in, streaks past, and opens on the new screen. */
-  .warp { animation: warp 0.85s linear both; }
   .warp i { animation: streak 0.52s var(--wait) cubic-bezier(0.6, 0, 0.9, 0.6) both; }
   .under-card.smooth { transition: transform 0.25s var(--settle), opacity 0.25s; }
+  .edge-glow { transition: opacity 0.12s linear; }
+  .hold-star { transition: opacity 0.12s linear; }
+  .hold-star[data-state='hold'] circle { stroke-dashoffset: 0; transition: stroke-dashoffset 0.48s linear; }
+  .hold-star[data-state='done'] span { animation: star-pop 0.36s var(--settle); }
+  @keyframes star-pop { 45% { transform: scale(1.32); } }
   .dice .icon-button:active .icon { transform: rotate(140deg); }
   .dice .icon { transition: transform 0.3s var(--spring); }
-  @keyframes warp { 0%, 100% { opacity: 0; } 16%, 58% { opacity: 1; } }
   @keyframes streak { from { opacity: 0; transform: translateX(var(--start)) scaleX(0.02); } 30% { opacity: 1; } to { opacity: 0.2; transform: translateX(78vmax) scaleX(1.7); } }
 
   /* Your sky: the lines are drawn first, then the stars they join light up. */

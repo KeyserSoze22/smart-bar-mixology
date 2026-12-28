@@ -14,6 +14,7 @@ import { closest, filterRecipes, NO_FILTERS, SORT_LABELS, startWith, type Filter
 import { STRENGTH_LABELS, type StrengthBand } from '../lib/strength';
 import { go, place } from '../state/router';
 import { actions, useDrinks, useReady, useRecipes, useSaved, useSetOf } from '../state/store';
+import { useTaste } from '../state/taste';
 import { greeting, Home } from './Home';
 
 /** Filters belong to a visit: Back returns to them, opening the list again starts fresh. */
@@ -24,7 +25,7 @@ function Chips<T extends string>({ label, labels, value, onChange }: { label: st
     <fieldset className="chips">
       <legend>{label}</legend>
       <div>
-        {(Object.entries(labels) as [T, string][]).map(([id, name]) => (
+        {(Object.entries(labels) as [T, string | undefined][]).filter(([, name]) => name).map(([id, name]) => (
           <button key={id} type="button" className="chip" aria-pressed={value === id} onClick={() => onChange(value === id ? null : id)}>{name}</button>
         ))}
       </div>
@@ -73,7 +74,13 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
   // One card per drink. Searching and your own collections look through every version.
   const every = Boolean(filters.text.trim() || filters.mine || filters.favourites);
   const pool = every ? recipes : drinks;
-  const exact = useMemo(() => filterRecipes(pool, filters, favourites, ready), [pool, filters, favourites, ready]);
+  const personal = useTaste();
+  const exact = useMemo(() => {
+    const list = filterRecipes(pool, filters, favourites, ready);
+    if (filters.sort !== 'taste' || !personal) return list;
+    const score = new Map(list.map((r) => [r, personal.judge(r).score]));
+    return list.sort((a, b) => score.get(b)! - score.get(a)!);
+  }, [pool, filters, favourites, ready, personal]);
   const near = useMemo(() => (exact.length || !filters.text.trim() ? [] : closest(recipes, filters, favourites, ready)), [exact, recipes, filters, favourites, ready]);
   const found = exact.length ? exact : near;
   // What the sheet has switched on, as words, so it stays visible when closed.
@@ -158,7 +165,7 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
           <Chips<Style> label="Style" labels={styles} value={filters.style} onChange={(style) => change({ style })} />
           <Chips<Taste> label="Taste" labels={tastes} value={filters.taste} onChange={(taste) => change({ taste })} />
           {saved.settings.show !== 'zero' && <Chips<StrengthBand> label="Alcohol per drink" labels={STRENGTH_LABELS} value={filters.strength} onChange={(strength) => change({ strength })} />}
-          <Chips<Sort> label="Order" labels={SORT_LABELS} value={filters.sort} onChange={(sort) => change({ sort: sort ?? 'name' })} />
+          <Chips<Sort> label="Order" labels={personal ? SORT_LABELS : { ...SORT_LABELS, taste: undefined }} value={filters.sort} onChange={(sort) => change({ sort: sort ?? 'name' })} />
         </Sheet>
       )}
 

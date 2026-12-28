@@ -4,6 +4,22 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.6
+
+- The installed app updates itself. It fetches a new version from the app's own website and opens it the next time you open the app. No more installing by hand, and everything you saved stays
+- "Update now" in Settings if you do not want to wait, and a switch to turn automatic updates off
+- If a new version does not start, the app goes back to the one that worked
+- To get this, install this version once by hand. Coming from an older one, save a backup in Settings first, uninstall, install, and restore
+- It learns your taste. Rate three drinks you know, and it points out others you would probably like, on the home page, in the full list and on any menu you photograph, and says which of your drinks they are like. It is worked out on your phone and stays there
+- Mark a bottle low or used up, on your shelf or right after mixing. It goes on your shopping list, and back on the shelf once you bought it
+- Menus are read better, most of all those saved from a bar's website: names with a comma, flavored spirits, frozen and clarified drinks, and web addresses in between. New on the shelf: vanilla syrup, guava nectar, port and walnut liqueur
+- Add your own ingredients, on your shelf or while writing a recipe. Say what they come closest to, and they can stand in for it. Every name exists only once, so there is never a second "Gin"
+- The edges glow while you swipe: red, orange and yellow for the drink before, blue, green and violet for the next one
+- Pull a drink's page down and hold it to add it to your favorites, or to take it out
+- "Start with the basics" ticks 12 things most homes have, instead of a whole bar
+- The Random tab shows the drink at once. Before, an empty screen and a second of stars came first
+- The tab bar no longer jumps while you swipe a card to the right
+
 ## New in 5.5
 
 - Versions: change any drink and it is saved as a card next to the original. Swipe or tap to compare them

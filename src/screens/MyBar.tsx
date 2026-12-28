@@ -1,21 +1,25 @@
 // ============================================================================
 // MY BAR: tick what you own, see what you can make, and what to buy next
 // ============================================================================
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { DiceButton } from '../components/Dice';
 import { PriceSheet } from '../components/Cost';
+import { StockSheet } from '../components/Stock';
 import { Choice, DrinkGrid, Empty, Icon, Page, toast, useSheet } from '../components/ui';
 import { AISLE_LABELS, ingredient, inSentence } from '../data/ingredients';
-import type { Aisle, Recipe } from '../data/types';
+import { LEVEL_LABELS } from '../data/labels';
+import type { Aisle, OwnItem, Recipe } from '../data/types';
 import { packOf } from '../lib/cost';
 import { tap } from '../lib/device';
 import { bestNextBuys, matchRecipe, shelfId, STOCKABLE, type Match } from '../lib/match';
 import { normalize } from '../lib/search';
-import { actions, undoPoint, useDrinks, useSaved, useSetOf } from '../state/store';
+import { actions, levelOf, undoPoint, useDrinks, useSaved, useSetOf } from '../state/store';
 
-/** A sensible first shelf: it covers most classics without much expense. */
-const STARTER = ['gin', 'white-rum', 'bourbon', 'tequila', 'orange-liqueur', 'sweet-vermouth', 'dry-vermouth', 'aromatic-bitters', 'lime', 'lemon', 'mint', 'soda-water', 'honey-syrup', 'egg-white'];
-const ZERO_STARTER = ['lime', 'lemon', 'orange', 'mint', 'cucumber', 'soda-water', 'ginger-beer', 'grenadine', 'honey-syrup', 'pineapple-juice', 'black-tea'];
+const ItemSheet = lazy(() => import('../components/ItemSheet'));
+
+/** Only what most homes really have. Everything else is easier to tick than to find and untick. */
+const STARTER = ['vodka', 'gin', 'white-rum', 'tequila', 'bourbon', 'soda-water', 'cola', 'lime', 'lemon', 'orange', 'honey-syrup', 'hot-coffee'];
+const ZERO_STARTER = ['soda-water', 'cola', 'lime', 'lemon', 'orange', 'apple-cider', 'black-tea', 'honey-syrup', 'milk', 'hot-coffee'];
 
 type Tab = 'ready' | 'swap' | 'one';
 type View = 'drinks' | 'shelf';
@@ -36,6 +40,11 @@ export function MyBar() {
   const zero = saved.settings.show === 'zero';
   const empty = have.size === 0;
   const prices = useSheet();
+  const stock = useSheet();
+  const adding = useSheet();
+  /** The own ingredient that is being changed, or null for a new one. */
+  const [changing, setChanging] = useState<OwnItem | null>(null);
+  const levels = [saved.low.length && `${saved.low.length} low`, saved.out.length && `${saved.out.length} used up`].filter(Boolean).join(', ');
 
   // --- What can be made ----------------------------------------------------
   const matches = useMemo(() => new Map<Recipe, Match>(recipes.map((r) => [r, matchRecipe(r, have)])), [recipes, have]);
@@ -51,8 +60,12 @@ export function MyBar() {
 
   // --- The shelf -----------------------------------------------------------
   const useful = useMemo(() => new Set(recipes.flatMap((r) => r.lines.map((l) => shelfId(l.id)))), [recipes]);
-  const priced = STOCKABLE.filter((id) => have.has(id) && useful.has(id) && packOf(id));
-  const shelf = STOCKABLE.filter((id) => useful.has(id) && normalize(ingredient(id).name).includes(normalize(query)));
+  const own = saved.items.filter((i) => !(zero && i.abv > 0)).sort((a, b) => a.name.localeCompare(b.name));
+  const all = [...STOCKABLE.filter((id) => !(zero && ingredient(id).abv > 0)), ...own.map((i) => i.id)];
+  const priced = all.filter((id) => have.has(id) && packOf(id));
+  // A few are in no recipe here. They show once they are ticked or looked for.
+  const listed = new Set([...useful, ...own.map((i) => i.id), ...(query.trim() ? all : saved.have)]);
+  const shelf = all.filter((id) => listed.has(id) && normalize(ingredient(id).name).includes(normalize(query)));
 
   /** Ticks an ingredient and says how many drinks that opened up. */
   const toggle = (id: string) => {
@@ -63,8 +76,30 @@ export function MyBar() {
     actions.toggleHave(id);
     if (gained > 0) toast(`${ingredient(id).name}: ${gained} more ${gained === 1 ? 'drink' : 'drinks'} ready`);
   };
-  const clear = () => {
+  const edit = (item: OwnItem | null) => {
+    tap();
+    setChanging(item);
+    adding.show();
+  };
+  /** After the sheet: a new one is ticked by now, and one that was there already gets ticked here. */
+  const added = (id: string) => {
+    adding.close();
+    setView('shelf');
+    setQuery('');
+    if (!changing) actions.addHave([shelfId(id)]);
+    toast(changing ? 'Saved' : `${ingredient(shelfId(id)).name} is on your shelf`);
+  };
+  /** Ticks the usual things and opens the shelf, to add the rest or untick what is not there. */
+  const startShelf = () => {
+    tap();
     const undo = undoPoint('have');
+    const usual = (zero ? ZERO_STARTER : STARTER).filter((id) => useful.has(id));
+    actions.addHave(usual);
+    setView('shelf');
+    toast(`${usual.length} common things ticked. Add or remove any below`, { label: 'Undo', run: undo });
+  };
+  const clear = () => {
+    const undo = undoPoint('have', 'low', 'out');
     actions.clearHave();
     toast('Shelf cleared', { label: 'Undo', run: undo });
   };
@@ -81,7 +116,7 @@ export function MyBar() {
       {prices.open && <PriceSheet ids={priced} onClose={prices.close} />}
       {!empty && <Choice<View> label="View" value={view} options={[['drinks', `Can make (${groups.ready.length})`], ['shelf', `My shelf (${saved.have.length})`]]} onChange={setView} />}
       {empty && (
-        <Empty title="What is on your shelf?" action={<button type="button" className="button primary" onClick={() => { tap(); actions.addHave(zero ? ZERO_STARTER : STARTER); setView('shelf'); }}>Start with the basics</button>}>
+        <Empty title="What is on your shelf?" action={<button type="button" className="button primary" onClick={startShelf}>Start with the basics</button>}>
           Tick what you have below and every drink you can make appears here. Sugar, salt and water are assumed.
         </Empty>
       )}
@@ -110,21 +145,31 @@ export function MyBar() {
         </>
       )}
 
+      {stock.open && <StockSheet onClose={stock.close} />}
+      {adding.open && <Suspense fallback={null}><ItemSheet item={changing ?? undefined} name={query.trim()} use="Tick it" onShelf onClose={adding.close} onDone={added} /></Suspense>}
       {(empty || view === 'shelf') && <section aria-label="Your shelf">
+        {(!empty || levels) && <button type="button" className="panel nudge" aria-haspopup="dialog" onClick={stock.show}><Icon name="bar" /><span><b>Anything running low?</b><small>{levels ? `${levels}, on your shopping list` : 'Mark it, and it goes on your shopping list.'}</small></span><Icon name="next" /></button>}
         <div className="search">
           <Icon name="search" />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find an ingredient" aria-label="Find an ingredient" autoComplete="off" />
         </div>
+        <fieldset className="chips">
+          <legend>Added by you</legend>
+          <div>
+            {own.map((i) => <button key={i.id} type="button" className="chip" aria-haspopup="dialog" aria-label={`Change ${i.name}`} onClick={() => edit(i)}><Icon name="edit" />{i.name}</button>)}
+            <button type="button" className="chip" aria-haspopup="dialog" onClick={() => edit(null)}><Icon name="plus" />{shelf.length === 0 ? `Add ${query.trim()}` : 'Add an ingredient'}</button>
+          </div>
+        </fieldset>
         {(Object.entries(AISLE_LABELS) as [Aisle, string][]).map(([aisle, label]) => {
           const items = shelf.filter((id) => ingredient(id).aisle === aisle);
           return items.length > 0 && (
             <fieldset className="chips" key={aisle}>
               <legend>{label}</legend>
-              <div>{items.map((id) => <button key={id} type="button" className="chip" aria-pressed={have.has(id)} onClick={() => toggle(id)}>{have.has(id) && <Icon name="check" />}{ingredient(id).name}</button>)}</div>
+              <div>{items.map((id) => <button key={id} type="button" className="chip" aria-pressed={have.has(id)} onClick={() => toggle(id)}>{have.has(id) && <Icon name="check" />}{ingredient(id).name}{levelOf(saved, id) !== 'full' && <small> {LEVEL_LABELS[levelOf(saved, id)].toLowerCase()}</small>}</button>)}</div>
             </fieldset>
           );
         })}
-        {shelf.length === 0 && <Empty title="No match">Try a more general word, such as “rum” or “bitters”.</Empty>}
+        {shelf.length === 0 && <Empty title="No match">Try a more general word, such as “rum” or “bitters”, or add it yourself.</Empty>}
       </section>}
     </Page>
   );

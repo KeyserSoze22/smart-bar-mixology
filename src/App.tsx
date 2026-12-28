@@ -7,12 +7,11 @@ import { useDice } from './components/Dice';
 import { DrinkArt } from './components/DrinkArt';
 import { APP_NAME, ZERO_EDITION } from './lib/edition';
 import { Icon, Toast, toast, type IconName } from './components/ui';
-import { keepScreenOn, matchStatusBar, onNewVersion } from './lib/device';
+import { keepScreenOn, matchStatusBar, onNewVersion, updatesItself } from './lib/device';
 import { prefersLessMotion } from './lib/motion';
 import { skyAt } from './lib/sky';
 import { Drinks } from './screens/Drinks';
 import { Lab } from './screens/Lab';
-import { Learn } from './screens/Learn';
 import { List } from './screens/List';
 import { MenuPage } from './screens/MenuPage';
 import { MyBar } from './screens/MyBar';
@@ -22,9 +21,11 @@ import { canGoBack, useRoute, useScrollMemory, type Route, swap } from './state/
 import { actions, useSaved } from './state/store';
 
 /** Loaded when opened, so the app starts faster. Smart Bar Zero cannot read menus: they are mostly alcohol. */
+const Learn = lazy(() => import('./screens/Learn'));
 const Editor = lazy(() => import('./screens/Editor'));
 const PartyPage = lazy(() => import('./screens/PartyPage'));
 const SkyPage = lazy(() => import('./screens/SkyPage'));
+const TastePage = lazy(() => import('./screens/TastePage'));
 const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage'));
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
@@ -38,7 +39,7 @@ const TABS: { screen: string; label: string; icon: IconName }[] = [
 
 // Fetched while nothing else is going on, so opening them later is instant.
 setTimeout(() => {
-  for (const load of [() => import('./screens/Editor'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage')]) load().catch(() => {});
+  for (const load of [() => import('./screens/Learn'), () => import('./screens/Editor'), () => import('./screens/TastePage'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage')]) load().catch(() => {});
 }, 4000);
 
 /** The placeholder had the focus and is gone now, so screen readers go on from the real screen. */
@@ -63,11 +64,13 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'list':
       return <List />;
     case 'learn':
-      return <Learn topic={param} />;
+      return later('Learn', <Learn topic={param} />);
     case 'edit':
       return later('Recipe', <Editor key={param} id={param} />);
     case 'sky':
       return later('Your sky', <SkyPage />);
+    case 'taste':
+      return later('Your taste', <TastePage />);
     case 'scan':
       return ScanPage && !zero ? later('Read a menu', <ScanPage />) : <Drinks home />;
     case 'party':
@@ -85,7 +88,7 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
 
 /** Opened from the app icon's shortcut. Takes its own place in the history, so Back works. */
 function RandomDrink() {
-  const roll = useDice({});
+  const roll = useDice({ plain: true });
   const rolled = useRef(false);
   useEffect(() => {
     if (rolled.current) return;
@@ -115,6 +118,7 @@ function AgeQuestion({ invited }: { invited: boolean }) {
 export function App() {
   const route = useRoute();
   const { settings, menu } = useSaved();
+  const roll = useDice({ plain: true });
   useScrollMemory(route);
 
   // Dark unless changed in Settings. The browser's own bar takes the page color,
@@ -138,7 +142,11 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', paintSky);
   }, [route.screen]);
 
-  useEffect(() => onNewVersion(() => toast('A new version is ready', { label: 'Reload', run: () => window.location.reload() })), []);
+  useEffect(() => {
+    onNewVersion(() => toast('A new version is ready', { label: 'Reload', run: () => window.location.reload() }));
+    // The phone apps fetch theirs. That this runs at all is the proof that a new version works.
+    if (__SELF_UPDATE__ && updatesItself) void import('./lib/phoneUpdates').then(({ watch, openNow }) => watch(() => toast('A new version opens next time', { label: 'Update now', run: () => void openNow() }), () => toast(`Updated to version ${__APP_VERSION__}`)));
+  }, []);
 
   // The screen only stays on while a recipe is open.
   useEffect(() => keepScreenOn(settings.keepAwake && ['drink', 'random', 'party'].includes(route.screen)), [settings.keepAwake, route.screen]);
@@ -147,12 +155,14 @@ export function App() {
 
   const zero = settings.show === 'zero';
   /** Tapping the tab you are on: the next random card, or back to the top. */
-  const again = (e: MouseEvent, screen: string) => {
-    if (route.screen !== screen) return;
-    if (screen === 'random') {
+  const tapped = (e: MouseEvent, screen: string) => {
+    if (screen === 'random' && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      // The drink is picked before the screen changes, so there is no empty screen in between.
       e.preventDefault();
-      document.querySelector<HTMLElement>('main .dice button')?.click();
-    } else if (!route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+      if (route.screen === 'random') document.querySelector<HTMLElement>('main .dice button')?.click();
+      else roll();
+    } else if (route.screen !== screen) return;
+    else if (!route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' });
   };
   // A recipe belongs to the Home tab, so that tab stays lit.
   const active = ['all', 'drink', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
@@ -162,7 +172,7 @@ export function App() {
       <nav className="tabs" aria-label="Main">
         <a className="wordmark" href="#/">Smart Bar<span>{ZERO_EDITION ? 'Zero' : 'Mixology'}</span></a>
         {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
-          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={(e) => again(e, screen)}>
+          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={(e) => tapped(e, screen)}>
             <Icon name={icon} />
             <span>{label}</span>
             {screen === 'list' && menu.length > 0 && <b className="badge" key={menu.length} aria-label={menu.length === 1 ? "1 drink" : `${menu.length} drinks`}>{menu.length}</b>}

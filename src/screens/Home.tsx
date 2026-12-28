@@ -13,6 +13,7 @@ import { install, useInstallMethod } from '../lib/device';
 import { filterRecipes, startWith } from '../lib/search';
 import { analyseRecipe } from '../lib/strength';
 import { actions, useDrinks, useReady, useRecipes, useSaved, useSettings } from '../state/store';
+import { useTaste } from '../state/taste';
 
 /** Counts days, so that what is on show changes at midnight and not on every visit. */
 function today(): number {
@@ -67,6 +68,7 @@ export function Home() {
   const roll = useDice({});
   const history = useSheet();
   const day = today();
+  const likely = useTaste()?.picks(recipes, 10) ?? [];
   const zero = saved.settings.show === 'zero';
 
   const star = recipes[(day * 61) % recipes.length];
@@ -111,6 +113,7 @@ export function Home() {
       <InstallCard />
 
       {can.length > 0 && <Row title="Ready to make" more={all('ready')}>{turned(can, day * 5).slice(0, 10).map((r) => <DrinkCard key={r.id} recipe={r} />)}</Row>}
+      {likely.length > 0 && <Row title="You would probably like" more={<a className="text-button" href="#/taste">Your taste</a>}>{likely.map(({ recipe, because }) => <DrinkCard key={recipe.id} recipe={recipe} note={`Like the ${because!.name}`} />)}</Row>}
       {mine.length > 0 && <Row title="Your recipes" more={all('mine')}>{mine.slice(0, 10).map((r) => <DrinkCard key={r.id} recipe={r} />)}<a className="add-card" href="#/edit"><Icon name="plus" />New recipe</a></Row>}
       {favourites.length > 0 && <Row title="Favorites" more={all('favorites')}>{favourites.slice(0, 10).map((r) => <DrinkCard key={r.id} recipe={r} />)}</Row>}
 
@@ -126,6 +129,10 @@ export function Home() {
           <article key={word} className="card" style={tint(cover)}><a href={`#/all/${word}`}><DrinkArt {...cover} /><h3>{name}</h3><p>{count}</p></a></article>
         ))}
       </Row>
+
+      {!likely.length && (
+        <a className="panel nudge" href="#/taste"><Icon name="star" /><span><b>What do you like?</b><small>Rate three drinks you know, and the app points out others for you.</small></span><Icon name="next" /></a>
+      )}
 
       {spirits.length > 1 && (
         <section>
