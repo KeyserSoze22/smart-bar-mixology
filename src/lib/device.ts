@@ -33,6 +33,11 @@ export function siteUrl(zero: boolean): string {
 export function tap(): void {
   if (isNative && getSettings().haptics) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
 }
+/** Something was switched while the finger is still down, so the hand should feel it. */
+export function thud(): void {
+  tap();
+  if (!isNative && getSettings().haptics) navigator.vibrate?.(25);
+}
 export function buzz(): void {
   if (!getSettings().haptics) return;
   if (isNative) void Haptics.notification({ type: NotificationType.Success }).catch(() => {});

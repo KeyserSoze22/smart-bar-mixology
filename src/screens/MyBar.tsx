@@ -15,9 +15,9 @@ import { bestNextBuys, matchRecipe, shelfId, STOCKABLE, type Match } from '../li
 import { normalize } from '../lib/search';
 import { actions, levelOf, undoPoint, useDrinks, useSaved, useSetOf } from '../state/store';
 
-/** A sensible first shelf: it covers most classics without much expense. */
-const STARTER = ['gin', 'white-rum', 'bourbon', 'tequila', 'orange-liqueur', 'sweet-vermouth', 'dry-vermouth', 'aromatic-bitters', 'lime', 'lemon', 'mint', 'soda-water', 'honey-syrup', 'egg-white'];
-const ZERO_STARTER = ['lime', 'lemon', 'orange', 'mint', 'cucumber', 'soda-water', 'ginger-beer', 'grenadine', 'honey-syrup', 'pineapple-juice', 'black-tea'];
+/** Only what most homes really have. Everything else is easier to tick than to find and untick. */
+const STARTER = ['vodka', 'gin', 'white-rum', 'tequila', 'bourbon', 'soda-water', 'cola', 'lime', 'lemon', 'orange', 'honey-syrup', 'hot-coffee'];
+const ZERO_STARTER = ['soda-water', 'cola', 'lime', 'lemon', 'orange', 'apple-cider', 'black-tea', 'honey-syrup', 'milk', 'hot-coffee'];
 
 type Tab = 'ready' | 'swap' | 'one';
 type View = 'drinks' | 'shelf';
@@ -67,6 +67,15 @@ export function MyBar() {
     actions.toggleHave(id);
     if (gained > 0) toast(`${ingredient(id).name}: ${gained} more ${gained === 1 ? 'drink' : 'drinks'} ready`);
   };
+  /** Ticks the usual things and opens the shelf, to add the rest or untick what is not there. */
+  const startShelf = () => {
+    tap();
+    const undo = undoPoint('have');
+    const usual = (zero ? ZERO_STARTER : STARTER).filter((id) => useful.has(id));
+    actions.addHave(usual);
+    setView('shelf');
+    toast(`${usual.length} common things ticked. Add or remove any below`, { label: 'Undo', run: undo });
+  };
   const clear = () => {
     const undo = undoPoint('have', 'low', 'out');
     actions.clearHave();
@@ -85,7 +94,7 @@ export function MyBar() {
       {prices.open && <PriceSheet ids={priced} onClose={prices.close} />}
       {!empty && <Choice<View> label="View" value={view} options={[['drinks', `Can make (${groups.ready.length})`], ['shelf', `My shelf (${saved.have.length})`]]} onChange={setView} />}
       {empty && (
-        <Empty title="What is on your shelf?" action={<button type="button" className="button primary" onClick={() => { tap(); actions.addHave(zero ? ZERO_STARTER : STARTER); setView('shelf'); }}>Start with the basics</button>}>
+        <Empty title="What is on your shelf?" action={<button type="button" className="button primary" onClick={startShelf}>Start with the basics</button>}>
           Tick what you have below and every drink you can make appears here. Sugar, salt and water are assumed.
         </Empty>
       )}

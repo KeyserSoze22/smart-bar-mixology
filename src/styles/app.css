@@ -635,6 +635,21 @@ textarea { resize: vertical; line-height: 1.45; }
 .lifted::before { content: ''; position: absolute; z-index: -1; inset: var(--seen) 0 auto; height: 100lvh; border-radius: 30px; background: var(--clouds), var(--bg); box-shadow: inset 0 2px 0 var(--edge-lit), 0 0 0 1px var(--line), 0 4px 10px var(--shadow), 0 24px 70px var(--shadow); }
 .under-card { position: fixed; inset: 0 auto; z-index: 1; --near: 0; overflow: hidden; pointer-events: none; transform: scale(calc(0.9 + 0.1 * var(--near))); opacity: calc(0.4 + 0.6 * var(--near)); }
 .under-card * { animation: none !important; }
+/* The edge a drink comes from: red to yellow for the one before, blue to violet for the next.
+   The colors repeat on a strip twice as tall as the screen, which slides along as the card
+   moves, so all of them show all the time. */
+.edge-glow { --shine: 0; position: fixed; inset-block: 0; left: 0; z-index: 30; width: min(52vw, 300px); overflow: hidden; pointer-events: none; opacity: var(--shine);
+  mask-image: radial-gradient(100% 34% at 0 0, #000, transparent 78%), radial-gradient(100% 34% at 0 100%, #000, transparent 78%), linear-gradient(90deg, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.28) 16%, transparent 46%); }
+.edge-glow[data-side='next'] { left: auto; right: 0; transform: scaleX(-1); }
+.edge-glow::before { content: ''; position: absolute; inset: 0 0 -100%; background: linear-gradient(#ff2d55, #ff7a1a 12.5%, #ffd23f 25%, #ff7a1a 37.5%, #ff2d55 50%, #ff7a1a 62.5%, #ffd23f 75%, #ff7a1a 87.5%, #ff2d55); transform: translateY(calc(var(--shine) * -30%)); }
+.edge-glow[data-side='next']::before { background: linear-gradient(#a24bff, #2f8bff 12.5%, #22e0a1 25%, #2f8bff 37.5%, #a24bff 50%, #2f8bff 62.5%, #22e0a1 75%, #2f8bff 87.5%, #a24bff); }
+/* Pull down and hold */
+.hold-star { --pulled: 0; position: fixed; top: calc(10px + var(--safe-top)); left: 50%; z-index: 1; display: grid; justify-items: center; gap: 4px; translate: -50% 0; opacity: var(--pulled); pointer-events: none; font-size: .86rem; white-space: nowrap; }
+.hold-star span { position: relative; display: grid; place-items: center; width: 50px; height: 50px; transform: scale(calc(0.6 + 0.4 * var(--pulled))); }
+.hold-star .icon { position: relative; width: 25px; height: 25px; color: #ffd23f; }
+.hold-star svg:first-child { position: absolute; inset: 0; rotate: -90deg; }
+.hold-star circle { fill: color-mix(in srgb, #ffd23f 14%, var(--surface)); stroke: #ffd23f; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.hold-star[data-state='done'] circle { stroke-dashoffset: 0; }
 /* The rest of the deck shows under the picture. */
 .stacked .hero, .under-card .hero { margin-bottom: 10px; }
 .stacked .hero, .under-card .hero, .card.stacked { --deck: 0 9px 0 -4px var(--sunken), 0 9px 0 -3px var(--line), 0 18px 0 -9px var(--surface), 0 18px 0 -8px var(--line); }
@@ -691,6 +706,11 @@ textarea { resize: vertical; line-height: 1.45; }
   /* Random drink: the sky closes in, streaks past, and opens on the new screen. */
   .warp i { animation: streak 0.52s var(--wait) cubic-bezier(0.6, 0, 0.9, 0.6) both; }
   .under-card.smooth { transition: transform 0.25s var(--settle), opacity 0.25s; }
+  .edge-glow { transition: opacity 0.12s linear; }
+  .hold-star { transition: opacity 0.12s linear; }
+  .hold-star[data-state='hold'] circle { stroke-dashoffset: 0; transition: stroke-dashoffset 0.48s linear; }
+  .hold-star[data-state='done'] span { animation: star-pop 0.36s var(--settle); }
+  @keyframes star-pop { 45% { transform: scale(1.32); } }
   .dice .icon-button:active .icon { transform: rotate(140deg); }
   .dice .icon { transition: transform 0.3s var(--spring); }
   @keyframes streak { from { opacity: 0; transform: translateX(var(--start)) scaleX(0.02); } 30% { opacity: 1; } to { opacity: 0.2; transform: translateX(78vmax) scaleX(1.7); } }

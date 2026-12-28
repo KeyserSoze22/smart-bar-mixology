@@ -97,6 +97,7 @@ export function DiceButton(options: Options) {
  */
 export function useRandomDeck(id: string, random: boolean): { under: ReactNode; dice: ReactNode; deal: (side: Side, card?: Card) => void } {
   const { recipes, rolled, pick, choose, open } = usePicker(id);
+  const { favourites } = useSaved();
   const find = (other: string | undefined) => recipes.find((r) => r.id === other);
   const past = rolled.filter(find);
   const place = random ? past.indexOf(id) : -1; // opened from a list, it has no place in the history
@@ -125,7 +126,7 @@ export function useRandomDeck(id: string, random: boolean): { under: ReactNode; 
       },
     };
   };
-  const { under, deal } = useDeck(true, `${pick} ${rolled.length}`, look);
+  const { under, deal } = useDeck(true, `${pick} ${rolled.length}`, look, { on: favourites.includes(id), toggle: () => actions.toggleFavourite(id) });
   const roll = () => {
     const next = fresh();
     if (next) deal('next', next);
@@ -136,7 +137,7 @@ export function useRandomDeck(id: string, random: boolean): { under: ReactNode; 
 
 /** Shown until people know. */
 export function SwipeHint() {
-  return useSaved().rolled.length <= 5 && <small className="swipe-hint">Swipe left for another drink, right to go back</small>;
+  return useSaved().rolled.length <= 5 && <small className="swipe-hint">Swipe left for another drink, right to go back. Pull down and hold to favorite</small>;
 }
 
 /** Shown above a drink that was picked at random. */
