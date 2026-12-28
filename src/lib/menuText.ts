@@ -130,9 +130,12 @@ function read(line: string): Found {
 
 /** Takes out prices, dotted lines, calories and diet marks. */
 export function clean(line: string): string {
-  return line
-    // A speck far from the words, read as a letter.
-    .replace(/\s{3,}\p{L}\s*$/u, ' ')
+  // Far from the words of a photographed line stands a price, or else a speck.
+  const pieces = line.split(/\s{3,}/);
+  const real = pieces.filter((piece) => /\p{L}{3}/u.test(piece) || /^\W*\d{1,3}([.,]\d{1,2})?(\s?[/|]\s?\W?\d{1,3}([.,]\d{1,2})?)*\W*$/.test(piece));
+  return (real.some((piece) => /\p{L}{3}/u.test(piece)) ? real : pieces).join('   ')
+    // A speck beside a price: "17)", '16"'.
+    .replace(/(\s[$£€]?\d{1,3}([.,]\d{1,2})?)[)\]}'"“”’°*.,]+\s*$/, '$1')
     .replace(/[|\\[\]{}<>_=]+/g, ' ')
     .replace(/\.{2,}|…|·{2,}|-{2,}/g, ' ')
     .replace(/\(?\b\d{2,4}\s?k?cal(ories)?\.?\)?/gi, ' ')

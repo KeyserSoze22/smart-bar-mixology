@@ -61,9 +61,23 @@ function inOrder(lines: Word[][]): Word[][] {
   return [...inOrder(side((w) => (w.x0 + w.x1) / 2 < x)), ...inOrder(side((w) => (w.x0 + w.x1) / 2 >= x))];
 }
 
+/** A gap that separates two things on one line, such as a name and its price. */
+const isWide = (left: Word | undefined, right: Word | undefined): boolean => !left || !right || right.x0 - left.x1 > height(right) * 1.6;
+
+/** Leaves out what is not print: specks, and bits of a frame at either end of a line. */
+export function tidy(line: Word[]): Word[] {
+  const stray = (w: Word, i: number): boolean => {
+    const [before, after] = [isWide(line[i - 1], w), isWide(w, line[i + 1])];
+    if (!/[\p{L}\p{N}]/u.test(w.text)) return (before && after) || (i === 0 || i === line.length - 1 ? !/[,&]/.test(w.text) : false);
+    return w.text.length === 1 && !/\d/.test(w.text) && before && after;
+  };
+  const left = line.filter((w, i) => !stray(w, i));
+  return left.length < line.length ? tidy(left) : left;
+}
+
 /** The page as text, one line per printed line. */
 export function arrange(lines: Word[][]): string {
-  return inOrder(straighten(lines.filter((l) => l.length)))
+  return inOrder(straighten(lines.map(tidy).filter((l) => l.length)))
     .map((line) => line.reduce((text, w, i) => {
       const gap = i ? w.x0 - line[i - 1]!.x1 : 0;
       // A hair's breadth between two "words" is one word that was cut in half. A wide gap

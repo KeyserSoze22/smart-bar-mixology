@@ -9,7 +9,8 @@
 // holds about 100 MB while it runs.
 // ============================================================================
 
-import { arrange } from './columns';
+import { arrange, type Word } from './columns';
+import { flatten, inkOf, printArea, rotate, straighten, type Gray } from './page';
 
 /** Longest side given to the engine. More is slower without reading better. */
 const LONG_SIDE = 2400;
@@ -37,56 +38,6 @@ async function open(photo: Blob): Promise<{ picture: CanvasImageSource; width: n
   return { picture: img, width: img.naturalWidth, height: img.naturalHeight, close: () => URL.revokeObjectURL(address) };
 }
 
-/** Side of the squares whose average brightness stands for the paper around a letter. */
-const CELL = 48;
-
-/**
- * Evens out the light. Each pixel is compared with the average brightness around it,
- * so a shadow or a dim corner no longer matters, and light text on a dark page becomes
- * dark text on a light one.
- *
- * The averages are worked out here and not by shrinking the picture on a canvas:
- * Safari skips pixels when it shrinks that far, which left the page blotchy.
- */
-export function flatten(pixels: Uint8ClampedArray, width: number, height: number): void {
-  const gray = new Float32Array(width * height);
-  const [across, down] = [Math.ceil(width / CELL), Math.ceil(height / CELL)];
-  const cells = new Float32Array(across * down);
-  const count = new Uint32Array(across * down);
-  let sum = 0;
-  for (let y = 0, i = 0; y < height; y++) {
-    const row = Math.floor(y / CELL) * across;
-    for (let x = 0; x < width; x++, i++) {
-      const light = pixels[i * 4]! * 0.3 + pixels[i * 4 + 1]! * 0.59 + pixels[i * 4 + 2]! * 0.11;
-      const cell = row + Math.floor(x / CELL);
-      gray[i] = light;
-      cells[cell]! += light;
-      count[cell]!++;
-      sum += light;
-    }
-  }
-  for (let c = 0; c < cells.length; c++) cells[c]! /= count[c]!;
-  const dark = sum / gray.length < 110;
-
-  for (let y = 0, i = 0; y < height; y++) {
-    // Between the middles of four squares the average changes gradually.
-    const v = Math.min(down - 1, Math.max(0, (y + 0.5) / CELL - 0.5));
-    const [top, bottom] = [Math.floor(v) * across, Math.min(down - 1, Math.floor(v) + 1) * across];
-    const lower = v % 1;
-    for (let x = 0; x < width; x++, i++) {
-      const u = Math.min(across - 1, Math.max(0, (x + 0.5) / CELL - 0.5));
-      const [left, right, further] = [Math.floor(u), Math.min(across - 1, Math.floor(u) + 1), u % 1];
-      const above = cells[top + left]! * (1 - further) + cells[top + right]! * further;
-      const below = cells[bottom + left]! * (1 - further) + cells[bottom + right]! * further;
-      let light = gray[i]!;
-      let page = above * (1 - lower) + below * lower;
-      if (dark) [light, page] = [255 - light, 255 - page];
-      // Text covers part of its surroundings, so the page itself is a little lighter than they are.
-      pixels[i * 4] = pixels[i * 4 + 1] = pixels[i * 4 + 2] = (light / Math.max(page * 1.05, 1)) * 235;
-    }
-  }
-}
-
 /** A small copy to show on the screen, so the full photo can be let go at once. */
 function copyOf(picture: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
   const scale = Math.min(1, PREVIEW_SIDE / Math.max(width, height));
@@ -97,25 +48,77 @@ function copyOf(picture: CanvasImageSource, width: number, height: number): HTML
   return canvas;
 }
 
-async function prepare(photo: Blob, onPicture: (preview: HTMLCanvasElement) => void): Promise<HTMLCanvasElement> {
+/** The photo in black on white, without the table around the menu. */
+async function prepare(photo: Blob, onPicture: (preview: HTMLCanvasElement) => void): Promise<Gray> {
   const { picture, width, height, close } = await open(photo);
   onPicture(copyOf(picture, width, height));
-  const scale = Math.min(LONG_SIDE / Math.max(width, height), Math.max(1, SHORT_SIDE / Math.min(width, height)));
-  const [w, h] = [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
+  /** Draws a part of the photo as large as is useful, and evens out its light. */
+  const look = (part: { left: number; top: number; width: number; height: number }): Gray => {
+    const [pw, ph] = [part.width * width, part.height * height];
+    const scale = Math.min(LONG_SIDE / Math.max(pw, ph), Math.max(1, SHORT_SIDE / Math.min(pw, ph)));
+    const [w, h] = [Math.max(1, Math.round(pw * scale)), Math.max(1, Math.round(ph * scale))];
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const pen = canvas.getContext('2d', { willReadFrequently: true });
+    if (!pen) throw new Error('No canvas');
+    pen.fillStyle = '#fff';
+    pen.fillRect(0, 0, w, h);
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(picture, part.left * width, part.top * height, pw, ph, 0, 0, w, h);
+    return flatten(pen.getImageData(0, 0, w, h).data, w, h);
+  };
+  try {
+    const whole = look({ left: 0, top: 0, width: 1, height: 1 });
+    // A menu that fills only part of the photo is read from a closer look at that part.
+    const area = printArea(inkOf(whole));
+    return area && area.width * area.height < 0.8 ? look(area) : whole;
+  } finally {
+    close();
+  }
+}
+
+/** The engine takes a picture, not a list of brightnesses. */
+function canvasOf({ data, width, height }: Gray): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const pen = canvas.getContext('2d', { willReadFrequently: true });
-  if (!pen) throw new Error('No canvas');
-  pen.fillStyle = '#fff';
-  pen.fillRect(0, 0, w, h);
-  pen.imageSmoothingQuality = 'high';
-  pen.drawImage(picture, 0, 0, w, h);
-  close();
-  const page = pen.getImageData(0, 0, w, h);
-  flatten(page.data, w, h);
-  pen.putImageData(page, 0, 0);
+  canvas.width = width;
+  canvas.height = height;
+  const pixels = new ImageData(width, height);
+  for (let i = 0; i < data.length; i++) {
+    pixels.data[i * 4] = pixels.data[i * 4 + 1] = pixels.data[i * 4 + 2] = data[i]!;
+    pixels.data[i * 4 + 3] = 255;
+  }
+  canvas.getContext('2d')?.putImageData(pixels, 0, 0);
   return canvas;
+}
+
+type Read = (Word & { confidence: number })[][];
+/**
+ * Specks come out as words the engine itself does not believe in. A name in fancy
+ * lettering may too, but it starts its line or stands right beside surer words. Losing
+ * a name is worse than misspelling it, because two drinks would become one.
+ */
+function believable(line: Read[number]): Read[number] {
+  const kept: Read[number] = [];
+  // Words with capitals in front of a clear price are a name, however odd the lettering.
+  const priced = line.some((w) => w.confidence > 60 && /^\W?\d{1,3}([.,]\d{1,2})?$/.test(w.text));
+  line.forEach((w, i) => {
+    const near = (left: Word | undefined, right: Word | undefined) => Boolean(left && right && right.x0 - left.x1 < (w.y1 - w.y0) * 0.8);
+    const after = line[i + 1];
+    const beside = near(kept.at(-1), w) || (near(w, after) && after!.confidence > 60);
+    const isWord = /^[\p{L}’']{3,}$/u.test(w.text);
+    if (w.confidence > 60 || (beside && (isWord || w.confidence > 25)) || (i === 0 && isWord && w.confidence > 12) || (priced && /^\p{Lu}\p{Ll}{2,}$/u.test(w.text))) kept.push(w);
+  });
+  return kept;
+}
+
+/** From here on, a page is the right way up. */
+const SURE = 0.5;
+/** Letters in words the engine is sure of, as a part of all. Upside down it is sure of little. */
+function sureness(lines: Read): number {
+  const words = lines.flat().filter((w) => /[a-z]{3}/i.test(w.text));
+  const letters = (list: Read[number]) => list.reduce((n, w) => n + w.text.length, 0);
+  return letters(words.filter((w) => w.confidence > 70)) / Math.max(30, letters(words));
 }
 
 /** Reads the words in a photo. Stops early, with an AbortError, when asked to. */
@@ -143,10 +146,25 @@ export async function readPhoto(photo: Blob, onPicture: (preview: HTMLCanvasElem
   const finish = () => void starting.then((worker) => worker.terminate()).catch(() => {});
   try {
     const worker = await Promise.race([starting, stopped]);
-    const { data } = await Promise.race([worker.recognize(page, {}, { blocks: true, text: false }), stopped]);
-    const lines = (data.blocks ?? []).flatMap((block) => block.paragraphs).flatMap((paragraph) => paragraph.lines);
-    // Specks and table edges come out as words the engine itself does not believe in.
-    return arrange(lines.map((line) => line.words.filter((w) => w.confidence > 25).map((w) => ({ text: w.text, ...w.bbox }))));
+    const readPage = async (side: Gray): Promise<Read> => {
+      const { data } = await Promise.race([worker.recognize(canvasOf(side), {}, { blocks: true, text: false }), stopped]);
+      return (data.blocks ?? []).flatMap((block) => block.paragraphs).flatMap((paragraph) => paragraph.lines).map((line) => line.words.map(({ text, confidence, bbox }) => ({ text, confidence, ...bbox })));
+    };
+    // Most photos are right the first time. If little of it makes sense, the page may be
+    // upside down, or lie on its side after all.
+    const first = straighten(page);
+    let [lines, best]: [Read, number] = [[], -1];
+    const consider = async (side: Gray) => {
+      const read = await readPage(side);
+      const sure = sureness(read);
+      if (sure > best) [lines, best] = [read, sure];
+      return best >= SURE;
+    };
+    if (!(await consider(first.page)) && !(await consider(rotate(first.page, 180)))) {
+      const other = straighten(page, !first.sideways).page;
+      if (!(await consider(other))) await consider(rotate(other, 180));
+    }
+    return arrange(lines.map(believable));
   } finally {
     finish();
   }
