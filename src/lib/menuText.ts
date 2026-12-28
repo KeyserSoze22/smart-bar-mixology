@@ -204,6 +204,9 @@ export const isLink = (line: string): boolean => /\/\/|\bwww\.|[?&]\w+=|\b[a-z0-
 // --- Names ----------------------------------------------------------------------
 const TYPES = /\b(sour|smash|mule|fizz|martini|margarita|marg|spritz|collins|punch|negroni|old fashioned|daiquiri|mojito|julep|highball|toddy|cooler|tonic|cobbler|flip|swizzle|paloma|mary|colada|sling|rickey|manhattan|gimlet|sangria|mimosa|bellini|iced tea|spritzer|lemonade|coffee|buck|76|75)$/;
 
+/** The ingredients in a few words, and what the app does not know. */
+export const identify = (words: string): { ids: IngredientId[]; unknown: string[] } => read(words);
+
 /** How many ingredients a line names. */
 export const ingredientsIn = (line: string): number => read(clean(line)).hits;
 

@@ -17,7 +17,8 @@ import { blend } from './blend';
 import { analyse } from './strength';
 
 export interface Guess {
-  how: 'same' | 'name' | 'swap' | 'ratio';
+  /** `printed`: nothing was guessed, the amounts were on the page (recipeText.ts). */
+  how: 'same' | 'name' | 'swap' | 'ratio' | 'printed';
   /** The recipe it is based on. */
   like?: Recipe;
   swap?: { out: IngredientId; in: IngredientId };

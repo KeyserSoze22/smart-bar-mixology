@@ -17,7 +17,7 @@ test('five tabs, each lit on its own screens', async ({ page }) => {
 test('Scan opens the menu reader with one tap', async ({ page }) => {
   await open(page, '');
   await tab(page, 'Scan').click();
-  await expect(page.getByRole('heading', { name: 'Read a menu', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Scan', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Take a photo' })).toBeVisible();
 });
 

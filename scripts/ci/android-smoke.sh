@@ -32,6 +32,16 @@ for _ in $(seq 150); do
   sleep 2
 done
 
+# A phone that has just started is busy for minutes, and then apps "stop responding". So
+# wait until it has calmed down: less work waiting than it has processors.
+CORES=$("$ADB" shell nproc | tr -d '\r')
+for _ in $(seq 60); do
+  LOAD=$("$ADB" shell cat /proc/loadavg 2>/dev/null | cut -d. -f1 | tr -d '\r')
+  [ "${LOAD:-99}" -lt "${CORES:-2}" ] && break
+  sleep 3
+done
+echo "The emulator is ready, load ${LOAD:-unknown} on ${CORES:-?} processors"
+
 # --- Helpers
 # Says what was on the screen and what the app itself complained about, so the log explains it.
 fail() {
@@ -51,6 +61,8 @@ wait_for() {
     "$ADB" shell rm -f /sdcard/ui.xml
     "$ADB" shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
     if "$ADB" shell cat /sdcard/ui.xml > smoke/ui.xml 2>/dev/null && grep -q "$1" smoke/ui.xml; then return 0; fi
+    # Android asks this when it is short of time, mostly about its own home screen.
+    if grep -q "responding" smoke/ui.xml 2>/dev/null && grep -q 'text="Wait"' smoke/ui.xml; then echo "Android was slow, and got more time"; tap_text "Wait"; fi
     sleep 2
   done
   fail "\"$1\" did not appear"

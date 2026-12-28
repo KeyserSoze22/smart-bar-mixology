@@ -25,7 +25,7 @@ test('reads a photo on the device, then works offline', async ({ page, context, 
   await open(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await page.getByRole('link', { name: 'Read a menu' }).click();
+  await page.locator('nav').getByRole('link', { name: 'Scan' }).click();
   await choose(page);
   await expect(results(page)).toHaveCount(3, { timeout: 30_000 });
   await expect(page.locator('.results h3')).toHaveText(['Smoke Signal', 'Garden Party', 'Negroni']);
@@ -88,7 +88,7 @@ test('takes the text of a PDF, from every page, also offline', async ({ page, co
   await open(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await page.getByRole('link', { name: 'Read a menu' }).click();
+  await page.locator('nav').getByRole('link', { name: 'Scan' }).click();
   await choose(page, 'menu.pdf');
   await expect(page.locator('.results h3')).toHaveText(['Smoke Signal', 'Garden Party', 'Negroni']);
   await expect(page.locator('.ask')).toHaveCount(0);
@@ -236,7 +236,7 @@ test('says so when a file is not a picture, and can be cancelled', async ({ page
 test('is not offered where alcohol is hidden', async ({ page }) => {
   await open(page, 'scan', { settings: { show: 'zero' } });
   await expect(page.getByRole('heading', { name: HOME, level: 1 })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Read a menu' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^Scan/ })).toHaveCount(0);
   await page.goto('./zero/#/scan');
   await expect(page.getByRole('heading', { name: HOME, level: 1 })).toBeVisible();
 });
@@ -259,4 +259,28 @@ test.describe('accessibility and layout', () => {
       await check('results');
     });
   }
+});
+
+// --- Printed recipes ------------------------------------------------------------------
+test('a photographed recipe keeps its own amounts', async ({ page }) => {
+  test.slow();
+  await open(page, 'scan');
+  await choose(page, 'recipe.jpg');
+  await expect(page.locator('.results h3')).toHaveText(['Garden Gate'], { timeout: 30_000 });
+  const card = results(page).first();
+  await expect(card.locator('.tag')).toHaveText('As printed');
+  for (const amount of ['2 oz gin', '¾ oz lemon juice', '½ oz honey syrup', '6 leaves basil', '2 dashes orange bitters']) await expect(card).toContainText(amount, { ignoreCase: true });
+  await card.getByRole('button', { name: 'Save' }).click();
+  await card.getByRole('link', { name: 'Open recipe' }).click();
+  await expect(page.getByRole('heading', { name: 'Garden Gate', level: 1 })).toBeVisible();
+  await expect(page.locator('main')).toContainText('From a printed recipe.');
+  await expect(page.locator('main')).toContainText('Garnish: basil leaf');
+});
+
+test('a recipe for many is shown for one', async ({ page }) => {
+  await open(page, 'scan');
+  await page.getByRole('button', { name: 'Type it in' }).click();
+  await page.getByLabel('The menu, one drink after another').fill('Porch Pitcher\nServes 8\n16 oz gin\n6 oz lemon juice\n6 oz simple syrup\nStir and pour over ice.');
+  await expect(results(page).first()).toContainText('2 oz gin');
+  await expect(results(page).first()).toContainText('which makes 8. They are shown for one');
 });

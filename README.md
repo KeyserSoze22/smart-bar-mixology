@@ -29,6 +29,8 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Shopping list, in My bar:** plan several drinks and get one shopping list, grouped by aisle. Bottles you marked low or used up are on it too. Ticked items can go straight into your bar.
 - **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
 - **Scan:** photograph a drinks menu, or choose pictures or a PDF, and get a best guess at how to make each drink. If part of it is hard to read, a second photo fills the gaps. Save the drinks one by one or all at once, and edit any of them. Everything is read on your device and nothing is uploaded.
+- **Printed recipes:** photograph a recipe card or a page of a book, and it keeps its own amounts, method, glass and garnish.
+- **Your bottles:** photograph 3 to 5 bottles at a time, tick what is right, and they are on your shelf. The labels are read on your device.
 - **Cost:** type what you paid and see what a drink, or the whole party, costs.
 - **Cosmic Zero:** the same app with only the 40 alcohol-free drinks and no age question.
 - **Learn:** 14 guides with one search: first bottles, techniques with timers, ratios, syrups, how long things keep, hosting a party and more.
@@ -66,7 +68,7 @@ A merge to `main` publishes the website after all checks pass.
 | Folder | Contents |
 | --- | --- |
 | `src/data` | Recipes, ingredients, glasses and guides |
-| `src/lib` | Strength, balance, matching, batching, shopping and cost math, the party menu, and reading menus |
+| `src/lib` | Strength, balance, matching, batching, shopping and cost math, the party menu, and reading menus, recipes and labels |
 | `src/screens`, `src/components` | What you see, including the drink illustrations |
 | `src/state` | Saved data, settings and navigation |
 | `ios`, `android` | Native app projects (Capacitor) |

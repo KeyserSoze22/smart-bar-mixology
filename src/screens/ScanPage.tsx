@@ -1,13 +1,16 @@
 // ============================================================================
-// READ A MENU
+// READ A MENU OR A RECIPE
 // Photos or a PDF of a drinks menu, or its text, become a list of drinks with a best guess
-// at the amounts. This screen loads on its own when it is opened, so the rest of the app
-// starts as fast as before.
+// at the amounts. A printed recipe is recognized by itself and keeps its own amounts. The
+// other half of this tab, photos of bottles, is in components/BottleScan.tsx. This screen
+// loads on its own when it is opened, so the rest of the app starts as fast as before.
 // ============================================================================
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import BarTips from '../components/BarTips';
+import BottleScan from '../components/BottleScan';
 import { DrinkArt } from '../components/DrinkArt';
-import { Empty, Icon, Page, tintOf, toast } from '../components/ui';
+import { Preview } from '../components/Preview';
+import { Choice, Empty, Icon, Page, tintOf, toast } from '../components/ui';
 import { inSentence } from '../data/ingredients';
 import { RECIPES } from '../data/recipes';
 import type { GarnishArt, IngredientId, Line, Recipe } from '../data/types';
@@ -18,9 +21,10 @@ import { combine, gapsIn, isDoubtful, type ReadLine } from '../lib/merge';
 import { finishRecipe, FROM_MENU } from '../lib/own';
 import { LockedPdf } from '../lib/pdf';
 import { NotAPicture, readMenuFiles, type Progress, type Tip } from '../lib/reader';
+import { readRecipes, type PrintedRecipe } from '../lib/recipeText';
 import { listWords } from '../lib/steps';
 import { formatLine } from '../lib/units';
-import { go } from '../state/router';
+import { go, swap } from '../state/router';
 import { plainName } from '../lib/names';
 import { actions, newName, useRecipes, useSettings } from '../state/store';
 import { useTaste } from '../state/taste';
@@ -60,13 +64,15 @@ const parts = (lines: Line[]): string => lines.map((l) => l.id).sort().join();
 const keyOf = (drink: MenuDrink, result: Guess): string => `${drink.name}: ${parts(result.lines)}`;
 
 // --- Wording --------------------------------------------------------------------
-type Sure = 'Likely' | 'Good guess' | 'Rough guess';
+type Sure = 'As printed' | 'Likely' | 'Good guess' | 'Rough guess';
 function sureOf({ how, plus }: Guess, unknown: number): Sure {
+  if (how === 'printed') return 'As printed';
   const level = (how === 'ratio' ? 2 : how === 'swap' || plus ? 1 : 0) + (unknown ? 1 : 0);
   return level === 0 ? 'Likely' : level === 1 ? 'Good guess' : 'Rough guess';
 }
 
-function Reason({ guess: { how, like, swap, plus, family, added } }: { guess: Guess }) {
+function Reason({ guess: { how, like, swap, plus, family, added }, printed }: { guess: Guess; printed: PrintedRecipe | undefined }) {
+  if (how === 'printed') return <>These are the amounts on the page{printed?.makes ? <>, which makes {printed.makes}. They are shown for one</> : null}.{printed && printed.check.length > 0 && <> Check the {listWords(printed.check.map(inSentence))}: that number was hard to read.</>}</>;
   const link = like && <a href={`#/drink/${like.id}`}>{like.name}</a>;
   if (how === 'name') return <>The menu gives only the name, so this is the {link} from this app.</>;
   if (how === 'swap' && swap) return <>A {link} with {inSentence(swap.in)} in place of {inSentence(swap.out)}.</>;
@@ -77,6 +83,9 @@ function Reason({ guess: { how, like, swap, plus, family, added } }: { guess: Gu
 /** Decoration for a drink nobody has drawn: whatever fits its ingredients. */
 const TOPPINGS: [IngredientId, GarnishArt, string][] = [['mint', 'mint', 'Mint sprig'], ['basil', 'basil', 'Basil leaf'], ['cucumber', 'cucumber', 'Cucumber slice'], ['rosemary', 'rosemary', 'Rosemary sprig'], ['pineapple-juice', 'pineapple', 'Pineapple wedge'], ['espresso', 'beans', 'Coffee beans'], ['grapefruit-juice', 'grapefruit', 'Grapefruit slice'], ['lime-juice', 'lime', 'Lime wheel'], ['lemon-juice', 'lemon', 'Lemon wheel']];
 
+/** Pictures for a garnish that is printed in words. */
+const ART_WORDS: [RegExp, GarnishArt][] = [[/twist|peel|zest/i, 'peel'], [/mint/i, 'mint'], [/basil/i, 'basil'], [/rosemary/i, 'rosemary'], [/cucumber/i, 'cucumber'], [/pineapple/i, 'pineapple'], [/strawberr/i, 'strawberry'], [/berr/i, 'berry'], [/cherr/i, 'cherry'], [/olive|onion/i, 'olive'], [/grapefruit/i, 'grapefruit'], [/lime/i, 'lime'], [/lemon/i, 'lemon'], [/orange/i, 'orange'], [/bean/i, 'beans'], [/cinnamon stick/i, 'cinnamon'], [/nutmeg|cocoa|cinnamon|dust/i, 'dust']];
+
 /** The app's own recipe, when the guess is exactly that. Then there is nothing to save. */
 const known = ({ how, plus, lines, like }: Guess): Recipe | undefined => (how === 'name' || (how === 'same' && !plus && lines.every((l) => like!.lines.some((x) => x.id === l.id))) ? like : undefined);
 
@@ -84,33 +93,33 @@ const known = ({ how, plus, lines, like }: Guess): Recipe | undefined => (how ==
 const original = (name: string, result: Guess): Recipe | undefined => RECIPES.find((r) => [r.name, ...(r.aka ?? [])].some((n) => plainName(n) === plainName(name))) ?? known(result);
 
 /** The guess as a recipe that can be edited or saved. */
-function draftOf({ name, rim }: MenuDrink, result: Guess): Partial<Recipe> {
+function draftOf({ name, rim }: MenuDrink, result: Guess, printed?: PrintedRecipe): Partial<Recipe> {
   const { lines, method, style, glass, ice, colors, like, how } = result;
   const from = original(name, result)?.id;
   const top = TOPPINGS.find(([id]) => lines.some((l) => l.id === id));
-  const [art, garnish] = like ? [like.art, like.garnish] : top ? [top[1], top[2]] : ['peel' as const, 'Orange twist'];
+  const [art, garnish] = printed ? [ART_WORDS.find(([word]) => word.test(printed.garnish ?? ''))?.[1] ?? 'none', printed.garnish ?? 'None'] : like ? [like.art, like.garnish] : top ? [top[1], top[2]] : ['peel' as const, 'Orange twist'];
   return {
     name, lines, method, style, glass, ice, colors, art, garnish,
     ...(from ? { from } : {}),
     ...(lines.some((l) => l.id === 'egg-white') ? { foam: true } : {}),
     ...(rim ? { rim } : like?.rim ? { rim: like.rim } : {}),
-    blurb: `${FROM_MENU}${how === 'ratio' ? '' : `, based on the ${like!.name}`}. The bar’s own recipe may differ.`,
+    blurb: printed ? 'From a printed recipe.' : `${FROM_MENU}${how === 'ratio' ? '' : `, based on the ${like!.name}`}. The bar’s own recipe may differ.`,
   };
-}
-
-// --- The photo while it is read -----------------------------------------------------
-function Preview({ picture }: { picture: HTMLCanvasElement }) {
-  const frame = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => frame.current?.replaceChildren(picture), [picture]);
-  return <div className="scan" role="img" aria-label="Your photo of the menu" ref={frame} />;
 }
 
 // --- One drink --------------------------------------------------------------------
 
-/** Saves guesses as own recipes, which can be edited like any other. */
-function keep(found: { drink: MenuDrink; result: Guess }[]): void {
-  const made = found.flatMap(({ drink, result }) => {
-    const recipe = finishRecipe(draftOf(drink, result), result.lines);
+interface Found {
+  drink: MenuDrink;
+  result: Guess;
+  doubtful: boolean;
+  /** Set when it is a printed recipe. */
+  printed?: PrintedRecipe;
+}
+/** Saves them as own recipes, which can be edited like any other. */
+function keep(found: Found[]): void {
+  const made = found.flatMap(({ drink, result, printed }) => {
+    const recipe = finishRecipe(draftOf(drink, result, printed), result.lines);
     if (!recipe) return [];
     kept.set(keyOf(drink, result), recipe.id);
     return [actions.saveRecipe(recipe)];
@@ -120,9 +129,9 @@ function keep(found: { drink: MenuDrink; result: Guess }[]): void {
   toast(made.length === 1 ? `Saved as ${made[0]!.name}` : `${made.length} drinks saved`, { label: 'Undo', run: () => made.forEach((r) => actions.deleteRecipe(r.id)) });
 }
 
-function Result({ drink, result, mine, doubtful, like }: { drink: MenuDrink; result: Guess; mine: Recipe | undefined; doubtful: boolean; like: string | undefined }) {
+function Result({ drink, result, printed, mine, doubtful, like }: Found & { mine: Recipe | undefined; like: string | undefined }) {
   const { units } = useSettings();
-  const draft = draftOf(drink, result);
+  const draft = draftOf(drink, result, printed);
   const open = mine ?? known(result);
   const tipsFor = open ?? finishRecipe(draft, result.lines);
   const edit = () => {
@@ -139,19 +148,25 @@ function Result({ drink, result, mine, doubtful, like }: { drink: MenuDrink; res
         {like && <p className="for-you"><Icon name="star" />Probably your taste, like the {like}</p>}
         <p className="amounts">{result.lines.map((l) => <span key={l.id}><b>{formatLine(l, units)}</b> {inSentence(l.id)}</span>)}</p>
         {doubtful && <p className="small doubt">Hard to read, so check the name and the ingredients.</p>}
-        <p className="small"><Reason guess={result} />{drink.unknown.length > 0 && <> Not counted: {listWords(drink.unknown)}.</>}</p>
+        <p className="small"><Reason guess={result} printed={printed} />{drink.unknown.length > 0 && <> Not counted: {listWords(drink.unknown)}.</>}</p>
         <div className="inline">
-          {open ? <a className="button" href={`#/drink/${open.id}`}>Open recipe</a> : <button type="button" className="button primary" onClick={() => keep([{ drink, result }])}><Icon name="plus" />Save</button>}
+          {open ? <a className="button" href={`#/drink/${open.id}`}>Open recipe</a> : <button type="button" className="button primary" onClick={() => keep([{ drink, result, doubtful, printed }])}><Icon name="plus" />Save</button>}
           <button type="button" className="button" onClick={edit}><Icon name="edit" />Edit</button>
         </div>
-        {tipsFor && <BarTips recipe={tipsFor} fromMenu />}
+        {tipsFor && <BarTips recipe={tipsFor} fromMenu={!printed} />}
       </div>
     </li>
   );
 }
 
 // --- The screen -------------------------------------------------------------------
-export default function ScanPage() {
+/** The two things this tab reads. */
+export default function ScanPage({ view }: { view: string }) {
+  const what = <Choice label="What to read" value={view === 'bottles' ? 'bottles' : 'menu'} options={[['menu', 'Menu or recipe'], ['bottles', 'My bottles']]} onChange={(next) => swap(next === 'bottles' ? '/scan/bottles' : '/scan')} />;
+  return view === 'bottles' ? <BottleScan>{what}</BottleScan> : <MenuScan>{what}</MenuScan>;
+}
+
+function MenuScan({ children }: { children: ReactNode }) {
   const recipes = useRecipes();
   const [lines, setLines] = useState(lastLines);
   const text = lines.map((l) => l.text).join('\n');
@@ -173,8 +188,15 @@ export default function ScanPage() {
 
   const { results, gaps } = useMemo(() => {
     const own = recipes.filter((r) => !r.custom);
-    const drinks = readMenu(lines.map((l) => l.text).join('\n'), own);
-    const results = drinks.flatMap((drink) => {
+    const text = lines.map((l) => l.text).join('\n');
+    // A page with recipes is not a menu, so what is between them is no drink.
+    const printed = readRecipes(text, own);
+    if (printed.length) {
+      const results = printed.map((p): Found => ({ drink: p.drink, result: p.result, printed: p, doubtful: isDoubtful(p.drink, lines) || p.check.length > 0 }));
+      return { results, gaps: results.filter((r) => r.doubtful).map((r) => r.drink.name) };
+    }
+    const drinks = readMenu(text, own);
+    const results: Found[] = drinks.flatMap((drink) => {
       const result = guess(drink, own);
       return result ? [{ drink, result, doubtful: isDoubtful(drink, lines) }] : [];
     });
@@ -190,7 +212,7 @@ export default function ScanPage() {
   const taste = useTaste();
   const liked = new Map<MenuDrink, string>();
   if (taste) {
-    const guessed = new Map(results.flatMap(({ drink, result }) => { const r = finishRecipe(draftOf(drink, result), result.lines); return r ? [[r, drink] as const] : []; }));
+    const guessed = new Map(results.flatMap(({ drink, result, printed }) => { const r = finishRecipe(draftOf(drink, result, printed), result.lines); return r ? [[r, drink] as const] : []; }));
     for (const { recipe, because } of taste.picks([...guessed.keys()], results.length > 5 ? 3 : 1)) liked.set(guessed.get(recipe)!, because!.name);
   }
 
@@ -294,13 +316,14 @@ export default function ScanPage() {
   );
 
   return (
-    <Page title="Read a menu" actions={text && !progress ? <button type="button" className="button quiet" onClick={restart}>Start over</button> : undefined}>
+    <Page title="Scan" actions={text && !progress ? <button type="button" className="button quiet" onClick={restart}>Start over</button> : undefined}>
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo of a menu" onChange={(e) => choose(e.target)} />
       <input ref={album} type="file" accept="image/*,application/pdf,.pdf" multiple hidden aria-label="Choose photos or a PDF of a menu" onChange={(e) => choose(e.target)} />
 
+      {!progress && !text && children}
       {progress ? (
         <div className="reading">
-          {picture && <Preview picture={picture} />}
+          {picture && <Preview picture={picture} of="menu" />}
           <p aria-live="polite">{progress.step === 'loading' ? 'Getting the reader ready' : pages > 1 ? `Reading page ${progress.page} of ${pages}` : 'Reading the menu'}</p>
           <progress max={1} value={progress.step === 'reading' ? ((progress.page ?? 1) - 1 + progress.part) / pages : undefined} aria-label="Progress" />
           <button type="button" className="button" onClick={cancel}>Cancel</button>
@@ -310,7 +333,7 @@ export default function ScanPage() {
           {!text && !typing ? (
             <section className="finder" data-over={over || undefined}>
               <Icon name="camera" />
-              <p className="lead">Photograph a drinks menu and get a best guess at how to make each drink.</p>
+              <p className="lead">Photograph a drinks menu for a best guess at each drink, or a printed recipe to keep it.</p>
               {buttons}
               <p className="small with-mouse">You can also drop a file here, or paste a screenshot.</p>
               <div className="inline">
@@ -322,7 +345,8 @@ export default function ScanPage() {
           {problem && <p className="problem" role="alert">{problem}</p>}
           {!text && !typing && (
             <ul className="tips">
-              <li>Printed menus work best. Dim light, shadows and a tilted page are fine. Handwriting often fails.</li>
+              <li>Recipe cards and book pages keep the amounts that are printed on them.</li>
+              <li>Print works best. Dim light, shadows and a tilted page are fine. Handwriting often fails.</li>
               <li>Is the menu on a website? Save its PDF or take a screenshot, then choose it here.</li>
               <li>{isNative ? 'It works offline.' : 'The first time downloads the reader, about 5 MB. After that it works offline.'} Your photos and files stay on this device and are not saved.</li>
             </ul>
@@ -332,9 +356,9 @@ export default function ScanPage() {
           {results.length > 0 && (
             <section>
               <div className="section-head"><h2>{results.length === 1 ? '1 drink' : `${results.length} drinks`}</h2>{fresh.length > 1 && <button type="button" className="text-button" onClick={() => keep(fresh)}><Icon name="plus" />Save all{fresh.length < results.length && ` ${fresh.length} new`}</button>}</div>
-              <p className="small">Menus rarely say how much of anything goes in, so these are starting points, not the bar’s own recipes. Save one to keep it, or edit any amount.</p>
+              <p className="small">{results[0]!.printed ? 'Read from the page, with its own amounts. Compare them with the page, then save.' : 'Menus rarely say how much of anything goes in, so these are starting points, not the bar’s own recipes. Save one to keep it, or edit any amount.'}</p>
               {results.length > 2 && (liked.size ? <p className="for-you"><Icon name="star" />You would probably like {listWords([...liked.keys()].map((d) => d.name))}</p> : !taste && <p className="small"><a href="#/taste">Rate a few drinks you know</a>, and the app points out which of these you would probably like.</p>)}
-              <ul className="results">{results.map(({ drink, result, doubtful }, i) => <Result key={`${i}-${drink.name}`} drink={drink} result={result} doubtful={doubtful} mine={mineOf(drink, result)} like={liked.get(drink)} />)}</ul>
+              <ul className="results">{results.map((found, i) => <Result key={`${i}-${found.drink.name}`} {...found} mine={mineOf(found.drink, found.result)} like={liked.get(found.drink)} />)}</ul>
             </section>
           )}
           {text && !results.length && <Empty title="No drinks found yet">{typing ? 'Write each drink’s name, then its ingredients on the next line.' : 'Check the text below. Each drink needs its name on one line and its ingredients on the next.'}</Empty>}
