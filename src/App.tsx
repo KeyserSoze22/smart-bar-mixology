@@ -12,7 +12,6 @@ import { prefersLessMotion } from './lib/motion';
 import { skyAt } from './lib/sky';
 import { Drinks } from './screens/Drinks';
 import { Lab } from './screens/Lab';
-import { Learn } from './screens/Learn';
 import { List } from './screens/List';
 import { MenuPage } from './screens/MenuPage';
 import { MyBar } from './screens/MyBar';
@@ -22,6 +21,7 @@ import { canGoBack, useRoute, useScrollMemory, type Route, swap } from './state/
 import { actions, useSaved } from './state/store';
 
 /** Loaded when opened, so the app starts faster. Smart Bar Zero cannot read menus: they are mostly alcohol. */
+const Learn = lazy(() => import('./screens/Learn'));
 const Editor = lazy(() => import('./screens/Editor'));
 const PartyPage = lazy(() => import('./screens/PartyPage'));
 const SkyPage = lazy(() => import('./screens/SkyPage'));
@@ -39,7 +39,7 @@ const TABS: { screen: string; label: string; icon: IconName }[] = [
 
 // Fetched while nothing else is going on, so opening them later is instant.
 setTimeout(() => {
-  for (const load of [() => import('./screens/Editor'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage')]) load().catch(() => {});
+  for (const load of [() => import('./screens/Learn'), () => import('./screens/Editor'), () => import('./screens/TastePage'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage')]) load().catch(() => {});
 }, 4000);
 
 /** The placeholder had the focus and is gone now, so screen readers go on from the real screen. */
@@ -64,7 +64,7 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'list':
       return <List />;
     case 'learn':
-      return <Learn topic={param} />;
+      return later('Learn', <Learn topic={param} />);
     case 'edit':
       return later('Recipe', <Editor key={param} id={param} />);
     case 'sky':

@@ -13,7 +13,7 @@ import { useSettings } from '../state/store';
 const COVERS: Record<string, string> = { ratios: 'daiquiri', history: 'old-fashioned', 'zero-proof': 'basil-lemon-smash', fixes: 'whiskey-sour', techniques: 'mint-julep', syrups: 'jack-rose', glasses: 'dry-martini', sensible: 'gin-tonic' };
 const coverOf = (guide: string): Recipe => RECIPES.find((r) => r.id === COVERS[guide]) ?? RECIPES[0]!;
 
-export function Learn({ topic }: { topic: string }) {
+export default function Learn({ topic }: { topic: string }) {
   const guides = guidesFor(useSettings().show === 'zero');
   if (!topic) {
     return (

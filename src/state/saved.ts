@@ -49,6 +49,10 @@ export interface Saved {
   /** Drinks the random button picked, newest first, each one once. */
   rolled: string[];
   pick: Pick;
+  /** On the shelf, but nearly empty. */
+  low: string[];
+  /** Used up: no longer on the shelf, and to be bought again. */
+  out: string[];
   menu: { id: string; servings: number }[];
   ticked: string[];
   extras: string[];
@@ -68,6 +72,8 @@ export interface Saved {
 export const EMPTY: Saved = {
   version: 1,
   have: [],
+  low: [],
+  out: [],
   favourites: [],
   recent: [],
   rolled: [],
@@ -198,9 +204,12 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
       prices[id] = { paid: number(price.paid, 0, 1e6, 0), ...(typeof price.oz === 'number' && price.oz > 0 ? { oz: number(price.oz, 0.1, 1000, 1) } : {}) };
     }
   }
+  const have = strings(input.have, 500).filter(known);
   return {
     version: 1,
-    have: strings(input.have, 500).filter(known),
+    have,
+    low: strings(input.low, 500).filter((id) => have.includes(id)),
+    out: strings(input.out, 500).filter((id) => known(id) && !have.includes(id)),
     favourites: strings(input.favourites, 1000),
     recent: strings(input.recent, MAX_RECENT),
     rolled: strings(input.rolled, MAX_ROLLED, 60),

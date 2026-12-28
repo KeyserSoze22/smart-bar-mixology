@@ -12,6 +12,7 @@ import { keepScreenOn, tap } from '../lib/device';
 import { formatLine } from '../lib/units';
 import type { Verdict } from '../state/saved';
 import { useSaved } from '../state/store';
+import { StockChips } from './Stock';
 import { DrinkArt } from './DrinkArt';
 import { Choice, Icon, IconButton, StepTimer, tint } from './ui';
 
@@ -94,6 +95,7 @@ export function MixMode({ recipe, steps, servings, verdict, onRate, onClose }: P
             <p className="mix-step">Enjoy your {recipe.name}</p>
             <p className="small">How was it?</p>
             <Choice<Verdict | 'none'> label="How was it?" value={verdict ?? 'none'} options={Object.entries(VERDICT_LABELS) as [Verdict, string][]} onChange={onRate} />
+            <StockChips recipe={recipe} />
           </>
         )}
       </div>

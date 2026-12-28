@@ -4,14 +4,16 @@
 import { useMemo, useState } from 'react';
 import { DiceButton } from '../components/Dice';
 import { PriceSheet } from '../components/Cost';
+import { StockSheet } from '../components/Stock';
 import { Choice, DrinkGrid, Empty, Icon, Page, toast, useSheet } from '../components/ui';
 import { AISLE_LABELS, ingredient, inSentence } from '../data/ingredients';
+import { LEVEL_LABELS } from '../data/labels';
 import type { Aisle, Recipe } from '../data/types';
 import { packOf } from '../lib/cost';
 import { tap } from '../lib/device';
 import { bestNextBuys, matchRecipe, shelfId, STOCKABLE, type Match } from '../lib/match';
 import { normalize } from '../lib/search';
-import { actions, undoPoint, useDrinks, useSaved, useSetOf } from '../state/store';
+import { actions, levelOf, undoPoint, useDrinks, useSaved, useSetOf } from '../state/store';
 
 /** A sensible first shelf: it covers most classics without much expense. */
 const STARTER = ['gin', 'white-rum', 'bourbon', 'tequila', 'orange-liqueur', 'sweet-vermouth', 'dry-vermouth', 'aromatic-bitters', 'lime', 'lemon', 'mint', 'soda-water', 'honey-syrup', 'egg-white'];
@@ -36,6 +38,8 @@ export function MyBar() {
   const zero = saved.settings.show === 'zero';
   const empty = have.size === 0;
   const prices = useSheet();
+  const stock = useSheet();
+  const levels = [saved.low.length && `${saved.low.length} low`, saved.out.length && `${saved.out.length} used up`].filter(Boolean).join(', ');
 
   // --- What can be made ----------------------------------------------------
   const matches = useMemo(() => new Map<Recipe, Match>(recipes.map((r) => [r, matchRecipe(r, have)])), [recipes, have]);
@@ -64,7 +68,7 @@ export function MyBar() {
     if (gained > 0) toast(`${ingredient(id).name}: ${gained} more ${gained === 1 ? 'drink' : 'drinks'} ready`);
   };
   const clear = () => {
-    const undo = undoPoint('have');
+    const undo = undoPoint('have', 'low', 'out');
     actions.clearHave();
     toast('Shelf cleared', { label: 'Undo', run: undo });
   };
@@ -110,7 +114,9 @@ export function MyBar() {
         </>
       )}
 
+      {stock.open && <StockSheet onClose={stock.close} />}
       {(empty || view === 'shelf') && <section aria-label="Your shelf">
+        {(!empty || levels) && <button type="button" className="panel nudge" aria-haspopup="dialog" onClick={stock.show}><Icon name="bar" /><span><b>Anything running low?</b><small>{levels ? `${levels}, on your shopping list` : 'Mark it, and it goes on your shopping list.'}</small></span><Icon name="next" /></button>}
         <div className="search">
           <Icon name="search" />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find an ingredient" aria-label="Find an ingredient" autoComplete="off" />
@@ -120,7 +126,7 @@ export function MyBar() {
           return items.length > 0 && (
             <fieldset className="chips" key={aisle}>
               <legend>{label}</legend>
-              <div>{items.map((id) => <button key={id} type="button" className="chip" aria-pressed={have.has(id)} onClick={() => toggle(id)}>{have.has(id) && <Icon name="check" />}{ingredient(id).name}</button>)}</div>
+              <div>{items.map((id) => <button key={id} type="button" className="chip" aria-pressed={have.has(id)} onClick={() => toggle(id)}>{have.has(id) && <Icon name="check" />}{ingredient(id).name}{levelOf(saved, id) !== 'full' && <small> {LEVEL_LABELS[levelOf(saved, id)].toLowerCase()}</small>}</button>)}</div>
             </fieldset>
           );
         })}

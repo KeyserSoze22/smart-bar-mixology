@@ -122,10 +122,22 @@ export function undoPoint(...keys: (keyof Saved)[]): () => void {
 // --- Actions ----------------------------------------------------------------
 const toggled = (list: string[], id: string): string[] => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
+/** A new shelf. Only what is on it can be low, and only what is not on it can be used up. */
+const stocked = (have: string[], low = state.low, out = state.out) => ({ have, low: low.filter((id) => have.includes(id)), out: out.filter((id) => !have.includes(id)) });
+export type Level = 'full' | 'low' | 'out';
+export const levelOf = ({ low, out }: { low: string[]; out: string[] }, id: string): Level => (low.includes(id) ? 'low' : out.includes(id) ? 'out' : 'full');
+
 export const actions = {
-  toggleHave: (id: string) => update({ have: toggled(state.have, id) }),
-  addHave: (ids: string[]) => update({ have: [...new Set([...state.have, ...ids])] }),
-  clearHave: () => update({ have: [] }),
+  toggleHave: (id: string) => update(stocked(toggled(state.have, id))),
+  addHave: (ids: string[]) => update(stocked([...new Set([...state.have, ...ids])])),
+  clearHave: () => update({ have: [], low: [], out: [] }),
+  /** Low and used-up things show up on the shopping list by themselves. */
+  setLevel: (id: string, level: Level) => {
+    const [have, low, out] = [state.have, state.low, state.out].map((list) => list.filter((x) => x !== id)) as [string[], string[], string[]];
+    update(stocked(level === 'out' ? have : [...have, id], level === 'low' ? [...low, id] : low, level === 'out' ? [...out, id] : out));
+  },
+  /** Off the shopping list, without buying it. */
+  skipRestock: (id: string) => update({ low: state.low.filter((x) => x !== id), out: state.out.filter((x) => x !== id) }),
   toggleFavourite: (id: string) => update({ favourites: toggled(state.favourites, id) }),
 
   /** Zero servings removes the drink. */
@@ -143,11 +155,11 @@ export const actions = {
   clearRolled: () => update({ rolled: [] }),
   setPick: (pick: Pick) => update({ pick }),
   /** After shopping: these are on the shelf now, so they leave the list. */
-  bought: (ids: string[]) => update({ have: [...new Set([...state.have, ...ids])], ticked: state.ticked.filter((x) => !ids.includes(x)) }),
+  bought: (ids: string[]) => update({ ...stocked([...new Set([...state.have, ...ids])], state.low.filter((x) => !ids.includes(x))), ticked: state.ticked.filter((x) => !ids.includes(x)) }),
   toggleTicked: (id: string) => update({ ticked: toggled(state.ticked, id) }),
   addExtra: (name: string) => update({ extras: [...new Set([...state.extras, name.trim().slice(0, 60)])].filter(Boolean) }),
   removeExtra: (name: string) => update({ extras: state.extras.filter((x) => x !== name) }),
-  clearList: () => update({ menu: [], ticked: [], extras: [] }),
+  clearList: () => update({ menu: [], ticked: [], extras: [], low: [], out: [] }),
 
   setNote: (id: string, note: string) => {
     const notes = { ...state.notes };

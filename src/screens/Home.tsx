@@ -131,7 +131,7 @@ export function Home() {
       </Row>
 
       {!likely.length && (
-        <a className="panel ask-taste" href="#/taste"><Icon name="star" /><span><b>What do you like?</b><small>Rate three drinks you know, and the app points out others for you.</small></span><Icon name="next" /></a>
+        <a className="panel nudge" href="#/taste"><Icon name="star" /><span><b>What do you like?</b><small>Rate three drinks you know, and the app points out others for you.</small></span><Icon name="next" /></a>
       )}
 
       {spirits.length > 1 && (

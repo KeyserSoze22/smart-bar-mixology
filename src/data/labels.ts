@@ -6,6 +6,9 @@
 import type { Pick, Verdict } from '../state/saved';
 import type { Base, Method, Role, Style, Taste } from './types';
 
+/** How much is left of something on the shelf. */
+export const LEVEL_LABELS = { full: 'Enough', low: 'Low', out: 'Used up' } as const;
+
 /** Answers to "Have you tried it?". */
 export const VERDICT_LABELS: Record<Verdict, string> = { no: 'Not for me', good: 'Good', great: 'Great' };
 
