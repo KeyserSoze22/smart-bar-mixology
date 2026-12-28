@@ -88,7 +88,7 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
 
 /** Opened from the app icon's shortcut. Takes its own place in the history, so Back works. */
 function RandomDrink() {
-  const roll = useDice({});
+  const roll = useDice({ plain: true });
   const rolled = useRef(false);
   useEffect(() => {
     if (rolled.current) return;
@@ -118,6 +118,7 @@ function AgeQuestion({ invited }: { invited: boolean }) {
 export function App() {
   const route = useRoute();
   const { settings, menu } = useSaved();
+  const roll = useDice({ plain: true });
   useScrollMemory(route);
 
   // Dark unless changed in Settings. The browser's own bar takes the page color,
@@ -154,12 +155,14 @@ export function App() {
 
   const zero = settings.show === 'zero';
   /** Tapping the tab you are on: the next random card, or back to the top. */
-  const again = (e: MouseEvent, screen: string) => {
-    if (route.screen !== screen) return;
-    if (screen === 'random') {
+  const tapped = (e: MouseEvent, screen: string) => {
+    if (screen === 'random' && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      // The drink is picked before the screen changes, so there is no empty screen in between.
       e.preventDefault();
-      document.querySelector<HTMLElement>('main .dice button')?.click();
-    } else if (!route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+      if (route.screen === 'random') document.querySelector<HTMLElement>('main .dice button')?.click();
+      else roll();
+    } else if (route.screen !== screen) return;
+    else if (!route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' });
   };
   // A recipe belongs to the Home tab, so that tab stays lit.
   const active = ['all', 'drink', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
@@ -169,7 +172,7 @@ export function App() {
       <nav className="tabs" aria-label="Main">
         <a className="wordmark" href="#/">Smart Bar<span>{ZERO_EDITION ? 'Zero' : 'Mixology'}</span></a>
         {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
-          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={(e) => again(e, screen)}>
+          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={(e) => tapped(e, screen)}>
             <Icon name={icon} />
             <span>{label}</span>
             {screen === 'list' && menu.length > 0 && <b className="badge" key={menu.length} aria-label={menu.length === 1 ? "1 drink" : `${menu.length} drinks`}>{menu.length}</b>}

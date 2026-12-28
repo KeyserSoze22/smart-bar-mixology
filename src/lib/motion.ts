@@ -45,15 +45,21 @@ function slideIn(steps: number): void {
   document.getElementById('main')?.animate?.([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
 }
 
-// --- Warp jump --------------------------------------------------------------
-/**
- * Stars streak past while a random drink opens. The new screen is already there
- * underneath, so a slow phone never waits for the animation. Call it just before
- * changing the address. */
+// --- A random drink ----------------------------------------------------------
+/** The next screen comes in like a card that is dealt. Call it just before changing the address. */
+let dealing = false;
+export function dealNext(): void {
+  dealing = true;
+}
+function dealIn(): void {
+  document.getElementById('main')?.animate?.([{ opacity: 0, transform: 'perspective(1400px) translateX(46%) rotateY(-14deg) rotate(4deg)' }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+}
+
+/** Stars streak past while the card lands. They are see-through: nobody waits for them. */
 let landing: ReturnType<typeof setTimeout> | undefined;
 export function warp(): void {
   if (prefersLessMotion() || document.visibilityState === 'hidden') return;
-  // Tapping faster than the stars fly starts the jump over.
+  // Tapping faster than the stars fly starts them over.
   clearTimeout(landing);
   document.querySelector('.warp')?.remove();
   const sky = document.createElement('div');
@@ -68,11 +74,7 @@ export function warp(): void {
     sky.append(streak);
   }
   document.body.append(sky);
-  root.dataset.warp = 'true';
-  landing = setTimeout(() => {
-    sky.remove();
-    delete root.dataset.warp;
-  }, 900);
+  landing = setTimeout(() => sky.remove(), 800);
 }
 
 /** The drink an address shows, if it shows one. */
@@ -111,6 +113,13 @@ export function changeScreen(from: string, to: string, update: () => void): void
   delete root.dataset.shared;
   const swiped = Boolean(root.dataset.deck); // see Deck.tsx: the card has already left the screen
   delete root.dataset.deck;
+  const dealt = dealing && !swiped && !prefersLessMotion();
+  dealing = false;
+  if (dealt) {
+    root.dataset.nav = 'deck';
+    update();
+    return dealIn();
+  }
   if (swiped || (isRandom(from) && isRandom(to) && !prefersLessMotion())) {
     root.dataset.nav = 'deck';
     root.dataset.shared = 'true'; // the drink is not poured again
@@ -120,8 +129,7 @@ export function changeScreen(from: string, to: string, update: () => void): void
     else if (!drinkIn(to) && !prefersLessMotion()) document.getElementById('main')?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
     return;
   }
-  // The warp covers the change, so the screen underneath just switches.
-  if (prefersLessMotion() || document.visibilityState === 'hidden' || root.dataset.warp) return update();
+  if (prefersLessMotion() || document.visibilityState === 'hidden') return update();
   if (isWebKit || !document.startViewTransition) {
     update();
     return slideIn(steps);

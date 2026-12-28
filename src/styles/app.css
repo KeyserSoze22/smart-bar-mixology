@@ -126,6 +126,7 @@ main:focus { outline: none; }
 html { overscroll-behavior-y: contain; }
 button, .button, .tabs, .card a, .today, .tile, .spirit, .recent { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 body { position: relative; overflow-x: clip; } /* a screen sliding in must not make the page scroll sideways */
+.shell { overflow-x: clip; } /* nor make a phone zoom out for a moment, which moves the tab bar */
 .icon { width: 22px; height: 22px; flex: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .skip { position: fixed; left: 12px; top: -80px; z-index: 30; padding: 10px 16px; background: var(--action); color: var(--on-action); border-radius: 10px; }
 .skip:focus { top: calc(12px + var(--safe-top)); }
@@ -641,7 +642,7 @@ textarea { resize: vertical; line-height: 1.45; }
 @media (pointer: coarse) { .swipe-hint { display: block; } }
 
 /* Warp jump: stars streak past while a random drink opens. */
-.warp { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; background: radial-gradient(circle at 50% 46%, #1c1650, #07071a 62%); opacity: 0; }
+.warp { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
 .warp i { position: absolute; left: 50%; top: 46%; width: 15vmax; height: 2px; border-radius: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, #fff); opacity: 0; }
 .warp i:nth-child(3n) { height: 3px; background: linear-gradient(90deg, transparent, #7ff0cb); }
 .warp i:nth-child(5n) { background: linear-gradient(90deg, transparent, #c3a4ff); }
@@ -688,12 +689,10 @@ textarea { resize: vertical; line-height: 1.45; }
   @keyframes comet { 0% { opacity: 0; transform: rotate(-24deg) translateX(0); } 15%, 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(-24deg) translateX(-170vw); } }
 
   /* Random drink: the sky closes in, streaks past, and opens on the new screen. */
-  .warp { animation: warp 0.85s linear both; }
   .warp i { animation: streak 0.52s var(--wait) cubic-bezier(0.6, 0, 0.9, 0.6) both; }
   .under-card.smooth { transition: transform 0.25s var(--settle), opacity 0.25s; }
   .dice .icon-button:active .icon { transform: rotate(140deg); }
   .dice .icon { transition: transform 0.3s var(--spring); }
-  @keyframes warp { 0%, 100% { opacity: 0; } 16%, 58% { opacity: 1; } }
   @keyframes streak { from { opacity: 0; transform: translateX(var(--start)) scaleX(0.02); } 30% { opacity: 1; } to { opacity: 0.2; transform: translateX(78vmax) scaleX(1.7); } }
 
   /* Your sky: the lines are drawn first, then the stars they join light up. */

@@ -282,6 +282,35 @@ test('the Random tab opens the deck, and deals the next card when tapped again',
   await expect(title(page)).toHaveText('My bar');
 });
 
+test('the tap on Random shows the drink at once, and the page around it holds still', async ({ page }) => {
+  await open(page, 'bar', START);
+  // Looks at every frame from here on.
+  await page.evaluate(() => {
+    const seen = { empty: 0, sizes: [] as string[], covered: 0 };
+    (window as unknown as { seen: typeof seen }).seen = seen;
+    const look = () => {
+      if (document.getElementById('main')?.ariaBusy === 'true') seen.empty++;
+      const { top, bottom } = document.querySelector('nav.tabs')!.getBoundingClientRect();
+      const size = `${innerWidth} ${Math.round(top)} ${Math.round(bottom)}`;
+      if (!seen.sizes.includes(size)) seen.sizes.push(size);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const seen = () => page.evaluate(() => (window as unknown as { seen: { empty: number; sizes: string[] } }).seen);
+  await tab(page, 'Random').click();
+  await expect(page.locator('.hero')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await seen()).toMatchObject({ empty: 0, sizes: [expect.any(String)] });
+
+  // A card that leaves to the right must not widen the page either.
+  await swipe(page, 60, { end: '' });
+  await page.waitForTimeout(100);
+  await swipe(page, 170);
+  await page.waitForTimeout(500);
+  expect((await seen()).sizes).toHaveLength(1);
+});
+
 test('quick taps leave nothing behind', async ({ page }) => {
   await open(page);
   for (let i = 0; i < 6; i++) {
