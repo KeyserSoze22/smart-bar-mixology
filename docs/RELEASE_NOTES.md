@@ -4,6 +4,12 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.10
+
+- The app speaks Spanish. Choose it in Settings, under Language. English stays the default, and drinks keep their names
+- Search finds drinks by Spanish and English words
+- Scan still reads English menus, recipes and labels
+
 ## New in 5.9
 
 - Photograph your bottles, and they go on your shelf. In Scan, under "My bottles", or from My bar. Tick what is right, add what is missing, done. Go close: 3 to 5 bottles in a photo work best

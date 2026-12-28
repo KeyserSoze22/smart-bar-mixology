@@ -14,6 +14,7 @@ import { finishRecipe } from '../lib/own';
 import { analyse, standardDrinks } from '../lib/strength';
 import { currentDraft, finishDraft, unfinished } from '../state/draft';
 import { actions, nameTaken, useSaved } from '../state/store';
+import { t } from '../lib/language';
 
 const BLANK: Partial<Recipe> = { name: '', method: 'shake', style: 'sour', glass: 'coupe', ice: 'none', colors: ['#e2a63c'], garnish: '', blurb: '', lines: [{ id: 'gin', amount: 2, unit: 'oz' }, { id: 'lemon-juice', amount: 0.75, unit: 'oz' }, { id: 'simple-syrup', amount: 0.75, unit: 'oz' }] };
 /** Volumes are stored in ounces but typed in the person's own units. */
@@ -58,7 +59,7 @@ function Select<T extends string>({ label, value, options, onChange }: { label: 
 /** The list to choose from, with the person's own ingredients in it. */
 const groupsWith = (own: OwnItem[]) => (Object.entries(AISLE_LABELS) as [Aisle, string][]).map(([aisle, label]) => ({
   label,
-  ids: [...Object.keys(INGREDIENTS), ...own.map((i) => i.id)].filter((id) => ingredient(id).aisle === aisle).sort((a, b) => ingredient(a).name.localeCompare(ingredient(b).name)),
+  ids: [...Object.keys(INGREDIENTS), ...own.map((i) => i.id)].filter((id) => ingredient(id).aisle === aisle).sort((a, b) => t(ingredient(a).name).localeCompare(t(ingredient(b).name))),
 }));
 
 export default function Editor({ id }: { id: string }) {

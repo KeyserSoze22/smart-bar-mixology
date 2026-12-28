@@ -12,6 +12,7 @@ import { itemNamed, kindFrom } from '../lib/items';
 import { newId } from '../lib/names';
 import { actions, useSaved } from '../state/store';
 import { Icon, Sheet, Switch, toast } from './ui';
+import { t } from '../lib/language';
 
 const IDS = Object.keys(INGREDIENTS) as IngredientId[];
 /** Strengths to start from, when nothing in the list is close. */
@@ -49,7 +50,7 @@ export default function ItemSheet({ item, name: typed = '', use, onShelf, onClos
   // Until it is chosen, the name may tell. If not, it is asked: a wrong kind means wrong alcohol.
   const told = kindFrom(name);
   const aisle = chosen || (told && aisles.some(([a]) => a === told) ? told : '');
-  const close = IDS.filter((id) => ingredient(id).aisle === aisle && fits(id)).sort((a, b) => ingredient(a).name.localeCompare(ingredient(b).name));
+  const close = IDS.filter((id) => ingredient(id).aisle === aisle && fits(id)).sort((a, b) => t(ingredient(a).name).localeCompare(t(ingredient(b).name)));
   const strength = zero ? '0' : (abv ?? String(like ? ingredient(like).abv : aisle ? (USUAL[aisle] ?? 0) : ''));
   const bubbles = Boolean(like) && isFizzy(like);
 

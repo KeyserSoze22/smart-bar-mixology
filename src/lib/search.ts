@@ -10,6 +10,7 @@ import { BASE_LABELS, NEED_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from 
 import { since } from '../data/originals';
 import type { Base, Recipe, Style, Taste } from '../data/types';
 import { canBatch } from './batch';
+import { language, t as inLanguage } from './language';
 import { analyseRecipe, STRENGTH_LABELS, strengthBand, type StrengthBand } from './strength';
 
 export const fold = (text: string): string =>
@@ -32,21 +33,27 @@ const SAME: [RegExp, string][] = [
   [/\b(for (a )?(party|crowd)|pitcher|batch)\b/g, 'punch'],
   [/ ?& ?|\b(and|with|the|a|n)\b/g, ' '],
 ];
-export const normalize = (text: string): string => SAME.reduce((t, [from, to]) => t.replace(from, to), fold(text)).replace(/\s+/g, ' ').trim();
+/** Small words that say nothing, in the other languages. */
+const SMALL: Record<string, RegExp> = { es: /\b(con|de|del|y|e|el|la|los|las|un|una)\b/g };
+export const normalize = (text: string): string => SAME.reduce((t, [from, to]) => t.replace(from, to), fold(text)).replace(SMALL[language()] ?? /$^/, ' ').replace(/\s+/g, ' ').trim();
+/** A text in English and in the chosen language, because people search in either. */
+export const both = (text: string): string => (language() === 'en' ? text : `${text} ${inLanguage(text)}`);
 
 interface Indexed {
   name: string;
   all: string;
   words: string[];
 }
-const cache = new WeakMap<Recipe, Indexed>();
+let cache = new WeakMap<Recipe, Indexed>();
+let cachedFor = language();
 
 function indexOf(recipe: Recipe): Indexed {
+  if (cachedFor !== language()) [cache, cachedFor] = [new WeakMap(), language()];
   let entry = cache.get(recipe);
   if (!entry) {
     const name = normalize([recipe.name, ...(recipe.aka ?? [])].join(' '));
     const rest = [BASE_LABELS[recipe.base], STYLE_LABELS[recipe.style], ...recipe.taste.map((t) => TASTE_LABELS[t]), ...recipe.lines.map((l) => ingredient(l.id).name)];
-    const all = `${name} ${normalize(rest.join(' '))}`;
+    const all = `${name} ${normalize(rest.map(both).join(' '))}`;
     entry = { name, all, words: [...new Set(all.split(/[\s,-]+/))] };
     cache.set(recipe, entry);
   }

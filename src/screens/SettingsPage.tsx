@@ -9,6 +9,7 @@ import { Choice, ConfirmButton, Icon, Page, Stepper, Switch, toast } from '../co
 import { CURRENCIES, type Currency } from '../lib/cost';
 import { install, useInstallMethod, isNative, saveFile, siteUrl, updatesItself } from '../lib/device';
 import { WEB_URL, ZERO_EDITION } from '../lib/edition';
+import { LANGUAGES, type Language } from '../lib/language';
 import { isLeftOut } from '../lib/leaveOut';
 import { REGIONS, standardDrinks, type Region } from '../lib/strength';
 import { STANDARD, TODAY } from '../lib/widgets';
@@ -56,6 +57,10 @@ export default function SettingsPage() {
 
         <section>
           <h2>Display</h2>
+          <label className="setting"><span>Language</span>
+            <select value={settings.language} onChange={(e) => actions.set({ language: e.target.value as Language })}>{Object.entries(LANGUAGES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+          </label>
+          {settings.language !== 'en' && <p className="small">{ZERO_EDITION ? 'Drinks keep their names.' : 'Drinks keep their names. Scan still reads English menus, recipes and labels.'}</p>}
           <div className="setting"><span>Theme</span>
             <div className="looks" role="group" aria-label="Theme">
               {(Object.entries(LOOKS) as [Look, string][]).map(([look, name]) => <button key={look} type="button" data-for={look} aria-pressed={settings.look === look} onClick={() => actions.set({ look })}><i />{name}</button>)}

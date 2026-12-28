@@ -15,6 +15,7 @@ import { KeepAwake } from '@capacitor-community/keep-awake';
 import { getSettings } from '../state/store';
 import { WEB_URL, ZERO_EDITION } from './edition';
 import { shortcutScreen } from './shortcuts';
+import { t } from './language';
 
 export const isNative = Capacitor.isNativePlatform();
 /** Installed from a file and not from a store: see updates.ts. */
@@ -115,8 +116,12 @@ export async function dropCameraPhotos(): Promise<void> {
 }
 
 // --- Sharing ----------------------------------------------------------------
+/** Text that leaves the app, line by line in the chosen language. */
+const inLanguage = (text: string): string => text.split('\n').map((line) => /^(\d+\. |- |)(.*)$/.exec(line)!).map(([, mark, rest]) => mark! + t(rest!)).join('\n');
+
 /** Opens the share sheet, or copies the text. Says which one happened. */
-export async function shareText(title: string, text: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+export async function shareText(name: string, english: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  const [title, text] = [t(name), inLanguage(english)];
   try {
     if (isNative || ('share' in navigator && navigator.maxTouchPoints > 0)) {
       await Share.share({ title, text });
@@ -125,7 +130,7 @@ export async function shareText(title: string, text: string): Promise<'shared' |
   } catch {
     return 'cancelled'; // closing the share sheet counts as an error
   }
-  return (await copyText(text)) ? 'copied' : 'failed';
+  return (await copyPlain(text)) ? 'copied' : 'failed';
 }
 
 /** Whether this device's share menu accepts pictures. */
@@ -163,7 +168,8 @@ function download(name: string, contents: Blob): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function copyText(text: string): Promise<boolean> {
+export const copyText = (text: string): Promise<boolean> => copyPlain(inLanguage(text));
+async function copyPlain(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
