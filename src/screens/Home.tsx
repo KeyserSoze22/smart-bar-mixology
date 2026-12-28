@@ -105,7 +105,7 @@ export function Home() {
   const tiles: Record<TileId, { icon: IconName; color: string; text: string; href?: string }> = {
     random: { icon: 'dice', color: '#8a5cff', text: 'Swipe through random drinks' },
     can: { icon: 'bar', color: '#2fbf8f', text: can ? `${drinks(can)} right now` : 'Tick what you have', href: can ? '#/all/ready' : '#/bar' },
-    scan: { icon: 'camera', color: '#f0669a', text: 'From a photo or PDF', href: '#/scan' },
+    scan: { icon: 'camera', color: '#f0669a', text: 'Menu, recipe, bottles', href: '#/scan' },
     edit: { icon: 'plus', color: '#f0669a', text: 'Save a family recipe', href: '#/edit' },
     party: { icon: 'qr', color: '#f0a040', text: 'One menu for every guest', href: '#/party' },
     bar: { icon: 'bar', color: '#36a7d8', text: 'What is on your shelf', href: '#/bar' },

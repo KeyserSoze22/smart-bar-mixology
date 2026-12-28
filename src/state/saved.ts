@@ -22,7 +22,7 @@ export type Theme = 'auto' | 'light' | 'dark';
 export type Verdict = 'no' | 'good' | 'great';
 
 /** Screens the app can open with. The empty word is Home. */
-export const STARTS = { '': 'Home', random: 'A random drink', scan: 'Read a menu', bar: 'My bar', list: 'Shopping list' } as const;
+export const STARTS = { '': 'Home', random: 'A random drink', scan: 'Scan', bar: 'My bar', list: 'Shopping list' } as const;
 export type Start = keyof typeof STARTS;
 
 /** What the random button chooses from. */

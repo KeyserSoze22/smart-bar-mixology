@@ -4,6 +4,13 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.9
+
+- Photograph your bottles, and they go on your shelf. In Scan, under "My bottles", or from My bar. Tick what is right, add what is missing, done. Go close: 3 to 5 bottles in a photo work best
+- Photograph a printed recipe, from a card or a book, and it keeps its own amounts, method, glass and garnish. A recipe for a pitcher is shown for one drink
+- Both are read on your phone. The photos are not sent anywhere and not saved
+- More makers are recognized on menus
+
 ## New in 5.8.1
 
 - Letting go of a swipe halfway no longer flashes the other drink over the page, and the stars come back softly

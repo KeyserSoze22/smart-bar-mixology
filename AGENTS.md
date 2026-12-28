@@ -13,7 +13,7 @@
 - The app contacts no other site and collects nothing. The one exception is the phone app, which reads the app's own website to update itself. The content security policy in `vite.config.ts` and a browser test enforce this.
 - Cosmic Zero (`…/zero/`) is for all ages: no alcoholic recipes, no link to the other app, no way to switch alcohol on. Browser tests enforce this.
 - The app never guesses a price. Costs come only from what the person typed, and name what is missing.
-- Amounts guessed from a menu are always called a guess, never the bar's recipe. Photos and PDFs are read on the device and never saved or sent.
+- Amounts guessed from a menu are always called a guess, never the bar's recipe. Amounts printed in a recipe are kept as they are. Photos and PDFs are read on the device and never saved or sent.
 - Removing something offers Undo (`undoPoint`) instead of asking first. Only "Erase everything" asks.
 - All movement sits inside `prefers-reduced-motion: no-preference`. Nothing may depend on an animation finishing.
 - Screen text is US English, plain and short. No emoji.
@@ -53,6 +53,8 @@
 | Reading a menu: a second photo | `src/lib/merge.ts` joins two readings and decides which drinks to ask about |
 | Reading a menu: text to drinks | `src/lib/menuText.ts`, with its words in `src/data/menuWords.ts` |
 | Own ingredients | `OwnItem` in `src/data/types.ts`, looked up by `ingredient()` like any other; names in `src/lib/items.ts`, the sheet in `src/components/ItemSheet.tsx`. Rules about an ingredient ask `kindOf(id)`, not the id |
+| Reading a printed recipe | `src/lib/recipeText.ts` takes lines with amounts apart. If a page has any, it is not read as a menu |
+| Bottles from a photo | `src/lib/labels.ts` finds the print on a photo, `readBottles()` in `src/lib/reader.ts` reads it, `src/lib/bottles.ts` turns words into ingredients, `src/components/BottleScan.tsx` lets the person check. Names on labels are in `src/data/menuWords.ts` |
 | Guessing the amounts | `src/lib/guess.ts`. A test measures it against our own recipes; do not lower its limits |
 | Cosmic Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
 | Updates of the phone app | `src/lib/updates.ts` holds the rules, `src/lib/phoneUpdates.ts` the phone's side. `update.json`, made by `vite.config.ts`, lists the files. A merge to `main` reaches every phone, so raise the version only for something people should get. If the web files start to use a phone feature that older installed apps lack, raise `needs` in `shell.json` |

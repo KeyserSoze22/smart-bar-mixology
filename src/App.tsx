@@ -78,7 +78,7 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'arrange':
       return later('Your home page', <HomeEditor />);
     case 'scan':
-      return ScanPage && !zero ? later('Read a menu', <ScanPage />) : <Drinks home />;
+      return ScanPage && !zero ? later('Scan', <ScanPage view={param} />) : <Drinks home />;
     case 'party':
       return later('Party menu', <PartyPage />);
     case 'menu':

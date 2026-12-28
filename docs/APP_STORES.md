@@ -68,7 +68,7 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 | Data collected | None |
 | Network use | None in a store build. The APK from the Releases page asks the app's own website for a newer version |
 | Tracking or ads | None |
-| Camera | Only to photograph a drinks menu, when the person taps Take a photo. The picture is read on the device, then dropped. Android asks for no camera permission, because the phone's own camera app takes the picture |
+| Camera | Only to photograph a drinks menu, a printed recipe or bottles, when the person taps Take a photo. The picture is read on the device, then dropped. Android asks for no camera permission, because the phone's own camera app takes the picture |
 | Encryption (Apple) | Only what the system provides; already declared in `Info.plist` |
 | Alcohol references | Frequent. Expect 18+ on Apple |
 | Google content rating | Say yes to alcohol references |
@@ -97,6 +97,7 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 > • Switch between ounces, milliliters and centiliters
 > • Scale up to a pitcher, with the right amount of water
 > • Photograph a drinks menu, or open its PDF, and get a best guess at each recipe
+> • Photograph a printed recipe to keep it, or your bottles to fill your shelf
 > • Mix one step at a time, with timers and tips from behind the bar
 > • Build your own drink in the ratio lab and watch the balance change
 > • Turn a menu into one shopping list

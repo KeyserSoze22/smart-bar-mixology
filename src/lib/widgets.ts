@@ -28,7 +28,7 @@ export const MANY: readonly Kind[] = ['drinks', 'drink'];
 export const TILES = {
   random: 'Surprise me',
   can: 'What can I make?',
-  scan: 'Read a menu',
+  scan: 'Scan',
   edit: 'Add your own',
   party: 'Plan a party',
   bar: 'My bar',

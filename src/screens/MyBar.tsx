@@ -113,7 +113,7 @@ export function MyBar() {
       {prices.open && <PriceSheet ids={priced} onClose={prices.close} />}
       <BarHalves value={empty ? 'shelf' : view} onView={setView} />
       {empty && (
-        <Empty title="What is on your shelf?" action={<button type="button" className="button primary" onClick={startShelf}>Start with the basics</button>}>
+        <Empty title="What is on your shelf?" action={<div className="inline">{!zero && <a className="button primary" href="#/scan/bottles"><Icon name="camera" />Scan my bottles</a>}<button type="button" className={zero ? 'button primary' : 'button'} onClick={startShelf}>Start with the basics</button></div>}>
           Tick what you have below and every drink you can make appears here. Sugar, salt and water are assumed.
         </Empty>
       )}
@@ -155,6 +155,7 @@ export function MyBar() {
           <div>
             {own.map((i) => <button key={i.id} type="button" className="chip" aria-haspopup="dialog" aria-label={`Change ${i.name}`} onClick={() => edit(i)}><Icon name="edit" />{i.name}</button>)}
             <button type="button" className="chip" aria-haspopup="dialog" onClick={() => edit(null)}><Icon name="plus" />{shelf.length === 0 ? `Add ${query.trim()}` : 'Add an ingredient'}</button>
+            {!zero && !empty && <a className="chip" href="#/scan/bottles"><Icon name="camera" />Scan bottles</a>}
           </div>
         </fieldset>
         {(Object.entries(AISLE_LABELS) as [Aisle, string][]).map(([aisle, label]) => {

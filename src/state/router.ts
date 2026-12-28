@@ -11,7 +11,8 @@
 //   #/sky         recipes tried   #/random          picks a random drink
 //   #/random/negroni              a drink that was picked at random
 //   #/party       host's menu     #/menu/<code>     what guests see
-//   #/scan        read a menu from a photo
+//   #/scan        read a menu or recipe from a photo
+//   #/scan/bottles                find bottles in a photo
 //   #/arrange     change the home page
 // ============================================================================
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';

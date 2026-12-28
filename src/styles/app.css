@@ -613,7 +613,7 @@ a.chip { color: inherit; text-decoration: none; }
 .guest-menu b { font: 700 1.12rem/1.2 var(--display); color: var(--ink); }
 .guest-menu small { color: inherit; font-weight: 600; }
 
-/* Read a menu */
+/* Scan: menus, recipes and bottles */
 /* The corners of a camera's viewfinder: eight short lines, drawn as backgrounds. */
 .finder { --corner: linear-gradient(var(--action), var(--action)) no-repeat; display: grid; justify-items: center; gap: 16px; padding: 34px 22px 26px; border-radius: var(--radius); text-align: center; background: var(--corner) 0 0 / 34px 3px, var(--corner) 0 0 / 3px 34px, var(--corner) 100% 0 / 34px 3px, var(--corner) 100% 0 / 3px 34px, var(--corner) 0 100% / 34px 3px, var(--corner) 0 100% / 3px 34px, var(--corner) 100% 100% / 34px 3px, var(--corner) 100% 100% / 3px 34px, color-mix(in srgb, var(--action) 7%, var(--surface)); }
 .finder[data-over] { outline: 3px dashed var(--action); outline-offset: 5px; }
@@ -626,6 +626,7 @@ a.chip { color: inherit; text-decoration: none; }
 .ask h2 { font: 700 1.15rem/1.2 var(--display); }
 .doubt { color: var(--accent); font-weight: 620; }
 .results .doubt { color: var(--accent); }
+.bottles { display: grid; gap: 18px; }
 .more-pages { display: grid; gap: 12px; }
 .more-pages h2 { font: 700 1.15rem/1.2 var(--display); }
 .scan-page, .reading { display: grid; gap: 22px; justify-items: start; }
