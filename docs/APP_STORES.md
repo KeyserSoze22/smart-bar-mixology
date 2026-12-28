@@ -39,7 +39,7 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 1. Raise `version` in `package.json`. Stores refuse a build number they have seen, and it is made from the version.
 2. `npm run check`, `npm run build`, `npm run e2e`
 3. `npm run native:sync`
-4. Commit, then push a tag such as `v5.2.0`. The build server tests both apps and puts the files on the Releases page.
+4. Commit, then push a tag such as `v5.3.0`. The build server tests both apps and puts the files on the Releases page.
 
 ### Android
 1. Once only: create an upload key, and keep it and its password in your password manager.
@@ -65,6 +65,7 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 | --- | --- |
 | Data collected | None |
 | Tracking or ads | None |
+| Camera | Only to photograph a drinks menu, when the person taps Take a photo. The picture is read on the device, then dropped. Android asks for no camera permission, because the phone's own camera app takes the picture |
 | Encryption (Apple) | Only what the system provides; already declared in `Info.plist` |
 | Alcohol references | Frequent. Expect 18+ on Apple |
 | Google content rating | Say yes to alcohol references |
@@ -92,6 +93,7 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 > • See what you can make now, and which bottle to buy next
 > • Switch between ounces, milliliters and centiliters
 > • Scale up to a pitcher, with the right amount of water
+> • Photograph a drinks menu and get a best guess at each recipe
 > • Build your own drink in the ratio lab and watch the balance change
 > • Turn a menu into one shopping list
 > • Learn the ratios, techniques and syrups behind good drinks

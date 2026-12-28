@@ -4,6 +4,12 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.3
+
+- Read a menu: photograph a printed drinks menu, or type it in, and get a best guess at how to make each drink. Save it, or adjust it first
+- The photo is read on your phone. It is not sent anywhere and not saved
+- Menus rarely say how much of anything goes in, so treat the amounts as a starting point, not the bar's own recipe
+
 ## New in 5.2
 
 - Party menu: guests scan a code and see your drinks, ingredients and common allergens on their own phone. Nothing is uploaded

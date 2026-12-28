@@ -82,6 +82,22 @@ export function installMethod(): 'installed' | 'button' | 'ios' | 'none' {
 }
 export const install = (): void => void installEvent?.prompt();
 
+// --- Photos -----------------------------------------------------------------
+/**
+ * Android's camera hands its picture over as a file in this app's own folder, and
+ * leaves it there. We promise not to keep photos, so it is deleted. iPhones use a
+ * temporary folder that the system empties.
+ */
+export async function dropCameraPhotos(): Promise<void> {
+  if (Capacitor.getPlatform() !== 'android') return;
+  try {
+    const { files } = await Filesystem.readdir({ path: 'Pictures', directory: Directory.External });
+    await Promise.all(files.map(({ name }) => Filesystem.deleteFile({ path: `Pictures/${name}`, directory: Directory.External })));
+  } catch {
+    // No photo was ever taken, so there is no folder.
+  }
+}
+
 // --- Sharing ----------------------------------------------------------------
 /** Opens the share sheet, or copies the text. Says which one happened. */
 export async function shareText(title: string, text: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {

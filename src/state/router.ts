@@ -9,6 +9,7 @@
 //   #/settings    settings        #/edit/my-123     recipe editor
 //   #/sky         recipes tried   #/random          jumps to a random drink
 //   #/party       host's menu     #/menu/<code>     what guests see
+//   #/scan        read a menu from a photo
 // ============================================================================
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';

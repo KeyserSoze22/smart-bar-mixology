@@ -10,16 +10,24 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const LIMITS = { js: 160, css: 14 }; // KB, for each edition
+const LIMITS = { js: 160, css: 14 }; // KB to start the app, for each edition
+const LATER = 35; // KB of script fetched only when used: reading menus, and phone features
 
 let tooBig = false;
-for (const folder of ['dist/assets', 'dist/zero/assets']) {
+function check(folder, label, names, limit) {
+  const size = names.reduce((sum, name) => sum + gzipSync(readFileSync(`${folder}/assets/${name}`)).length, 0) / 1024;
+  console.log(`${folder} ${label}: ${size.toFixed(1)} KB of ${limit} KB`);
+  if (size > limit) tooBig = true;
+}
+for (const folder of ['dist', 'dist/zero']) {
+  const page = readFileSync(`${folder}/index.html`, 'utf8');
   for (const [type, limit] of Object.entries(LIMITS)) {
-    const files = readdirSync(folder).filter((name) => name.endsWith(`.${type}`));
-    if (!files.length) throw new Error(`No .${type} files in ${folder}. Run npm run build first.`);
-    const size = files.reduce((sum, name) => sum + gzipSync(readFileSync(`${folder}/${name}`)).length, 0) / 1024;
-    console.log(`${folder} ${type}: ${size.toFixed(1)} KB of ${limit} KB`);
-    if (size > limit) tooBig = true;
+    const files = readdirSync(`${folder}/assets`).filter((name) => name.endsWith(`.${type}`));
+    // The page names what it needs to start; anything else is fetched when it is used.
+    const start = files.filter((name) => page.includes(name));
+    if (!start.length) throw new Error(`No .${type} files in ${folder}. Run npm run build first.`);
+    check(folder, type, start, limit);
+    if (type === 'js') check(folder, 'js for later', files.filter((name) => !start.includes(name)), LATER);
   }
 }
 if (tooBig) {

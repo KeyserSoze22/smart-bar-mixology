@@ -434,6 +434,28 @@ textarea { resize: vertical; line-height: 1.45; }
 .guest-menu b { font: 700 1.12rem/1.2 var(--display); color: var(--ink); }
 .guest-menu small { color: inherit; font-weight: 600; }
 
+/* Read a menu */
+.scan-page, .reading { display: grid; gap: 22px; justify-items: start; }
+.scan-page > section, .scan-page > details, .scan-page > .field, .scan-page .field { width: 100%; }
+.menu-text { font-size: 1rem; line-height: 1.5; }
+.tips { display: grid; gap: 10px; max-width: 60ch; padding-left: 1.2em; list-style: disc; color: var(--ink-2); }
+.scan { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
+.scan canvas { display: block; max-width: 100%; max-height: 50dvh; }
+.scan::after { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--action); box-shadow: 0 0 22px 8px color-mix(in srgb, var(--action) 55%, transparent); }
+.reading progress { width: min(100%, 420px); height: 8px; accent-color: var(--action); }
+.results { display: grid; gap: 12px; margin-top: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.results li { display: flex; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--drink) var(--tint), var(--surface)); }
+.results .art { width: 54px; height: 74px; flex: none; }
+.results li > div { flex: 1; display: grid; gap: 8px; min-width: 0; align-content: start; }
+.results .small { color: var(--ink-tinted); }
+.result-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.result-head h3 { font: 700 1.15rem/1.2 var(--display); }
+.result-head .tag { color: var(--ink-tinted); }
+.amounts { display: flex; flex-wrap: wrap; gap: 3px 14px; }
+.scan-link { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
+.scan-link span { flex: 1; }
+.scan-link small { display: block; }
+
 /* Four answers must fit a 320 px screen. */
 .tried .choice { display: flex; width: 100%; max-width: 420px; }
 .tried .choice button { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
@@ -555,6 +577,8 @@ textarea { resize: vertical; line-height: 1.45; }
   .timer[data-motion='shake'] .icon { animation: shake 0.28s linear infinite; }
   .timer[data-motion='stir'] .icon { animation: stir 0.9s linear infinite; }
   @keyframes run-down { to { stroke-dashoffset: -100; } }
+  .scan::after { animation: sweep 2.4s ease-in-out infinite alternate; }
+  @keyframes sweep { to { top: calc(100% - 3px); } }
   @keyframes circle { to { transform: rotate(1turn); } }
   @keyframes shake { 25% { transform: translateY(-3px) rotate(-10deg); } 75% { transform: translateY(3px) rotate(10deg); } }
   @keyframes stir { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }

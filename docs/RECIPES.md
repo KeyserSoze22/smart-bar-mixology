@@ -40,6 +40,17 @@ The histories in `src/data/stories.ts` were written for this app and checked in 
 
 Do not use the numbers to decide whether you can drive. If you have been drinking, don't.
 
+## Guesses from a menu
+A menu names the ingredients but rarely the amounts, so the app works them out (`src/lib/guess.ts`):
+
+1. If the ingredients or the name match a recipe here, it uses that recipe.
+2. If one ingredient differs, it swaps that one and keeps the amounts.
+3. Otherwise it picks the family (sour, highball, stirred and so on), pours the usual amounts, and adjusts the sugar until a sour balances. If a menu names something sour but nothing sweet, it adds simple syrup and says so.
+
+To measure this, we hid the amounts of our own 204 recipes and guessed them from the ingredients. Three out of four guesses were within ¼ oz of the real amount, and almost nine out of ten within ½ oz. Real bars vary more than our recipes do, so expect less from a real menu. Homemade syrups, infusions and anything the app does not know are listed as "not counted".
+
+Reading was tested on printed-style menus made for the tests, including tilted, shadowed, blurred and two-column ones. Handwriting and decorative lettering often fail; the text can be corrected by hand.
+
 ## What changed from version 4
 - Large vessels with about 5 oz of spirit became single drinks of a normal size.
 - Branded, venue and trademarked drink names became generic ones, and near-duplicates were merged.

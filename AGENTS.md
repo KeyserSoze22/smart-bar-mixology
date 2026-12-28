@@ -7,12 +7,13 @@
 - Do not keep copies or backups of files in the repository. Git has the history.
 
 ## Product rules
-- **No brands, venues or trip details**, anywhere. Describe the style: "coffee liqueur", never a label. `tests/unit/brands.test.ts` enforces this; add names there when you think of them.
+- **No brands, venues or trip details**, anywhere. Describe the style: "coffee liqueur", never a label. `tests/unit/brands.test.ts` enforces this; add names there when you think of them. The one exception is `src/data/menuWords.ts`, which must know product names to read a menu; `tests/unit/menu.test.ts` proves none of them reaches the screen.
 - One recipe is one normal drink. A test limits it to 2.2 US standard drinks.
 - Never encourage heavy drinking. The app stores reject it, and so do we.
 - The app contacts no other site and collects nothing. The content security policy in `vite.config.ts` and a browser test enforce this.
 - Smart Bar Zero (`…/zero/`) is for all ages: no alcoholic recipes, no link to the other app, no way to switch alcohol on. Browser tests enforce this.
 - The app never guesses a price. Costs come only from what the person typed, and name what is missing.
+- Amounts guessed from a menu are always called a guess, never the bar's recipe. Photos are read on the device and never saved or sent.
 - Removing something offers Undo (`undoPoint`) instead of asking first. Only "Erase everything" asks.
 - All movement sits inside `prefers-reduced-motion: no-preference`. Nothing may depend on an animation finishing.
 - Screen text is US English, plain and short. No emoji.
@@ -30,6 +31,9 @@
 | Party menu: what is in the code | `src/lib/party.ts`. Old codes may be printed, so new versions must still read them |
 | Allergens on the guests' menu | `src/data/allergens.ts` |
 | Cost per drink | `src/lib/cost.ts`, `src/components/Cost.tsx` |
+| Reading a menu: photo to text | `src/lib/reader.ts`, `src/lib/columns.ts`. The reader's files are added to the build by `textReader()` in `vite.config.ts` |
+| Reading a menu: text to drinks | `src/lib/menuText.ts`, with its words in `src/data/menuWords.ts` |
+| Guessing the amounts | `src/lib/guess.ts`. A test measures it against our own recipes; do not lower its limits |
 | Smart Bar Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
 | App icon shortcuts | `src/lib/shortcuts.ts`, plus `shortcuts.xml` and `Info.plist`; a test keeps them equal |
 | Drink pictures | `src/components/DrinkArt.tsx` |

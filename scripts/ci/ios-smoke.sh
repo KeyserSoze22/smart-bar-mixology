@@ -2,20 +2,52 @@
 # ============================================================================
 # IOS SMOKE TEST (runs on the build server)
 # Boots an iPhone simulator, installs and opens the app, and fails if it is not
-# still running. Saves a screenshot in smoke/ for a person to look at.
+# still running. Then has a copy of the app read a picture of a menu and looks for the
+# drink it saved. Saves screenshots in smoke/ for a person to look at.
 # ============================================================================
 set -euo pipefail
 mkdir -p smoke
+
+# --- Helpers
+# The simulator sometimes stops answering. Every command gets a time limit in seconds,
+# because a job that runs out of time is thrown away together with its log.
+sim() { local limit=$1; shift; echo "$(date +%T) simctl $1" >&2; perl -e 'alarm shift; exec @ARGV' "$limit" xcrun simctl "$@"; }
+fail() {
+  echo "FAILED: $1"
+  sim 60 io "$DEVICE" screenshot smoke/ios-failed.png || true
+  sim 90 spawn "$DEVICE" log show --last 4m --predicate 'process == "App"' > smoke/ios-log.txt || true
+  exit 1
+}
+
 APP=$(find build/ios/Build/Products -maxdepth 2 -name 'App.app' | head -1)
 # The privacy manifest must be inside the finished app, or Apple rejects it.
 test -f "$APP/PrivacyInfo.xcprivacy"
 
-DEVICE=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
-xcrun simctl boot "$DEVICE" || true
-xcrun simctl bootstatus "$DEVICE" -b
-xcrun simctl install "$DEVICE" "$APP"
-PID=$(xcrun simctl launch "$DEVICE" "$APP_ID" | grep -oE '[0-9]+$')
+# --- Simulator and first start
+xcrun simctl list devices available > smoke/devices.txt
+DEVICE=$(grep -m1 -E '^ +iPhone' smoke/devices.txt | grep -oE '[0-9A-F-]{36}')
+sim 120 boot "$DEVICE" || true
+sim 600 bootstatus "$DEVICE" -b || fail "the simulator did not start"
+sim 180 install "$DEVICE" "$APP" || fail "the app could not be installed"
+PID=$(sim 180 launch "$DEVICE" "$APP_ID" | grep -oE '[0-9]+$') || fail "the app could not be opened"
 sleep 15
-xcrun simctl io "$DEVICE" screenshot smoke/ios.png
-kill -0 "$PID" || { echo "The app stopped"; exit 1; }
+sim 60 io "$DEVICE" screenshot smoke/ios.png || true
+kill -0 "$PID" || fail "the app stopped"
 echo "iOS app started"
+
+# --- Reading a menu: the text reader must work inside the app, not only in a browser
+CHECK="$(mktemp -d)/App.app"
+cp -R "$APP" "$CHECK"
+node scripts/ci/add-reader-check.mjs "$CHECK/public"
+sim 60 terminate "$DEVICE" "$APP_ID" || true
+sim 180 install "$DEVICE" "$CHECK" || fail "the copy could not be installed"
+sim 180 launch "$DEVICE" "$APP_ID" || fail "the copy could not be opened"
+DATA=$(sim 60 get_app_container "$DEVICE" "$APP_ID" data) || fail "the app has no data folder"
+for _ in $(seq 60); do
+  sleep 2
+  plutil -convert xml1 -o smoke/saved.xml "$DATA/Library/Preferences/$APP_ID.plist" 2>/dev/null || continue
+  if grep -q "Smoke Signal" smoke/saved.xml; then READ=yes; break; fi
+done
+[ "${READ:-}" = yes ] || fail "the app did not read the sample menu"
+sim 60 io "$DEVICE" screenshot smoke/ios-menu.png || true
+echo "iOS app reads menus"
