@@ -291,11 +291,12 @@ export const inShort = (recipe: Recipe, zero: boolean): string =>
   (zero && recipe.taste.slice(0, 2).map((t, i) => (i ? TASTE_LABELS[t].toLowerCase() : TASTE_LABELS[t])).join(', ')) || STRENGTH_LABELS[strengthBand(analyseRecipe(recipe).alcoholGrams)];
 
 export function DrinkCard({ recipe, note, ready }: { recipe: Recipe; note?: string; ready?: boolean }) {
-  const { favourites, settings } = useSaved();
+  const { favourites, settings, custom } = useSaved();
+  const stacked = recipe.from || custom.some((r) => r.from === recipe.id);
   const analysis = analyseRecipe(recipe);
   const favourite = favourites.includes(recipe.id);
   return (
-    <article className="card" style={tint(recipe)}>
+    <article className={stacked ? 'card stacked' : 'card'} style={tint(recipe)}>
       <a href={`#/drink/${recipe.id}`}>
         {ready && <span className="card-ready" title="You have everything for this"><Icon name="check" /><span className="hidden">Ready to make: </span></span>}
         <DrinkArt {...recipe} />

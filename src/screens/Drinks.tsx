@@ -9,11 +9,11 @@ import { DiceButton, type Source } from '../components/Dice';
 import { DrinkIndex } from '../components/DrinkIndex';
 import { DrinkGrid, Empty, Icon, IconButton, Page, Sheet, useSheet } from '../components/ui';
 import { BASE_LABELS, NEED_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from '../data/labels';
-import type { Base, Style, Taste } from '../data/types';
+import type { Base, Recipe, Style, Taste } from '../data/types';
 import { closest, filterRecipes, NO_FILTERS, SORT_LABELS, startWith, type Filters, type Sort } from '../lib/search';
 import { STRENGTH_LABELS, type StrengthBand } from '../lib/strength';
 import { go, place } from '../state/router';
-import { actions, useReady, useRecipes, useSaved, useSetOf } from '../state/store';
+import { actions, useDrinks, useReady, useRecipes, useSaved, useSetOf } from '../state/store';
 import { greeting, Home } from './Home';
 
 /** Filters belong to a visit: Back returns to them, opening the list again starts fresh. */
@@ -35,6 +35,7 @@ function Chips<T extends string>({ label, labels, value, onChange }: { label: st
 /** `start` is a word from the address, such as "gin" in #/all/gin. */
 export function Drinks({ home = false, start = '' }: { home?: boolean; start?: string }) {
   const recipes = useRecipes();
+  const drinks = useDrinks();
   const saved = useSaved();
   const favourites = useSetOf(saved.favourites);
   const [visit] = useState(place);
@@ -60,7 +61,10 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
     kept.set(visit, next);
     setFilters(next);
   };
-  const exact = useMemo(() => filterRecipes(recipes, filters, favourites, ready), [recipes, filters, favourites, ready]);
+  // One card per drink. Searching and your own collections look through every version.
+  const every = Boolean(filters.text.trim() || filters.mine || filters.favourites);
+  const pool = every ? recipes : drinks;
+  const exact = useMemo(() => filterRecipes(pool, filters, favourites, ready), [pool, filters, favourites, ready]);
   const near = useMemo(() => (exact.length || !filters.text.trim() ? [] : closest(recipes, filters, favourites, ready)), [exact, recipes, filters, favourites, ready]);
   const found = exact.length ? exact : near;
   // What the sheet has switched on, as words, so it stays visible when closed.
@@ -74,6 +78,8 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
   const filtering = chosen.length > 0 || Boolean(filters.text.trim() || filters.base || filters.favourites || filters.ready || filters.mine);
   const listing = !home || filtering;
   const cards = saved.settings.view === 'cards';
+  /** The main version of a Negroni is listed under N, whatever its own name. */
+  const nameOf = (r: Recipe) => (!every && r.from && recipes.find((x) => x.id === r.from)?.name) || r.name;
   const count = `${found.length} ${found.length === 1 ? 'drink' : 'drinks'}`;
 
   /** With filters on, random drinks come from what they show. */
@@ -111,7 +117,7 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
           <button type="button" className="filter-button" aria-haspopup="dialog" onClick={sheet.show}>
             <Icon name="filter" />Filters{chosen.length > 0 && <b className="badge" key={chosen.length}>{chosen.length}</b>}
           </button>
-        ) : <a className="filter-button" href="#/all">All {recipes.length}</a>}
+        ) : <a className="filter-button" href="#/all">All {drinks.length}</a>}
       </div>
 
       {listing ? <>
@@ -152,13 +158,13 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
         {filtering ? <button type="button" className="text-button" onClick={() => change(NO_FILTERS)}>Clear</button> : <a className="text-button" href="#/edit"><Icon name="plus" />Add your own</a>}
       </div>
       {found.length ? (
-        cards ? <DrinkGrid recipes={found} mark /> : <DrinkIndex recipes={found} letters={filters.sort === 'name' && !filters.text.trim() && found.length > 12} />
+        cards ? <DrinkGrid recipes={found} mark /> : <DrinkIndex recipes={found} nameOf={filters.sort === 'name' && !filters.text.trim() && found.length > 12 ? nameOf : undefined} />
       ) : filters.favourites && !favourites.size ? (
         <Empty title="No favorites yet">Tap the star on any drink to keep it here.</Empty>
       ) : (
         <Empty title="Nothing matches" action={<button type="button" className="button" onClick={() => change(NO_FILTERS)}>Clear filters</button>}>Try fewer words, or search for a single ingredient.</Empty>
       )}
-      </> : <Home recipes={recipes} />}
+      </> : <Home />}
     </Page>
   );
 }

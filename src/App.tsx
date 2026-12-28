@@ -2,7 +2,7 @@
 // APP SHELL
 // Navigation, theme, the first-run age question, and choosing the screen.
 // ============================================================================
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { useDice } from './components/Dice';
 import { DrinkArt } from './components/DrinkArt';
 import { APP_NAME, ZERO_EDITION } from './lib/edition';
@@ -11,7 +11,6 @@ import { keepScreenOn, matchStatusBar, onNewVersion } from './lib/device';
 import { prefersLessMotion } from './lib/motion';
 import { skyAt } from './lib/sky';
 import { Drinks } from './screens/Drinks';
-import { Editor } from './screens/Editor';
 import { Lab } from './screens/Lab';
 import { Learn } from './screens/Learn';
 import { List } from './screens/List';
@@ -24,7 +23,8 @@ import { SkyPage } from './screens/SkyPage';
 import { useRoute, useScrollMemory, type Route, swap } from './state/router';
 import { actions, useSaved } from './state/store';
 
-/** Loaded when it is opened. Smart Bar Zero does not have it: menus are mostly alcohol. */
+/** Loaded when opened, so the app starts faster. Smart Bar Zero cannot read menus: they are mostly alcohol. */
+const Editor = lazy(() => import('./screens/Editor'));
 const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage'));
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
@@ -34,6 +34,8 @@ const TABS: { screen: string; label: string; icon: IconName }[] = [
   { screen: 'list', label: 'List', icon: 'list' },
   { screen: 'learn', label: 'Learn', icon: 'learn' },
 ];
+
+const later = (title: string, screen: ReactNode) => <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">{title}</h1></main>}>{screen}</Suspense>;
 
 function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: boolean }) {
   switch (screen) {
@@ -50,11 +52,11 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'learn':
       return <Learn topic={param} />;
     case 'edit':
-      return <Editor key={param} id={param} />;
+      return later('Recipe', <Editor key={param} id={param} />);
     case 'sky':
       return <SkyPage />;
     case 'scan':
-      return ScanPage && !zero ? <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">Read a menu</h1></main>}><ScanPage /></Suspense> : <Drinks home />;
+      return ScanPage && !zero ? later('Read a menu', <ScanPage />) : <Drinks home />;
     case 'party':
       return <PartyPage />;
     case 'menu':

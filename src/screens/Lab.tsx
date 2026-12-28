@@ -13,7 +13,7 @@ import { analyse, balance, type Analysis } from '../lib/strength';
 import { formatVolume, fraction } from '../lib/units';
 import { go } from '../state/router';
 import { useSettings } from '../state/store';
-import { startDraft } from './Editor';
+import { startDraft } from '../state/draft';
 
 /** One plain suggestion, based on the numbers. */
 function advice(formula: Formula, a: Analysis): string {

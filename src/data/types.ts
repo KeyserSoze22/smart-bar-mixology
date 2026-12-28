@@ -170,6 +170,8 @@ export interface Recipe {
   ref: 'iba' | 'classic' | 'modern' | 'house';
   /** True for drinks the user created on this device. */
   custom?: boolean;
+  /** The drink this is a version of. */
+  from?: string;
 }
 
 export interface Step {

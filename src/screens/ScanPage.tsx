@@ -18,7 +18,7 @@ import { listWords } from '../lib/steps';
 import { formatLine } from '../lib/units';
 import { go } from '../state/router';
 import { actions, newName, useRecipes, useSettings } from '../state/store';
-import { startDraft } from './Editor';
+import { startDraft } from '../state/draft';
 
 /** The last menu stays while the app is open, so Back from a recipe returns to it. */
 let lastText = '';

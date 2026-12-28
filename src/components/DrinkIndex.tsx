@@ -32,12 +32,12 @@ function Rows({ recipes }: { recipes: Recipe[] }) {
   );
 }
 
-/** `letters` groups the drinks, which only makes sense when they are sorted by name. */
-export function DrinkIndex({ recipes, letters }: { recipes: Recipe[]; letters: boolean }) {
-  if (!letters) return <Rows recipes={recipes} />;
+/** `nameOf` gives the name a drink is sorted by. Without it there are no letters. */
+export function DrinkIndex({ recipes, nameOf }: { recipes: Recipe[]; nameOf?: ((recipe: Recipe) => string) | undefined }) {
+  if (!nameOf) return <Rows recipes={recipes} />;
   const groups = new Map<string, Recipe[]>();
   for (const r of recipes) {
-    const letter = fold(r.name)[0]!.toUpperCase();
+    const letter = fold(nameOf(r))[0]!.toUpperCase();
     groups.set(letter, [...(groups.get(letter) ?? []), r]);
   }
   return (

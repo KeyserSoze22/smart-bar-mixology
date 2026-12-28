@@ -9,10 +9,9 @@ import { RandomHistory, useDice } from '../components/Dice';
 import { DrinkArt } from '../components/DrinkArt';
 import { DrinkCard, Icon, RatioBar, tint, tintOf, useSheet, type IconName } from '../components/ui';
 import { BASE_LABELS, NEED_LABELS, STYLE_LABELS } from '../data/labels';
-import type { Recipe } from '../data/types';
 import { filterRecipes, startWith } from '../lib/search';
 import { analyseRecipe } from '../lib/strength';
-import { useReady, useSaved } from '../state/store';
+import { useDrinks, useReady, useRecipes, useSaved } from '../state/store';
 
 /** Counts days, so that what is on show changes at midnight and not on every visit. */
 function today(): number {
@@ -43,7 +42,9 @@ function Tile({ icon, color, title, children, href, onClick }: { icon: IconName;
   return href ? <a className="tile" style={tintOf(color)} href={href}>{inside}</a> : <button type="button" className="tile" style={tintOf(color)} onClick={onClick}>{inside}</button>;
 }
 
-export function Home({ recipes }: { recipes: Recipe[] }) {
+export function Home() {
+  const every = useRecipes();
+  const recipes = useDrinks();
   const saved = useSaved();
   const ready = useReady();
   const roll = useDice({});
@@ -53,7 +54,7 @@ export function Home({ recipes }: { recipes: Recipe[] }) {
 
   const star = recipes[(day * 61) % recipes.length];
   const can = recipes.filter((r) => ready.has(r.id));
-  const known = (ids: string[]) => ids.flatMap((id) => recipes.find((r) => r.id === id) ?? []);
+  const known = (ids: string[]) => ids.flatMap((id) => every.find((r) => r.id === id) ?? []);
   const recent = known(saved.recent).slice(0, 8);
   const favourites = known(saved.favourites);
   const mine = known(saved.custom.map((r) => r.id).reverse()); // the last one saved comes first

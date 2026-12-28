@@ -4,6 +4,12 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.5
+
+- Versions: change any drink and it is saved as a card next to the original. Swipe or tap to compare them
+- Choose which version is the main one. Your lists, the home page and the dice show that one, in the same place as before
+- Your own version starts with its name, "My Negroni" for example, selected so you can type over it
+
 ## New in 5.4
 
 - A new home page: the drink of the day, four big buttons, what you can make now, and ideas by mood or spirit

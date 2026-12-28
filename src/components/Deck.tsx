@@ -195,11 +195,11 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
     };
   });
 
-  return { under: under && createPortal(<UnderCard recipe={under.recipe} key={under.recipe.id} />, document.body), deal };
+  return { under: under && createPortal(<UnderCard recipe={under.recipe} key={under.recipe.id} bar={Boolean(document.querySelector('.random-bar'))} />, document.body), deal };
 }
 
 /** The start of the other drink's page, placed exactly where the real one will be. */
-function UnderCard({ recipe }: { recipe: Recipe }) {
+function UnderCard({ recipe, bar }: { recipe: Recipe; bar: boolean }) {
   // Not getBoundingClientRect(): the top card may be tilted already.
   const { offsetLeft: left, offsetWidth: width } = document.getElementById('main')!;
   return (
@@ -209,7 +209,7 @@ function UnderCard({ recipe }: { recipe: Recipe }) {
         <h1>{recipe.name}</h1>
         <div className="page-actions">{(['star', 'share', 'dice'] as const).map((icon) => <span key={icon} className="icon-button"><Icon name={icon} /></span>)}</div>
       </header>
-      <div className="random-bar" />
+      {bar && <div className="random-bar" />}
       <RecipeHero recipe={recipe} />
     </div>
   );

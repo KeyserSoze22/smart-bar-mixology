@@ -30,6 +30,7 @@
 | The index from A to Z | `src/components/DrinkIndex.tsx` |
 | Two drinks may not share a name | `src/lib/names.ts`, applied in `src/state/store.ts` whenever a recipe is saved, loaded or restored |
 | Card depth | "Depth" tokens at the top of `src/styles/app.css`; `src/lib/tilt.ts` follows the mouse |
+| Versions of a drink | `src/lib/versions.ts` decides which card lists show, `src/components/Versions.tsx` shows the stack. Lists use `useDrinks()` (one card per drink), look-ups by id use `useRecipes()` (every version) |
 | Random drinks | `src/lib/random.ts` picks, `src/components/Dice.tsx` holds the button and the history, `src/components/Deck.tsx` the swiping |
 | Constellations in "Your sky" | `src/data/constellations.ts` |
 | The share pictures | `src/lib/card.ts` |

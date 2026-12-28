@@ -12,7 +12,7 @@ import { warp } from '../lib/motion';
 import { pickRandom } from '../lib/random';
 import { below, go, swap } from '../state/router';
 import type { Pick } from '../state/saved';
-import { actions, undoPoint, useReady, useRecipes, useSaved } from '../state/store';
+import { actions, undoPoint, useDrinks, useReady, useRecipes, useSaved } from '../state/store';
 import { useDeck, type Card, type Side } from './Deck';
 import { DrinkArt } from './DrinkArt';
 import { Choice, Icon, IconButton, Sheet, tint, toast } from './ui';
@@ -45,11 +45,12 @@ interface Picked {
 
 function usePicker(current?: string) {
   const recipes = useRecipes();
+  const drinks = useDrinks();
   const ready = useReady();
   const { rolled, tried, pick } = useSaved();
   /** Picks a drink, without opening it yet. */
   const choose = (): Picked | undefined => {
-    const within = source ? recipes.filter((r) => source!.ids.has(r.id)) : recipes;
+    const within = source ? recipes.filter((r) => source!.ids.has(r.id)) : drinks;
     const chosen = pick === 'ready' ? within.filter((r) => ready.has(r.id)) : pick === 'new' ? within.filter((r) => !tried[r.id]) : within;
     // A choice that leaves nothing is better ignored than answered with silence.
     const recipe = pickRandom(chosen.length ? chosen : within, { rolled, tried, current });

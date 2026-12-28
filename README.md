@@ -21,7 +21,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Share:** send a recipe as a picture or as text.
 - **My bar:** tick what you own to see what you can make now, what works with a swap, and which bottle to buy next.
 - **Lab:** start from a classic ratio, change the parts, watch the balance move, and save the result as your own recipe.
-- **Your own:** copy any recipe and change it, or start from nothing. Add notes to any drink.
+- **Your own:** change any drink and keep it as a version next to the original. Swipe to compare them, and choose the main one that lists show. Or start from nothing. Add notes to any drink.
 - **List:** plan several drinks and get one shopping list, grouped by aisle. Ticked items can go straight into your bar.
 - **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
 - **Read a menu:** photograph a printed drinks menu and get a best guess at how to make each drink. Save them one by one or all at once, and edit any of them. The photo is read on your device and is not saved.

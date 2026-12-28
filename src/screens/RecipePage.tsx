@@ -9,6 +9,7 @@ import { CostLine } from '../components/Cost';
 import { RandomBar, RandomHistory, useRandomDeck } from '../components/Dice';
 import { RecipeHero } from '../components/RecipeHero';
 import { PictureSheet } from '../components/ShareSheet';
+import { useVersions } from '../components/Versions';
 import { BalanceMeter, Choice, DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Stepper, StepTimer, Switch, tint, toast, useSheet } from '../components/ui';
 import { ingredient, inSentence } from '../data/ingredients';
 import { VERDICT_LABELS } from '../data/labels';
@@ -23,11 +24,11 @@ import { similar } from '../lib/search';
 import { oneSwapAway } from '../lib/swaps';
 import { analyseRecipe } from '../lib/strength';
 import { listWords, stepsFor } from '../lib/steps';
+import { stackOf } from '../lib/versions';
 import { formatLine, formatVolume, type UnitSystem } from '../lib/units';
 import { go } from '../state/router';
-import { actions, newName, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
+import { actions, undoPoint, useDrinks, useRecipes, useSaved, useSetOf } from '../state/store';
 import type { Verdict } from '../state/saved';
-import { startDraft } from './Editor';
 
 /** Ticks for one kind of row. They reset when you leave the recipe. */
 function useTicks(): [ReadonlySet<number>, (i: number) => void, () => void] {
@@ -83,6 +84,8 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
   const [finished, setFinished] = useState(0); // counts, so finishing again sends another comet
 
   const recipe = recipes.find((r) => r.id === id);
+  const versions = useVersions(recipe, !random);
+  const drinks = useDrinks();
   const exists = Boolean(recipe);
   useEffect(() => {
     if (exists) actions.visit(id);
@@ -96,7 +99,9 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
   const story = __ZERO_EDITION__ ? undefined : STORIES[id];
   const steps = stepsFor(recipe);
   const match = matchRecipe(recipe, have);
-  const relatives = oneSwapAway(recipe, recipes);
+  /** Other drinks, not other versions of this one. */
+  const others = drinks.filter((r) => stackOf(r) !== stackOf(recipe));
+  const relatives = oneSwapAway(recipe, others);
   const swaps = new Map(match.swaps.map((s) => [s.need, s.use]));
   const favourite = saved.favourites.includes(id);
   const onMenu = saved.menu.find((m) => m.id === id);
@@ -110,15 +115,10 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
     toast(onMenu ? `List changed to ${servings}` : 'Added to your list', onMenu ? { label: 'Undo', run: undo } : { label: 'View list', run: () => go('/list') });
   };
   const remove = () => {
-    const undo = undoPoint('custom', 'favourites', 'menu', 'recent', 'rolled', 'tried');
+    const undo = undoPoint('custom', 'main', 'favourites', 'menu', 'recent', 'rolled', 'tried');
     actions.deleteRecipe(id);
     go('/');
     toast(`${recipe.name} deleted`, { label: 'Undo', run: undo });
-  };
-  /** Opens a copy in the editor; the original stays as it is. */
-  const makeOwn = () => {
-    startDraft({ ...recipe, name: newName(`My ${recipe.name}`.slice(0, 60)) });
-    go('/edit/new');
   };
   const finishStep = (i: number) => {
     tickStep(i);
@@ -145,7 +145,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
     <Page
       title={recipe.name}
       back
-      className={random ? 'recipe random' : 'recipe'}
+      className={random || versions.many ? 'recipe deck' : 'recipe'}
       actions={
         <>
           <IconButton icon="star" filled={favourite} pressed={favourite} label="Favorite" onClick={() => { tap(); actions.toggleFavourite(id); }} />
@@ -156,11 +156,12 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
       }
     >
       {sharing.open && <PictureSheet title={recipe.name} file={`${recipe.id}.png`} alt={`Picture of the ${recipe.name} recipe`} draw={draw} text={recipeText(recipe, units, servings)} onClose={sharing.close} />}
-      {deck.under}
+      {deck.under}{versions.under}
       {random && <RandomBar onHistory={history.show} />}
       {history.open && <RandomHistory current={id} onClose={history.close} />}
       {finished > 0 && <i className="comet" key={finished} aria-hidden="true" />}
       <RecipeHero recipe={recipe} />
+      {versions.stack}
 
       <div className="columns">
         <section aria-labelledby="ingredients">
@@ -234,7 +235,6 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
             <Icon name="plus" />{onMenu ? `Change list from ${onMenu.servings} to ${servings}` : servings > 1 ? `Add ${servings} to shopping list` : 'Add to shopping list'}
           </button>
         )}
-        <button type="button" className="button" onClick={makeOwn}><Icon name="copy" />Make my own version</button>
         {recipe.custom && <a className="button" href={`#/edit/${id}`}><Icon name="edit" />Edit</a>}
         {recipe.custom && <button type="button" className="button quiet" onClick={remove}><Icon name="trash" />Delete</button>}
       </div>
@@ -262,7 +262,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
 
       <section className="similar">
         <h2>Try next</h2>
-        <DrinkGrid recipes={similar(recipe, recipes)} mark />
+        <DrinkGrid recipes={similar(recipe, others)} mark />
       </section>
     </Page>
   );
