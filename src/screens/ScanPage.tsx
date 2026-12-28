@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
 import { Empty, Icon, Page, tintOf, toast } from '../components/ui';
 import { inSentence } from '../data/ingredients';
+import { RECIPES } from '../data/recipes';
 import type { GarnishArt, IngredientId, Line, Recipe } from '../data/types';
 import { dropCameraPhotos, isNative, tap } from '../lib/device';
 import { guess, type Guess } from '../lib/guess';
@@ -17,6 +18,7 @@ import { NotAPicture, readPhoto, type Progress } from '../lib/reader';
 import { listWords } from '../lib/steps';
 import { formatLine } from '../lib/units';
 import { go } from '../state/router';
+import { plainName } from '../lib/names';
 import { actions, newName, useRecipes, useSettings } from '../state/store';
 import { startDraft } from '../state/draft';
 
@@ -46,12 +48,21 @@ function Reason({ guess: { how, like, swap, plus, family, added } }: { guess: Gu
 /** Decoration for a drink nobody has drawn: whatever fits its ingredients. */
 const TOPPINGS: [IngredientId, GarnishArt, string][] = [['mint', 'mint', 'Mint sprig'], ['basil', 'basil', 'Basil leaf'], ['cucumber', 'cucumber', 'Cucumber slice'], ['rosemary', 'rosemary', 'Rosemary sprig'], ['pineapple-juice', 'pineapple', 'Pineapple wedge'], ['espresso', 'beans', 'Coffee beans'], ['grapefruit-juice', 'grapefruit', 'Grapefruit slice'], ['lime-juice', 'lime', 'Lime wheel'], ['lemon-juice', 'lemon', 'Lemon wheel']];
 
+/** The app's own recipe, when the guess is exactly that. Then there is nothing to save. */
+const known = ({ how, plus, lines, like }: Guess): Recipe | undefined => (how === 'name' || (how === 'same' && !plus && lines.every((l) => like!.lines.some((x) => x.id === l.id))) ? like : undefined);
+
+/** The app's drink this is a version of: one with the same name, or with exactly the same recipe. */
+const original = (name: string, result: Guess): Recipe | undefined => RECIPES.find((r) => [r.name, ...(r.aka ?? [])].some((n) => plainName(n) === plainName(name))) ?? known(result);
+
 /** The guess as a recipe that can be edited or saved. */
-function draftOf({ name, rim }: MenuDrink, { lines, method, style, glass, ice, colors, like, how }: Guess): Partial<Recipe> {
+function draftOf({ name, rim }: MenuDrink, result: Guess): Partial<Recipe> {
+  const { lines, method, style, glass, ice, colors, like, how } = result;
+  const from = original(name, result)?.id;
   const top = TOPPINGS.find(([id]) => lines.some((l) => l.id === id));
   const [art, garnish] = like ? [like.art, like.garnish] : top ? [top[1], top[2]] : ['peel' as const, 'Orange twist'];
   return {
     name, lines, method, style, glass, ice, colors, art, garnish,
+    ...(from ? { from } : {}),
     ...(lines.some((l) => l.id === 'egg-white') ? { foam: true } : {}),
     ...(rim ? { rim } : like?.rim ? { rim: like.rim } : {}),
     blurb: `A best guess from a menu${how === 'ratio' ? '' : `, based on the ${like!.name}`}. The bar’s own recipe may differ.`,
@@ -66,8 +77,6 @@ function Preview({ picture }: { picture: HTMLCanvasElement }) {
 }
 
 // --- One drink --------------------------------------------------------------------
-/** The app's own recipe, when the guess is exactly that. Then there is nothing to save. */
-const known = ({ how, plus, lines, like }: Guess): Recipe | undefined => (how === 'name' || (how === 'same' && !plus && lines.every((l) => like!.lines.some((x) => x.id === l.id))) ? like : undefined);
 
 /** Saves guesses as own recipes, which can be edited like any other. */
 function keep(found: { drink: MenuDrink; result: Guess }[]): void {

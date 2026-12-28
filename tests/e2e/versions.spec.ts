@@ -100,6 +100,20 @@ for (const motion of ['no-preference', 'reduce'] as const) {
   });
 }
 
+test('a menu drink with a known name becomes a version of that drink', async ({ page }) => {
+  await open(page, 'scan');
+  await page.getByRole('button', { name: 'Type it in' }).click();
+  await page.getByLabel('The menu, one drink after another').fill('Mojito\nrum, mint, lime, ginger, soda\n\nGarden Party\ngin, elderflower, cucumber, lemon, soda');
+  await page.getByRole('button', { name: /^Save all/ }).click();
+  await page.getByRole('link', { name: 'Open recipe' }).first().click();
+  await expect(title(page)).toHaveText('My Mojito');
+  await expect(cards(page)).toHaveText([/^Mojito\s*Original, main one$/, /^My Mojito\s*Yours$/]);
+  await page.goBack();
+  await page.getByRole('link', { name: 'Open recipe' }).nth(1).click();
+  await expect(title(page)).toHaveText('Garden Party');
+  await expect(cards(page)).toHaveCount(0);
+});
+
 test('the dice shows a drink once, as its main version', async ({ page }) => {
   await open(page, 'random/negroni', { ...TWO, main: { negroni: 'my-a' }, have: ['gin', 'red-aperitivo', 'sweet-vermouth'], pick: 'ready' });
   await page.getByRole('button', { name: 'Surprise me' }).click();

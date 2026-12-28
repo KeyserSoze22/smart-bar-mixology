@@ -7,6 +7,7 @@
 ## New in 5.5
 
 - Versions: change any drink and it is saved as a card next to the original. Swipe or tap to compare them
+- A drink on a menu photo that the app already knows by name is saved as a version of it
 - Choose which version is the main one. Your lists, the home page and the dice show that one, in the same place as before
 - Your own version starts with its name, "My Negroni" for example, selected so you can type over it
 
