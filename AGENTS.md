@@ -44,6 +44,7 @@
 | Reading a menu: PDFs | `src/lib/pdf.ts`. Pages with text are read as text, scanned pages as photos |
 | Reading a menu: a second photo | `src/lib/merge.ts` joins two readings and decides which drinks to ask about |
 | Reading a menu: text to drinks | `src/lib/menuText.ts`, with its words in `src/data/menuWords.ts` |
+| Own ingredients | `OwnItem` in `src/data/types.ts`, looked up by `ingredient()` like any other; names in `src/lib/items.ts`, the sheet in `src/components/ItemSheet.tsx`. Rules about an ingredient ask `kindOf(id)`, not the id |
 | Guessing the amounts | `src/lib/guess.ts`. A test measures it against our own recipes; do not lower its limits |
 | Smart Bar Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
 | Updates of the phone app | `src/lib/updates.ts` holds the rules, `src/lib/phoneUpdates.ts` the phone's side. `update.json`, made by `vite.config.ts`, lists the files. A merge to `main` reaches every phone, so raise the version only for something people should get. If the web files start to use a phone feature that older installed apps lack, raise `needs` in `shell.json` |

@@ -3,6 +3,7 @@
 // The common ones that an ingredient clearly contains, for the guests' menu. It is
 // a help, not a guarantee: brands differ, so the menu always says to ask the host.
 // ============================================================================
+import { kindOf } from './ingredients';
 import type { IngredientId } from './types';
 
 const ALLERGENS: Partial<Record<IngredientId, string>> = {
@@ -23,4 +24,4 @@ const ALLERGENS: Partial<Record<IngredientId, string>> = {
   lager: 'gluten',
 };
 
-export const allergensIn = (ids: IngredientId[]): string[] => [...new Set(ids.flatMap((id) => ALLERGENS[id] ?? []))];
+export const allergensIn = (ids: IngredientId[]): string[] => [...new Set(ids.flatMap((id) => ALLERGENS[kindOf(id)] ?? []))];

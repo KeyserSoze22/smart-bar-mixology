@@ -19,6 +19,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Start mixing:** one step at a time in large letters, with amounts and timers, while the screen stays on.
 - **Make it like a bar:** a few tips that fit each drink, from clear ice to a fresh bottle of vermouth.
 - **Surprise me:** a Random tab, and the dice on every main screen. Swipe any drink left for another, right to go back through your history. No drink returns until you have seen the others.
+- **Your own ingredients:** add what is missing, with its strength, and use it on your shelf and in your recipes.
 - **Your taste:** rate a few drinks you know, and it points out others you would probably like, on any menu you photograph too. Worked out on your device.
 - **Your sky:** each recipe you try lights a star in a constellation. It counts recipes, never drinks.
 - **Share:** send a recipe as a picture or as text.

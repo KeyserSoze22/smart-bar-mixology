@@ -11,7 +11,7 @@
 // The result is a starting point. `how` and `note` tell people which of the three it
 // was, and tests/unit/guess.test.ts measures how far off the ratio path usually is.
 // ============================================================================
-import { FIZZY, ingredient } from '../data/ingredients';
+import { ingredient, isFizzy } from '../data/ingredients';
 import type { GlassId, Ice, IngredientId, Line, Method, Recipe, Style, Timing } from '../data/types';
 import { blend } from './blend';
 import { analyse } from './strength';
@@ -50,7 +50,7 @@ const twin = (a: string, b: string): boolean => a === b || TWINS.some((t) => t.i
 /** What a swap may exchange: things poured in similar amounts for the same reason. */
 function job(id: IngredientId): string {
   const { role: r, aisle } = ingredient(id);
-  if (FIZZY.has(id)) return id === 'soda-water' ? 'soda' : aisle === 'wine' ? 'bubbles' : 'fizz';
+  if (isFizzy(id)) return id === 'soda-water' ? 'soda' : aisle === 'wine' ? 'bubbles' : 'fizz';
   return aisle === 'wine' ? (FORTIFIED.has(id) ? 'fortified' : 'wine') : r;
 }
 
@@ -143,7 +143,7 @@ export function build(ids: IngredientId[], named: Recipe | null = null): Guess {
   const citrus = is((id) => CITRUS.has(id));
   const fruit = is((id) => id.endsWith('-puree'));
   const syrups = is((id) => role(id) === 'sweet' && !fruit.includes(id));
-  const fizz = is((id) => FIZZY.has(id));
+  const fizz = is((id) => isFizzy(id));
   const fortified = is((id) => FORTIFIED.has(id));
   const bitter = is((id) => role(id) === 'bitter');
   const liqueurs = is((id) => ingredient(id).aisle === 'liqueurs' && role(id) === 'modifier');
@@ -265,7 +265,7 @@ export function build(ids: IngredientId[], named: Recipe | null = null): Guess {
   for (const id of poured) if (!oz.has(id)) oz.set(id, 0.5);
   const smalls = ids.filter((id) => SMALL[id]).map(small);
   const lines = (): Line[] => [
-    ...ids.filter((id) => oz.has(id)).map((id): Line => ({ id, amount: oz.get(id)!, unit: 'oz', ...(FIZZY.has(id) ? { when: 'top' as const } : {}) })),
+    ...ids.filter((id) => oz.has(id)).map((id): Line => ({ id, amount: oz.get(id)!, unit: 'oz', ...(isFizzy(id) ? { when: 'top' as const } : {}) })),
     ...smalls,
   ];
 

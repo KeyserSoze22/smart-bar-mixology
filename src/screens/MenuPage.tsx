@@ -14,7 +14,7 @@ import { useSettings } from '../state/store';
 
 const sentence = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
 
-function Drink({ drink: { recipe, name, ingredients, alcohol, contains, look } }: { drink: GuestDrink }) {
+function Drink({ drink: { recipe, name, ingredients, others, alcohol, contains, look } }: { drink: GuestDrink }) {
   // The host's own drinks come without amounts, so their strength is not known.
   const strength = !alcohol ? STRENGTH_LABELS.zero : recipe ? `Strength: ${STRENGTH_LABELS[strengthBand(analyseRecipe(recipe).alcoholGrams)].toLowerCase()}` : 'Contains alcohol';
   const facts = [strength, contains.length > 0 && `Allergens: ${listWords(contains)}`].filter(Boolean).join('. ');
@@ -23,7 +23,7 @@ function Drink({ drink: { recipe, name, ingredients, alcohol, contains, look } }
       <DrinkArt {...look} />
       <span>
         <b>{name}</b>
-        <span>{sentence(ingredients.filter((id) => id !== 'water').map(inSentence).join(', '))}</span>
+        <span>{sentence([...ingredients.filter((id) => id !== 'water').map(inSentence), ...others].join(', '))}</span>
         {facts && <small>{facts}</small>}
       </span>
       {recipe && <Icon name="next" />}

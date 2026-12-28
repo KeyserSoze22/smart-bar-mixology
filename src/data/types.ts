@@ -48,6 +48,18 @@ export interface Ingredient {
 
 export type IngredientId = keyof typeof INGREDIENTS;
 
+/** An ingredient the person added. */
+export interface OwnItem {
+  /** Starts with "x-", so it never meets a built-in one. */
+  id: string;
+  name: string;
+  aisle: Aisle;
+  abv: number;
+  /** The built-in ingredient it comes closest to, which it can stand in for. */
+  like?: IngredientId;
+  fizzy?: boolean;
+}
+
 /** Measures. Everything except oz is a small or countable amount. */
 export type Unit =
   | 'oz'

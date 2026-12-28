@@ -18,7 +18,7 @@ const LEVELS = Object.entries(LEVEL_LABELS) as [Level, string][];
 export function StockSheet({ onClose }: { onClose: () => void }) {
   const saved = useSaved();
   // Fixed while the sheet is open, so a row stays put when its bottle is used up.
-  const [ids] = useState(() => STOCKABLE.filter((id) => saved.have.includes(id) || saved.out.includes(id)));
+  const [ids] = useState(() => [...STOCKABLE, ...saved.items.map((i) => i.id)].filter((id) => saved.have.includes(id) || saved.out.includes(id)));
   return (
     <Sheet title="Anything running low?" onClose={onClose} footer={<button type="button" className="button primary" onClick={onClose}>Done</button>}>
       <p>What is low or used up goes on your shopping list.</p>

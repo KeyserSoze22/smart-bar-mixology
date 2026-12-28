@@ -9,14 +9,16 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
+import { setOwnItems } from '../data/ingredients';
 import { RECIPES } from '../data/recipes';
-import type { Recipe } from '../data/types';
+import type { OwnItem, Recipe } from '../data/types';
 import type { Price } from '../lib/cost';
 import { ZERO_EDITION } from '../lib/edition';
 import { matchRecipe } from '../lib/match';
+import { freeItemName } from '../lib/items';
 import { freeName, plainName } from '../lib/names';
 import { topCards } from '../lib/versions';
-import { EMPTY, localSettings, MAX_RECENT, MAX_ROLLED, sanitize, type Pick, type Saved, type Settings, type Verdict } from './saved';
+import { EMPTY, localSettings, MAX_RECENT, MAX_ROLLED, sanitize, sanitizeRecipe, type Pick, type Saved, type Settings, type Verdict } from './saved';
 
 /** Both editions share one web address, so each keeps its own data. */
 const KEY = ZERO_EDITION ? 'smart-bar-zero-v1' : 'smart-bar-v5';
@@ -24,6 +26,11 @@ const KEY = ZERO_EDITION ? 'smart-bar-zero-v1' : 'smart-bar-v5';
 const locked = (saved: Saved): Saved => (ZERO_EDITION ? { ...saved, settings: { ...saved.settings, show: 'zero' } } : saved);
 let state: Saved = structuredClone(EMPTY);
 const listeners = new Set<() => void>();
+/** Every change goes through here, so the ingredient list always knows the person's own ones. */
+const become = (next: Saved): void => {
+  state = next;
+  setOwnItems(state.items);
+};
 /** What a brand-new or erased app looks like, with local units. */
 const fresh = (): Saved => locked({ ...structuredClone(EMPTY), settings: localSettings(navigator.language) });
 
@@ -45,9 +52,9 @@ export async function loadState(): Promise<void> {
     // Phones may clear web storage when space is low, so native builds read the
     // copy kept in the system's own preferences.
     raw = Capacitor.isNativePlatform() ? (await Preferences.get({ key: KEY })).value : localStorage.getItem(KEY);
-    state = raw ? distinct(locked(sanitize(JSON.parse(raw), localSettings(navigator.language).currency))) : fresh();
+    become(raw ? distinct(locked(sanitize(JSON.parse(raw), localSettings(navigator.language).currency))) : fresh());
   } catch {
-    state = fresh(); // private mode or damaged data: start fresh
+    become(fresh()); // private mode or damaged data: start fresh
   }
 }
 
@@ -65,7 +72,7 @@ function save(): void {
 }
 
 function update(patch: Partial<Saved>): void {
-  state = { ...state, ...patch };
+  become({ ...state, ...patch });
   save();
   for (const listener of listeners) listener();
 }
@@ -187,6 +194,27 @@ export const actions = {
     const named = { ...recipe, name: freeName(recipe.name, taken(state.custom, recipe.id)) };
     update({ custom: [...state.custom.filter((r) => r.id !== recipe.id), named] });
     return named;
+  },
+  /** Adds or changes an own ingredient, on the shelf too if wanted. Recipes that use it are worked out again. */
+  saveItem: (item: OwnItem, onShelf = false): OwnItem => {
+    const named = { ...item, name: freeItemName(item.name, state.items, item.id) };
+    const items = [...state.items.filter((i) => i.id !== item.id), named];
+    setOwnItems(items); // first, because the recipes are checked against it
+    const custom = state.custom.map((r) => (r.lines.some((l) => l.id === item.id) ? (sanitizeRecipe(r) ?? r) : r));
+    update({ items, custom, ...stocked([...new Set([...state.have, ...(onShelf ? [item.id] : [])])]) });
+    return named;
+  },
+  /** Only for one that no recipe uses. Call the result to put it back. */
+  deleteItem: (item: OwnItem): (() => void) => {
+    const { [item.id]: price, ...prices } = state.prices;
+    const [had, low, out] = [state.have, state.low, state.out].map((list) => list.includes(item.id));
+    const without = (list: string[]) => list.filter((x) => x !== item.id);
+    update({ items: state.items.filter((i) => i.id !== item.id), prices, have: without(state.have), low: without(state.low), out: without(state.out) });
+    return () => {
+      actions.saveItem(item, had);
+      if (low || out) actions.setLevel(item.id, low ? 'low' : 'out');
+      if (price) actions.setPrice(item.id, price);
+    };
   },
   /** Which version of a drink the lists show. */
   setMain: (stack: string, id: string) => {

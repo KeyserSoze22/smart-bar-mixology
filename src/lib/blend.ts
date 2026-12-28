@@ -3,7 +3,7 @@
 // Estimates what a drink looks like from its parts, for drinks nobody has drawn yet:
 // those made in the Lab or guessed from a menu.
 // ============================================================================
-import { ingredient } from '../data/ingredients';
+import { ingredient, kindOf } from '../data/ingredients';
 import type { IngredientId, Line, Role } from '../data/types';
 
 /** Typical color of each ingredient. Clear ones are left out. */
@@ -23,8 +23,9 @@ export function blend(lines: Pick<Line, 'id' | 'amount' | 'unit'>[]): string {
   const sum = [0, 0, 0];
   for (const { id, amount, unit } of lines) {
     if (unit !== 'oz') continue;
-    const hex = COLORS[id] ?? ROLE_COLORS[ingredient(id).role];
-    const weight = amount * (COLORS[id] ? 2.2 : 1);
+    const color = COLORS[kindOf(id)];
+    const hex = color ?? ROLE_COLORS[ingredient(id).role];
+    const weight = amount * (color ? 2.2 : 1);
     total += weight;
     [1, 3, 5].forEach((at, i) => (sum[i]! += parseInt(hex.slice(at, at + 2), 16) * weight));
   }

@@ -13,6 +13,10 @@
 - It learns your taste. Rate three drinks you know, and it points out others you would probably like, on the home page, in the full list and on any menu you photograph, and says which of your drinks they are like. It is worked out on your phone and stays there
 - Mark a bottle low or used up, on your shelf or right after mixing. It goes on your shopping list, and back on the shelf once you bought it
 - Menus are read better, most of all those saved from a bar's website: names with a comma, flavored spirits, frozen and clarified drinks, and web addresses in between. New on the shelf: vanilla syrup, guava nectar, port and walnut liqueur
+- Add your own ingredients, on your shelf or while writing a recipe. Say what they come closest to, and they can stand in for it. Every name exists only once, so there is never a second "Gin"
+- The edges glow while you swipe: red, orange and yellow for the drink before, blue, green and violet for the next one
+- Pull a drink's page down and hold it to add it to your favorites, or to take it out
+- "Start with the basics" ticks 12 things most homes have, instead of a whole bar
 - The Random tab shows the drink at once. Before, an empty screen and a second of stars came first
 - The tab bar no longer jumps while you swipe a card to the right
 

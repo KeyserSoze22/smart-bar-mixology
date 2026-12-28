@@ -6,11 +6,12 @@
 // file somebody else made. sanitize() never trusts it: anything with the wrong
 // type, an unknown ingredient or an absurd size is dropped, and the rest is kept.
 // ============================================================================
-import { FIZZY, ingredient, INGREDIENTS } from '../data/ingredients';
+import { AISLE_LABELS, ingredient, INGREDIENTS, isFizzy, isIngredient as known, setOwnItems } from '../data/ingredients';
 import { GLASSES } from '../data/glassware';
 import { BASE_LABELS, METHOD_LABELS, STYLE_LABELS } from '../data/labels';
-import type { GarnishArt, Line, Recipe } from '../data/types';
+import type { GarnishArt, Line, OwnItem, Recipe } from '../data/types';
 import { CURRENCIES, currencyOf, packOf, type Currency, type Prices } from '../lib/cost';
+import { distinctItems } from '../lib/items';
 import type { Region } from '../lib/strength';
 import type { UnitSystem } from '../lib/units';
 
@@ -57,6 +58,8 @@ export interface Saved {
   ticked: string[];
   extras: string[];
   custom: Recipe[];
+  /** Ingredients the person added. */
+  items: OwnItem[];
   /** Drink -> the version of it that lists show. Only when it is not the original. */
   main: Record<string, string>;
   notes: Record<string, string>;
@@ -82,6 +85,7 @@ export const EMPTY: Saved = {
   ticked: [],
   extras: [],
   custom: [],
+  items: [],
   main: {},
   notes: {},
   tried: {},
@@ -113,7 +117,6 @@ const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T)
 const strings = (v: unknown, maxItems: number, maxLength = 80): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && x.length > 0).map((x) => x.slice(0, maxLength)))].slice(0, maxItems) : [];
 const number = (v: unknown, min: number, max: number, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback);
-const known = (id: string): boolean => Object.hasOwn(INGREDIENTS, id);
 
 const UNITS = ['oz', 'dash', 'drop', 'barspoon', 'tsp', 'pinch', 'leaf', 'sprig', 'slice', 'piece', 'cube', 'scoop'] as const;
 const TIMINGS = ['muddle', 'top', 'float', 'sink', 'rinse', 'side'] as const;
@@ -123,6 +126,22 @@ const RIMS = ['salt', 'chili', 'sugar'] as const;
 /** What a drink's id looks like. */
 const ID = /^[a-z0-9-]{1,60}$/;
 const keys = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[];
+
+/** Checks one of the user's own ingredients. Returns null if it cannot be used. */
+export function sanitizeItem(input: unknown): OwnItem | null {
+  if (!isObject(input)) return null;
+  const [id, name] = [text(input.id, 60), text(input.name, 60).replace(/[\p{Cc}\p{Cf}]/gu, '').trim()];
+  if (!/^x-[a-z0-9-]{1,50}$/.test(id) || !/[\p{L}\p{N}]/u.test(name)) return null;
+  const like = text(input.like, 60);
+  return {
+    id,
+    name,
+    aisle: oneOf(input.aisle, keys(AISLE_LABELS), 'pantry'),
+    abv: number(input.abv, 0, 95, 0),
+    ...(Object.hasOwn(INGREDIENTS, like) ? { like: like as NonNullable<OwnItem['like']> } : {}),
+    ...(input.fizzy === true ? { fizzy: true } : {}),
+  };
+}
 
 /** Checks one of the user's own recipes. Returns null if it cannot be used. */
 export function sanitizeRecipe(input: unknown): Recipe | null {
@@ -144,7 +163,7 @@ export function sanitizeRecipe(input: unknown): Recipe | null {
 
   // Never shake, stir or blend anything fizzy: add it at the end instead.
   const method = oneOf(input.method, keys(METHOD_LABELS), 'shake');
-  if (method !== 'build') for (const line of lines) if (FIZZY.has(line.id) && (!line.when || line.when === 'muddle')) line.when = 'top';
+  if (method !== 'build') for (const line of lines) if (isFizzy(line.id) && (!line.when || line.when === 'muddle')) line.when = 'top';
 
   // "Alcohol-free" is decided by what is in the glass, not by what the file claims.
   const base = oneOf(input.base, keys(BASE_LABELS), 'aperitif');
@@ -174,8 +193,14 @@ export function sanitizeRecipe(input: unknown): Recipe | null {
   };
 }
 
-/** Turns anything into valid saved data. Data from before 5.2 has no currency, so it gets the local one. */
+/**
+ * Turns anything into valid saved data. The own ingredients come first and count from then
+ * on, because the shelf, the prices and the recipes are checked against them. Data from before 5.2 has no
+ * currency, so it gets the local one.
+ */
 export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
+  const items = isObject(input) && Array.isArray(input.items) ? distinctItems([...new Map(input.items.slice(0, 300).flatMap((i) => sanitizeItem(i) ?? []).map((i) => [i.id, i])).values()]) : [];
+  setOwnItems(items);
   if (!isObject(input)) return structuredClone(EMPTY);
   const s = isObject(input.settings) ? input.settings : {};
   const notes: Record<string, string> = {};
@@ -220,6 +245,7 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
     ticked: strings(input.ticked, 500),
     extras: strings(input.extras, 100, 60),
     custom: Array.isArray(input.custom) ? input.custom.slice(0, 500).flatMap((r) => sanitizeRecipe(r) ?? []) : [],
+    items,
     main,
     notes,
     tried,

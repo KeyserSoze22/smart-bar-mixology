@@ -5,7 +5,7 @@
 // Fresh juice counts as its fruit (owning limes means having lime juice), and
 // staples such as sugar, salt and water are always assumed.
 // ============================================================================
-import { INGREDIENTS, ingredient } from '../data/ingredients';
+import { INGREDIENTS, ingredient, standIns } from '../data/ingredients';
 import type { Recipe } from '../data/types';
 
 /** The id you would actually buy: "lime-juice" becomes "lime". */
@@ -24,7 +24,7 @@ export function matchRecipe(recipe: Recipe, have: ReadonlySet<string>): Match {
   const swaps: Match['swaps'] = [];
   for (const line of recipe.lines) {
     if (line.optional || has(have, line.id)) continue;
-    const use = ingredient(line.id).subs?.find((sub) => has(have, sub));
+    const use = [...standIns(line.id, shelfId(line.id)), ...(ingredient(line.id).subs ?? [])].find((sub) => has(have, sub));
     if (use) swaps.push({ need: line.id, use });
     else if (!missing.includes(shelfId(line.id))) missing.push(shelfId(line.id));
   }

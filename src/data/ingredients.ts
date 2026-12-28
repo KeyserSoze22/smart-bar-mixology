@@ -9,7 +9,7 @@
 // tests fail if a recipe uses an unknown id, a substitute does not exist, or a
 // brand name slips into the text.
 // ============================================================================
-import type { Aisle, Ingredient, Role } from './types';
+import type { Aisle, Ingredient, IngredientId, OwnItem, Role } from './types';
 
 type Extra = Partial<Omit<Ingredient, 'name' | 'aisle' | 'abv'>>;
 
@@ -196,9 +196,33 @@ export const INGREDIENTS = {
   'orange-flower-water': pantry('Orange flower water', 0),
 } satisfies Record<string, Ingredient>;
 
-/** The same registry, typed for lookups by any string. */
+// --- The person's own -------------------------------------------------------
+/** What an own ingredient does in a drink if it is not like anything in the list. */
+const TYPICAL: Record<Aisle, IngredientId> = {
+  spirits: 'vodka', liqueurs: 'orange-liqueur', wine: 'dry-vermouth', bitters: 'aromatic-bitters', fresh: 'mint', mixers: 'tonic', syrups: 'simple-syrup', dairy: 'milk', pantry: 'nutmeg',
+};
+const OWN = new Map<string, { item: OwnItem; as: Ingredient }>();
+/** Only for a moment after one was removed, for example in a recipe that is still being written. */
+const GONE: Ingredient = { name: 'Removed ingredient', aisle: 'pantry', role: 'accent', abv: 0 };
+
+/** The saved data calls this whenever the person's own ingredients change. */
+export function setOwnItems(items: readonly OwnItem[]): void {
+  OWN.clear();
+  for (const item of items) {
+    const { role, sugar, acid, packOz, pack } = ingredient(item.like ?? TYPICAL[item.aisle]);
+    OWN.set(item.id, { item, as: { name: item.name, say: item.name, aisle: item.aisle, abv: item.abv, role, sugar, acid, packOz, pack } });
+  }
+}
+export const isIngredient = (id: string): boolean => Object.hasOwn(INGREDIENTS, id) || OWN.has(id);
+/** The built-in ingredient that the rules for this one come from: allergens, colors, spirit. */
+export const kindOf = (id: string): IngredientId => (OWN.get(id)?.item.like ?? id) as IngredientId;
+/** Own ingredients that can take the place of a built-in one. They never bring alcohol into a drink without it. */
+export const standIns = (...ids: string[]): string[] =>
+  [...OWN.values()].filter(({ item }) => item.like && ids.includes(item.like) && (item.abv === 0 || ids.every((id) => ingredient(id).abv > 0))).map(({ item }) => item.id);
+
+/** Looks up any ingredient, built in or the person's own. */
 export const ingredient = (id: string): Ingredient => {
-  const found = (INGREDIENTS as Record<string, Ingredient>)[id];
+  const found = (INGREDIENTS as Record<string, Ingredient>)[id] ?? OWN.get(id)?.as ?? (id.startsWith('x-') ? GONE : undefined);
   if (!found) throw new Error(`Unknown ingredient: ${id}`);
   return found;
 };
@@ -226,4 +250,5 @@ export const inSentence = (id: string): string => {
 };
 
 /** Sparkling drinks. Shaking one can burst the shaker, so they always go in last. */
-export const FIZZY: ReadonlySet<string> = new Set(['sparkling-wine', 'stout', 'lager', 'soda-water', 'tonic', 'cola', 'ginger-beer', 'ginger-ale', 'lemon-lime-soda', 'grapefruit-soda', 'root-beer']);
+const FIZZY: ReadonlySet<string> = new Set(['sparkling-wine', 'stout', 'lager', 'soda-water', 'tonic', 'cola', 'ginger-beer', 'ginger-ale', 'lemon-lime-soda', 'grapefruit-soda', 'root-beer']);
+export const isFizzy = (id: string): boolean => FIZZY.has(kindOf(id)) || OWN.get(id)?.item.fizzy === true;
