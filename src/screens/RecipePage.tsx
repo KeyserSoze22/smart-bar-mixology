@@ -5,6 +5,7 @@
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
+import { BarTips } from '../components/BarTips';
 import { CostLine } from '../components/Cost';
 import { RandomBar, RandomHistory, SwipeHint, useRandomDeck } from '../components/Dice';
 import { MixMode } from '../components/MixMode';
@@ -16,6 +17,7 @@ import { ingredient, inSentence } from '../data/ingredients';
 import { VERDICT_LABELS } from '../data/labels';
 import { STORIES } from '../data/stories';
 import type { Line, Recipe } from '../data/types';
+import { FROM_MENU } from '../lib/barTips';
 import { batch, canBatch } from '../lib/batch';
 import { drawCard } from '../lib/card';
 import { isNative, tap } from '../lib/device';
@@ -225,6 +227,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
             ))}
           </ol>
           <Switch label="Keep the screen on" checked={keepAwake} onChange={(on) => actions.set({ keepAwake: on })} />
+          <BarTips recipe={recipe} fromMenu={recipe.blurb.startsWith(FROM_MENU)} />
           {recipe.why && <div className="why"><h3>Why it works</h3><p>{recipe.why}</p></div>}
           {story && <div className="why"><h3>The story</h3><p>{story}</p></div>}
         </section>

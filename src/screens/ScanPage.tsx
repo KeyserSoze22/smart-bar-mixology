@@ -5,11 +5,13 @@
 // starts as fast as before.
 // ============================================================================
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BarTips } from '../components/BarTips';
 import { DrinkArt } from '../components/DrinkArt';
 import { Empty, Icon, Page, tintOf, toast } from '../components/ui';
 import { inSentence } from '../data/ingredients';
 import { RECIPES } from '../data/recipes';
 import type { GarnishArt, IngredientId, Line, Recipe } from '../data/types';
+import { FROM_MENU } from '../lib/barTips';
 import { dropCameraPhotos, isNative, tap } from '../lib/device';
 import { guess, type Guess } from '../lib/guess';
 import { readMenu, type MenuDrink } from '../lib/menuText';
@@ -92,7 +94,7 @@ function draftOf({ name, rim }: MenuDrink, result: Guess): Partial<Recipe> {
     ...(from ? { from } : {}),
     ...(lines.some((l) => l.id === 'egg-white') ? { foam: true } : {}),
     ...(rim ? { rim } : like?.rim ? { rim: like.rim } : {}),
-    blurb: `A best guess from a menu${how === 'ratio' ? '' : `, based on the ${like!.name}`}. The bar’s own recipe may differ.`,
+    blurb: `${FROM_MENU}${how === 'ratio' ? '' : `, based on the ${like!.name}`}. The bar’s own recipe may differ.`,
   };
 }
 
@@ -122,6 +124,7 @@ function Result({ drink, result, mine, doubtful }: { drink: MenuDrink; result: G
   const { units } = useSettings();
   const draft = draftOf(drink, result);
   const open = mine ?? known(result);
+  const tipsFor = open ?? finishRecipe(draft, result.lines);
   const edit = () => {
     if (mine) return go(`/edit/${mine.id}`);
     startDraft({ ...draft, name: newName(drink.name) }, (id) => kept.set(keyOf(drink, result), id));
@@ -140,6 +143,7 @@ function Result({ drink, result, mine, doubtful }: { drink: MenuDrink; result: G
           {open ? <a className="button" href={`#/drink/${open.id}`}>Open recipe</a> : <button type="button" className="button primary" onClick={() => keep([{ drink, result }])}><Icon name="plus" />Save</button>}
           <button type="button" className="button" onClick={edit}><Icon name="edit" />Edit</button>
         </div>
+        {tipsFor && <BarTips recipe={tipsFor} fromMenu />}
       </div>
     </li>
   );

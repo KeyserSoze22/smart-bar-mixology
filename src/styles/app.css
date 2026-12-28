@@ -433,6 +433,16 @@ textarea { resize: vertical; line-height: 1.45; }
 .on-list { background: var(--sunken); }
 .pitcher { display: grid; gap: 12px; }
 .pitcher ol { display: grid; gap: 8px; padding-left: 1.25em; list-style: decimal; }
+.bar-tips { border-radius: var(--radius); }
+.bar-tips summary { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; font-weight: 650; list-style: none; }
+.bar-tips summary::-webkit-details-marker { display: none; }
+.bar-tips summary::after { content: ''; width: 8px; height: 8px; margin: 0 6px 4px auto; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; }
+.bar-tips[open] summary::after { rotate: 225deg; margin-bottom: -4px; }
+.bar-tips summary svg { width: 20px; height: 20px; }
+.bar-tips ul { display: grid; gap: 12px; padding: 4px 0 10px; }
+.bar-tips b { display: block; }
+.recipe .bar-tips { padding: 4px 18px; background: var(--sunken); }
+.results .bar-tips { border-top: 1px solid var(--line); border-radius: 0; font-size: .95rem; }
 .why { padding: 18px; border-radius: var(--radius); background: var(--sunken); display: grid; gap: 6px; }
 .recipe-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .recipe-actions .primary { flex: 1 1 240px; }
@@ -558,9 +568,9 @@ textarea { resize: vertical; line-height: 1.45; }
 .scan::after { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--action); box-shadow: 0 0 22px 8px color-mix(in srgb, var(--action) 55%, transparent); }
 .reading progress { width: min(100%, 420px); height: 8px; accent-color: var(--action); }
 .results { display: grid; gap: 12px; margin-top: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
-.results li { display: flex; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--drink) var(--tint), var(--surface)); }
+.results > li { display: flex; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--drink) var(--tint), var(--surface)); }
 .results .art { width: 54px; height: 74px; flex: none; }
-.results li > div { flex: 1; display: grid; gap: 8px; min-width: 0; align-content: start; }
+.results > li > div { flex: 1; display: grid; gap: 8px; min-width: 0; align-content: start; }
 .results .small { color: var(--ink-tinted); }
 .result-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
 .result-head h3 { font: 700 1.15rem/1.2 var(--display); }

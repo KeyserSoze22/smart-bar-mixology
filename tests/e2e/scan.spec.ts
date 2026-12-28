@@ -16,7 +16,7 @@ const AS_TEXT = MENU.map(([name, list, price]) => `${name} ${price}\n${list}`).j
 /** The same menu as a printed page, a little crooked, on a dark table. */
 const fixture = (name: string) => fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url));
 const choose = (page: Page, ...names: string[]) => page.getByLabel('Choose photos or a PDF of a menu').setInputFiles((names.length ? names : ['menu.jpg']).map(fixture));
-const results = (page: Page) => page.locator('.results li');
+const results = (page: Page) => page.locator('.results > li');
 
 test('reads a photo on the device, then works offline', async ({ page, context, baseURL }) => {
   test.slow(); // it starts a whole text reader, twice
@@ -53,6 +53,24 @@ test('asks for a second photo when the first is hard to read, and fills the gaps
   await expect(results(page).nth(1)).toContainText('elderflower');
   await expect(ask).toHaveCount(0);
   await expect(page.locator('.toast')).toContainText(/1 more drink found|The gaps are filled/);
+});
+
+test('gives bar tips that fit the drink, and how to match the original', async ({ page }) => {
+  await open(page, 'scan');
+  await page.getByRole('button', { name: 'Type it in' }).click();
+  await page.getByLabel('The menu, one drink after another').fill('Velvet Hour\nbourbon, amaro, sweet vermouth, orange bitters');
+  const tips = results(page).locator('.bar-tips');
+  await expect(tips.getByText('A fresh bottle')).toBeHidden();
+  await tips.getByText('Make it like a bar').click();
+  await expect(tips.getByText('A fresh bottle')).toBeVisible();
+  await expect(tips).toContainText('Match the original');
+  // They stay with the drink after it is saved, but the app's own recipes have no original.
+  await results(page).getByRole('button', { name: 'Save' }).click();
+  await results(page).getByRole('link', { name: 'Open recipe' }).click();
+  await expect(page.locator('.recipe .bar-tips')).toContainText('Match the original');
+  await page.goto('./#/drink/negroni');
+  await page.getByText('Make it like a bar').click();
+  await expect(page.locator('.recipe .bar-tips li')).toHaveText([/^A clear cube/, /^A fresh bottle/, /^Oil from the peel/, /^Cold tools/]);
 });
 
 test('stops asking once a person says it is right', async ({ page }) => {
