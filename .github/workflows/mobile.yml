@@ -10,9 +10,10 @@
 # docs/APP_STORES.md.
 # ============================================================================
 name: Mobile
+# Not on a merge to main: the pull request has just built the same code, and a second run
+# only sends a failure email whenever GitHub has no free Mac.
 on:
   push:
-    branches: [main]
     tags: ['v*.*.*']
   pull_request:
     paths: [src/**, public/**, ios/**, android/**, scripts/**, capacitor.config.ts, package-lock.json, .github/workflows/mobile.yml]

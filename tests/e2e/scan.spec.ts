@@ -78,6 +78,9 @@ test('says so when a file is not a picture, and can be cancelled', async ({ page
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('button', { name: 'Take a photo' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
+  // Late news from the reader must not bring the waiting screen back.
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
   // Playwright's recorder tries to copy the photo that is being opened, and our security
   // policy refuses. Without the recorder (--trace=off) there is no message.
   problems.splice(0, problems.length, ...problems.filter((p) => !p.startsWith("Connecting to 'blob:")));

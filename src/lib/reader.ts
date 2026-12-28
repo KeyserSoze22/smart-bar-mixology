@@ -120,7 +120,10 @@ async function prepare(photo: Blob, onPicture: (preview: HTMLCanvasElement) => v
 
 /** Reads the words in a photo. Stops early, with an AbortError, when asked to. */
 export async function readPhoto(photo: Blob, onPicture: (preview: HTMLCanvasElement) => void, onProgress: (progress: Progress) => void, signal: AbortSignal): Promise<string> {
-  onProgress({ step: 'loading', part: 0 });
+  // The engine keeps reporting for a moment after it was told to stop. Passing that on
+  // would bring the "reading" screen back after Cancel, with nothing left to end it.
+  const tell = (progress: Progress) => { if (!signal.aborted) onProgress(progress); };
+  tell({ step: 'loading', part: 0 });
   const [{ default: engine }, page] = await Promise.all([import('tesseract.js'), prepare(photo, (preview) => { if (!signal.aborted) onPicture(preview); })]);
   signal.throwIfAborted();
   const folder = new URL(__READER_PATH__, document.baseURI.split('#')[0]).href;
@@ -132,7 +135,7 @@ export async function readPhoto(photo: Blob, onPicture: (preview: HTMLCanvasElem
     gzip: false,
     cacheMethod: 'none',
     workerBlobURL: false,
-    logger: ({ status, progress }) => onProgress(status === 'recognizing text' ? { step: 'reading', part: progress } : { step: 'loading', part: progress }),
+    logger: ({ status, progress }) => tell(status === 'recognizing text' ? { step: 'reading', part: progress } : { step: 'loading', part: progress }),
     errorHandler: () => {}, // the promise below reports it
   });
   // Stopping while it starts must still shut it down once it has.
