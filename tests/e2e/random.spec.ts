@@ -208,6 +208,24 @@ test('a short drag springs back, a quick flick is enough, and scrolling is left 
   await expect(title(page)).not.toHaveText('Negroni');
 });
 
+test('a swipe that is let go never shows the other drink through the page', async ({ page }) => {
+  await open(page, 'random/negroni');
+  await expect(page.locator('.hero')).toBeVisible();
+  await page.evaluate(() => {
+    const main = document.getElementById('main')!;
+    const seen = ((window as unknown as { seen: string[] }).seen = []) as string[];
+    new MutationObserver(() => seen.push(`${main.classList.contains('lifted') ? 'lifted' : 'flat'}, ${document.querySelector('.under-card') ? 'other drink' : 'alone'}`)).observe(main, { attributes: true, attributeFilter: ['class'] });
+  });
+  for (const by of [-60, -60]) {
+    await swipe(page, by, { end: 'pointercancel' });
+    await expect(page.locator('#main')).not.toHaveClass(/lifted/);
+    await expect(page.locator('.under-card')).toHaveCount(0);
+  }
+  const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+  expect(seen).toContain('flat, alone');
+  expect(seen).not.toContain('flat, other drink');
+});
+
 test('the edge the other drink comes from glows, and goes dark again', async ({ page }) => {
   await open(page, 'random/negroni', START);
   const glow = page.locator('.edge-glow');
