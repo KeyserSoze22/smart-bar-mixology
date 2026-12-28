@@ -12,7 +12,8 @@
 
 const NAME = 'drink-art';
 const root = document.documentElement;
-export const prefersLessMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Asked for in Settings, or by the device. */
+export const prefersLessMotion = (): boolean => root.dataset.motion === 'less' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Goes on when an animation has ended, or after `ms` on a device too busy to draw it.

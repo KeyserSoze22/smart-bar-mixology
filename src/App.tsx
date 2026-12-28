@@ -2,12 +2,13 @@
 // APP SHELL
 // Navigation, theme, the first-run age question, and choosing the screen.
 // ============================================================================
-import { lazy, Suspense, useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { useDice } from './components/Dice';
 import { DrinkArt } from './components/DrinkArt';
 import { APP_NAME, ZERO_EDITION } from './lib/edition';
 import { Icon, Toast, toast, type IconName } from './components/ui';
 import { keepScreenOn, matchStatusBar, onNewVersion, updatesItself } from './lib/device';
+import { applyLook } from './lib/look';
 import { prefersLessMotion } from './lib/motion';
 import { skyAt } from './lib/sky';
 import { Drinks } from './screens/Drinks';
@@ -121,6 +122,7 @@ function AgeQuestion({ invited }: { invited: boolean }) {
 export function App() {
   const route = useRoute();
   const { settings, menu } = useSaved();
+  const { textSize, lessMotion, sky } = settings;
   const roll = useDice({ plain: true });
   useScrollMemory(route);
 
@@ -136,6 +138,8 @@ export function App() {
     device.addEventListener('change', paintBar);
     return () => device.removeEventListener('change', paintBar);
   }, [settings.theme]);
+
+  useLayoutEffect(() => applyLook({ textSize, lessMotion, sky }), [textSize, lessMotion, sky]);
 
   // The dark sky follows the clock, checked on each new screen and on returning.
   useEffect(() => {

@@ -28,6 +28,8 @@
 | Your taste | `src/lib/liking.ts` learns from ratings; `tests/unit/liking.test.ts` measures it with made-up people |
 | Low or used up | `src/components/Stock.tsx`, saved as `low` and `out` |
 | Bar tips | `src/data/tips.ts`: tips for named drinks first, then those that fit by ice, method and ingredients. `src/lib/barTips.ts` chooses |
+| Text size, stars, less animation | `src/lib/look.ts`. Use rem for text, and `prefersLessMotion()` before animating from a script |
+| Drinks left out in Settings | `src/lib/leaveOut.ts`, applied by `useDrinks()` |
 | Calories | `src/lib/energy.ts` holds the figures, `src/components/Counter.tsx` the counter |
 | The gold frame of the classics | `src/data/originals.ts` |
 | Guides in Learn | `src/data/guides.ts`: text, plus timers, drinks to try and what an entry makes. Mark entries about alcohol `adults` |
@@ -42,7 +44,7 @@
 | Constellations in "Your sky" | `src/data/constellations.ts` |
 | The share pictures | `src/lib/card.ts` |
 | Party menu: what is in the code | `src/lib/party.ts`. Old codes may be printed, so new versions must still read them |
-| Allergens on the guests' menu, and drinks left out in Settings | `src/data/allergens.ts`. `useDrinks()` applies the choice |
+| Allergens on the guests' menu | `src/data/allergens.ts` |
 | Cost per drink | `src/lib/cost.ts`, `src/components/Cost.tsx` |
 | Reading a menu: photo to text | `src/lib/page.ts` cleans the photo (in `src/lib/page.worker.ts`), `src/lib/reader.ts` reads it, `src/lib/columns.ts` puts the lines in order, `src/lib/mend.ts` repairs common mistakes. The reader's files are added to the build by `textReader()` in `vite.config.ts` |
 | Reading a menu: PDFs | `src/lib/pdf.ts`. Pages with text are read as text, scanned pages as photos |

@@ -32,7 +32,8 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Cost:** type what you paid and see what a drink, or the whole party, costs.
 - **Cosmic Zero:** the same app with only the 40 alcohol-free drinks and no age question.
 - **Learn:** 14 guides with one search: first bottles, techniques with timers, ratios, syrups, how long things keep, hosting a party and more.
-- **Leave out:** hide drinks with egg, milk, nuts, coconut, fish or gluten from lists and random picks.
+- **Leave out:** hide drinks with egg, milk, nuts, coconut, fish or gluten, or above a strength you choose, from lists and random picks.
+- **Settings:** text size, less animation, a plain background, how many drinks a recipe starts with, and more.
 
 Every ingredient is a style, such as "London dry gin" or "orange liqueur". A test fails if a brand name appears.
 

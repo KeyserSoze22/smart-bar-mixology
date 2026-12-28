@@ -2,17 +2,18 @@
 // SETTINGS: units, appearance, backup and information about the app
 // ============================================================================
 import { lazy, Suspense, useRef } from 'react';
-import { ALLERGEN_LABELS, needsAny, type Allergen } from '../data/allergens';
+import { ALLERGEN_LABELS, type Allergen } from '../data/allergens';
 import { BASE_LABELS, PICK_LABELS } from '../data/labels';
 import { RECIPES } from '../data/recipes';
-import { Choice, ConfirmButton, Icon, Page, Switch, toast } from '../components/ui';
+import { Choice, ConfirmButton, Icon, Page, Stepper, Switch, toast } from '../components/ui';
 import { CURRENCIES, type Currency } from '../lib/cost';
 import { install, useInstallMethod, isNative, saveFile, siteUrl, updatesItself } from '../lib/device';
 import { WEB_URL, ZERO_EDITION } from '../lib/edition';
-import { REGIONS, type Region } from '../lib/strength';
+import { isLeftOut } from '../lib/leaveOut';
+import { REGIONS, standardDrinks, type Region } from '../lib/strength';
 import { STANDARD, TODAY } from '../lib/widgets';
-import { STARTS, type Pick, type Start } from '../state/saved';
-import { actions, useRecipes, useSaved } from '../state/store';
+import { GRAMS, MOST_SERVINGS, STARTS, type Pick, type Start } from '../state/saved';
+import { actions, undoPoint, useRecipes, useSaved } from '../state/store';
 
 const UpdateSettings = __SELF_UPDATE__ ? lazy(() => import('../components/UpdateSettings')) : null;
 const MAX_BACKUP_BYTES = 2_000_000;
@@ -20,7 +21,7 @@ const ZERO_COUNT = RECIPES.filter((r) => r.base === 'none').length;
 
 export default function SettingsPage() {
   const { settings, home, pick } = useSaved();
-  const left = useRecipes().filter((r) => !r.custom && needsAny(r, settings.avoid)).length;
+  const left = useRecipes().filter((r) => isLeftOut(r, settings)).length;
   const widgets = home ?? [...STANDARD];
   const day = widgets.find((w) => w.kind === 'today');
   const how = useInstallMethod();
@@ -33,12 +34,18 @@ export default function SettingsPage() {
     if (file.current) file.current.value = ''; // allow choosing the same file again
   };
 
+  const remember = (on: boolean) => {
+    const undo = undoPoint('recent', 'rolled', 'settings');
+    actions.setRemember(on);
+    if (!on) toast('History cleared', { label: 'Undo', run: undo });
+  };
   return (
     <Page title="Settings" back>
       <div className="settings">
         <section>
           <h2>Measuring</h2>
           <div className="setting"><span>Units</span><Choice label="Units" value={settings.units} options={[['oz', 'oz'], ['ml', 'ml'], ['cl', 'cl']]} onChange={(units) => actions.set({ units })} /></div>
+          <div className="setting"><span>Recipes start with</span><Stepper value={settings.servings} min={1} max={MOST_SERVINGS} label="Recipes start with" format={(n) => (n === 1 ? '1 drink' : `${n} drinks`)} onChange={(servings) => actions.set({ servings })} /></div>
           <label className="setting"><span>Currency</span>
             <select value={settings.currency} onChange={(e) => actions.set({ currency: e.target.value as Currency })}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select>
           </label>
@@ -50,7 +57,16 @@ export default function SettingsPage() {
         <section>
           <h2>Display</h2>
           <div className="setting"><span>Theme</span><Choice label="Theme" value={settings.theme} options={[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']]} onChange={(theme) => actions.set({ theme })} /></div>
+          <div className="setting"><span>Text size</span><Choice label="Text size" value={settings.textSize} options={[['small', 'Small'], ['normal', 'Normal'], ['large', 'Large'], ['largest', 'Largest']]} onChange={(textSize) => actions.set({ textSize })} /></div>
+          <Switch label="Less animation" hint="Your device’s own setting counts too" checked={settings.lessMotion} onChange={(lessMotion) => actions.set({ lessMotion })} />
+          <Switch label="Starry background" hint="Off for a plain, calmer page" checked={settings.sky} onChange={(sky) => actions.set({ sky })} />
           <Switch label="Show calories" hint="An estimate for each drink" checked={settings.calories} onChange={(calories) => actions.set({ calories })} />
+        </section>
+
+        <section>
+          <h2>Mixing and swiping</h2>
+          <Switch label="Swipe between drinks" hint="On any recipe. The Random tab always swipes" checked={settings.swipe} onChange={(swipe) => actions.set({ swipe })} />
+          <Switch label="Go on when a timer ends" hint="In “Start mixing”, to the next step" checked={settings.goOn} onChange={(goOn) => actions.set({ goOn })} />
           <Switch label="Keep the screen on" hint="While a recipe is open" checked={settings.keepAwake} onChange={(keepAwake) => actions.set({ keepAwake })} />
           <Switch label="Vibration" hint="On taps and when a timer ends" checked={settings.haptics} onChange={(haptics) => actions.set({ haptics })} />
           <Switch label="Timer sound" hint="A short tone when time is up" checked={settings.sound} onChange={(sound) => actions.set({ sound })} />
@@ -78,7 +94,12 @@ export default function SettingsPage() {
           <fieldset className="chips"><legend>Leave out drinks with</legend>
             <div>{(Object.entries(ALLERGEN_LABELS) as [Allergen, string][]).map(([id, name]) => <button key={id} type="button" className="chip" aria-pressed={settings.avoid.includes(id)} onClick={() => actions.set({ avoid: settings.avoid.includes(id) ? settings.avoid.filter((a) => a !== id) : [...settings.avoid, id] })}>{name}</button>)}</div>
           </fieldset>
-          <p className="small">{settings.avoid.length > 0 && `${left} ${left === 1 ? 'drink is' : 'drinks are'} left out of lists and random picks. A search still finds them. `}Bottles differ, so check the label if you have an allergy.</p>
+          {!ZERO_EDITION && settings.show !== 'zero' && (
+            <label className="field slide"><span>Strongest drinks to show<output>{settings.strongest === null ? 'Any' : `Up to ${standardDrinks(settings.strongest, settings.region)}`}</output></span>
+              <input type="range" aria-label="Strongest drinks to show" min={GRAMS.least} max={GRAMS.any} value={settings.strongest ?? GRAMS.any} aria-valuetext={settings.strongest === null ? 'Any' : `Up to ${standardDrinks(settings.strongest, settings.region)}`} onChange={(e) => actions.set({ strongest: Number(e.target.value) < GRAMS.any ? Number(e.target.value) : null })} />
+            </label>
+          )}
+          <p className="small">{left > 0 && `${left} ${left === 1 ? 'drink is' : 'drinks are'} left out of lists and random picks. A search still finds them. `}Bottles differ, so check the label if you have an allergy.</p>
           {!ZERO_EDITION && <Switch label="Zero-proof only" hint="Hide every drink that contains alcohol" checked={settings.show === 'zero'} onChange={(on) => actions.set({ show: on ? 'zero' : null })} />}
         </section>
 
@@ -102,6 +123,7 @@ export default function SettingsPage() {
         <section>
           <h2>Your data</h2>
           <p>Your bar, lists, prices, notes and recipes are stored only on this device. There is no account and nothing is sent anywhere.</p>
+          <Switch label="Remember drinks I open" hint="Off forgets them when you close the app" checked={settings.remember} onChange={remember} />
           <div className="inline">
             <button type="button" className="button" onClick={async () => { if (!(await saveFile('cosmic-mixology-backup.json', actions.exportData()))) toast('Could not save the backup'); }}>Save a backup</button>
             <button type="button" className="button" onClick={() => file.current?.click()}>Restore a backup</button>

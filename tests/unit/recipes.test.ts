@@ -8,7 +8,8 @@ import { GLASSES } from '../../src/data/glassware';
 import { needsAny, type Allergen } from '../../src/data/allergens';
 import { GUIDES, guidesFor } from '../../src/data/guides';
 import { inUnits } from '../../src/lib/guideText';
-import { sanitize } from '../../src/state/saved';
+import { isLeftOut } from '../../src/lib/leaveOut';
+import { GRAMS, sanitize } from '../../src/state/saved';
 import { isFizzy, INGREDIENTS, ingredient, inSentence } from '../../src/data/ingredients';
 import { RECIPES } from '../../src/data/recipes';
 import { analyse, analyseRecipe, balance } from '../../src/lib/strength';
@@ -137,6 +138,19 @@ it('leaves out drinks that need something, but not those that can do without it'
   expect(out(['nuts'])).toContain('mai-tai');
   expect(out(['fish'])).toContain('bloody-mary');
   expect(sanitize({ version: 1, settings: { avoid: ['egg', 'egg', 'sand', 7, 'toString'], start: 'settings' } }).settings).toMatchObject({ avoid: ['egg'], start: '' });
+  expect(sanitize({ version: 1, settings: { textSize: 'huge', lessMotion: 'yes', servings: 99 } }).settings).toMatchObject({ textSize: 'normal', lessMotion: false, servings: 12 });
+  expect(sanitize({ version: 1, settings: { servings: 1.5 } }).settings.servings).toBe(1);
+  for (const [given, kept] of [[14, 14], [31, null], [3, null], ['14', null], [Number.NaN, null]] as const) expect(sanitize({ version: 1, settings: { strongest: given } }).settings.strongest).toBe(kept);
+});
+
+it('leaves out drinks over the chosen strength, but never a person\'s own', () => {
+  const zombie = RECIPES.find((r) => r.id === 'zombie')!;
+  expect(isLeftOut(zombie, { avoid: [], strongest: 20 })).toBe(true);
+  expect(isLeftOut({ ...zombie, custom: true }, { avoid: [], strongest: 20 })).toBe(false);
+  expect(isLeftOut(zombie, { avoid: [], strongest: null })).toBe(false);
+  for (const r of RECIPES.filter((x) => x.base === 'none')) expect(isLeftOut(r, { avoid: [], strongest: GRAMS.least }), r.name).toBe(false);
+  // The end of the slider means any strength, so nothing may lie beyond it.
+  for (const r of RECIPES) expect(analyseRecipe(r).alcoholGrams, r.name).toBeLessThanOrEqual(GRAMS.any);
 });
 
 it('uses US spelling in everything people read', () => {

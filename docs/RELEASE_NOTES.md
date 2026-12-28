@@ -4,6 +4,18 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.8
+
+More choices in Settings:
+
+- Text size: small, normal, large or largest, on every screen
+- Less animation, and a plain background without stars
+- How many drinks a recipe starts with, if you usually mix for two or more
+- A slider for the strongest drinks to show. Lists and random picks leave out the rest, and a search still finds them
+- Swiping between drinks can be turned off. The Random tab always swipes
+- "Start mixing" can stay on its step when a timer ends
+- The app can forget the drinks you opened when you close it
+
 ## New in 5.7
 
 - A new name: Smart Bar Mixology is now Cosmic Mixology, and Smart Bar Zero is Cosmic Zero. Everything you saved stays. An app that updated itself keeps its old name under the icon until you install this version by hand

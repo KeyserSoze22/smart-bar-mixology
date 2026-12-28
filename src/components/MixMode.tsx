@@ -111,7 +111,7 @@ export function MixMode({ recipe, steps, servings, verdict, onRate, onClose }: P
             <p className="kicker">Step {at} of {steps.length}</p>
             <p className="mix-step">{step.text}</p>
             {pours.length > 0 && <ul>{pours.map((l, i) => <li key={i}><b>{formatLine(l, settings.units, servings)}</b> {ingredient(l.id).name}</li>)}</ul>}
-            {step.seconds && <StepTimer seconds={step.seconds} motion={/shake/i.test(step.text) ? 'shake' : /stir/i.test(step.text) ? 'stir' : 'wait'} onDone={() => move(1)} />}
+            {step.seconds && <StepTimer seconds={step.seconds} motion={/shake/i.test(step.text) ? 'shake' : /stir/i.test(step.text) ? 'stir' : 'wait'} onDone={() => settings.goOn && move(1)} />}
           </>
         ) : (
           <>

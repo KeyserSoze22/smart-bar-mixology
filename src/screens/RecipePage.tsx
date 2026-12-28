@@ -79,7 +79,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
   const saved = useSaved();
   const have = useSetOf(saved.have);
   // A drink already on the list opens at the size you planned.
-  const [servings, setServings] = useState(() => saved.menu.find((m) => m.id === id)?.servings ?? 1);
+  const [servings, setServings] = useState(() => saved.menu.find((m) => m.id === id)?.servings ?? saved.settings.servings);
   const [ingredientsDone, tickIngredient, clearIngredients] = useTicks();
   const [stepsDone, tickStep, clearSteps] = useTicks();
 

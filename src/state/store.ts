@@ -9,10 +9,10 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
-import { needsAny } from '../data/allergens';
 import { setOwnItems } from '../data/ingredients';
 import { RECIPES } from '../data/recipes';
 import type { OwnItem, Recipe } from '../data/types';
+import { isLeftOut } from '../lib/leaveOut';
 import type { Price } from '../lib/cost';
 import { ZERO_EDITION } from '../lib/edition';
 import { matchRecipe } from '../lib/match';
@@ -61,7 +61,8 @@ export async function loadState(): Promise<void> {
 }
 
 function save(): void {
-  const raw = JSON.stringify(state);
+  // Without "Remember drinks I open", the history lasts until the app is closed.
+  const raw = JSON.stringify(state.settings.remember ? state : { ...state, recent: [], rolled: [] });
   if (Capacitor.isNativePlatform()) {
     void Preferences.set({ key: KEY, value: raw });
     return;
@@ -100,13 +101,13 @@ export function useRecipes(): Recipe[] {
 }
 
 /**
- * One card per drink, for lists: the version chosen as the main one. Without the drinks that
- * need something the person leaves out; own recipes stay, and a search by name finds all.
+ * One card per drink, for lists: the version chosen as the main one. Without the drinks
+ * the person leaves out in Settings; own recipes stay, and a search by name finds all.
  */
 export function useDrinks(): Recipe[] {
   const recipes = useRecipes();
-  const { main, settings: { avoid } } = useSaved();
-  return useMemo(() => topCards(recipes, main).filter((r) => r.custom || !needsAny(r, avoid)), [recipes, main, avoid]);
+  const { main, settings: { avoid, strongest } } = useSaved();
+  return useMemo(() => topCards(recipes, main).filter((r) => !isLeftOut(r, { avoid, strongest })), [recipes, main, avoid, strongest]);
 }
 
 /** Turns a saved list into a Set for quick lookups. */
@@ -159,8 +160,10 @@ export const actions = {
     else if (others.length === state.menu.length) update({ menu: [...state.menu, { id, servings }] });
     else update({ menu: state.menu.map((m) => (m.id === id ? { id, servings: Math.min(99, servings) } : m)) });
   },
+  /** Turning it off also forgets what is there. */
+  setRemember: (remember: boolean) => update({ ...(remember ? {} : { recent: [], rolled: [] }), settings: { ...state.settings, remember } }),
   visit: (id: string) => {
-    if (state.recent[0] !== id) update({ recent: [id, ...state.recent.filter((x) => x !== id)].slice(0, MAX_RECENT) });
+    if (state.settings.remember && state.recent[0] !== id) update({ recent: [id, ...state.recent.filter((x) => x !== id)].slice(0, MAX_RECENT) });
   },
   /** Moves a randomly picked drink to the front of the random history. */
   rolled: (id: string) => update({ rolled: [id, ...state.rolled.filter((x) => x !== id)].slice(0, MAX_ROLLED) }),

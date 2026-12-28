@@ -12,7 +12,7 @@ import { ALLERGEN_LABELS } from '../data/allergens';
 import { BASE_LABELS, NEED_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from '../data/labels';
 import type { Base, Recipe, Style, Taste } from '../data/types';
 import { closest, filterRecipes, NO_FILTERS, SORT_LABELS, startWith, type Filters, type Sort } from '../lib/search';
-import { STRENGTH_LABELS, type StrengthBand } from '../lib/strength';
+import { standardDrinks, STRENGTH_LABELS, type StrengthBand } from '../lib/strength';
 import { go, place } from '../state/router';
 import { listWords } from '../lib/steps';
 import { actions, useDrinks, useReady, useRecipes, useSaved, useSetOf } from '../state/store';
@@ -98,7 +98,8 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
   const cards = saved.settings.view === 'cards';
   /** The main version of a Negroni is listed under N, whatever its own name. */
   const nameOf = (r: Recipe) => (!every && r.from && recipes.find((x) => x.id === r.from)?.name) || r.name;
-  const left = saved.settings.avoid;
+  const { avoid, strongest, region } = saved.settings;
+  const without = [...avoid.map((a) => ALLERGEN_LABELS[a].toLowerCase()), ...(strongest !== null ? [`more than ${standardDrinks(strongest, region)}`] : [])];
   const count = `${found.length} ${found.length === 1 ? 'drink' : 'drinks'}`;
 
   /** With filters on, random drinks come from what they show. */
@@ -174,7 +175,7 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
         <h2 aria-live="polite">{near.length ? `Closest to “${filters.text.trim()}”` : count}</h2>
         {filtering ? <div className="inline">{found.length > 1 && <button type="button" className="text-button" onClick={() => rollHere()}>Pick one for me</button>}<button type="button" className="text-button" onClick={() => change(NO_FILTERS)}>Clear</button></div> : <a className="text-button" href="#/edit"><Icon name="plus" />Add your own</a>}
       </div>
-      {left.length > 0 && !every && <p className="small">Without {listWords(left.map((a) => ALLERGEN_LABELS[a].toLowerCase()))}. <a href="#/settings">Change</a></p>}
+      {without.length > 0 && !every && <p className="small">Left out: drinks with {listWords(without)}. <a href="#/settings">Change</a></p>}
       {found.length ? (
         cards ? <DrinkGrid recipes={found} mark /> : <DrinkIndex recipes={found} nameOf={filters.sort === 'name' && !filters.text.trim() && found.length > 12 ? nameOf : undefined} />
       ) : filters.favourites && !favourites.size ? (

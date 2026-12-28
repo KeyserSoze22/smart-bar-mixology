@@ -95,11 +95,134 @@ test('leaves out drinks with egg, says so, and still finds them by name', async 
   await page.getByRole('button', { name: 'Egg', exact: true }).click();
   await expect(page.getByText(/\d+ drinks are left out/)).toBeVisible();
   await page.goto('./#/all');
-  await expect(page.getByText('Without egg.')).toBeVisible();
+  await expect(page.getByText('Left out: drinks with egg.')).toBeVisible();
   await expect.poll(() => page.locator('.index-rows a').count()).toBeGreaterThan(150);
   await expect(page.locator('.index-rows b').filter({ hasText: /^Pisco Sour$/ })).toHaveCount(0);
   await page.getByRole('searchbox').fill('pisco sour');
   await expect(page.locator('.index-rows b').first()).toHaveText('Pisco Sour');
+});
+
+test('recipes open with the chosen number of drinks, unless the list says otherwise', async ({ page }) => {
+  await open(page, 'settings', { menu: [{ id: 'mojito', servings: 4 }] });
+  await page.getByRole('button', { name: 'More: Recipes start with' }).click();
+  await page.goto('./#/drink/gimlet');
+  await expect(page.getByRole('group', { name: 'Servings' })).toContainText('2 drinks');
+  await page.goto('./#/drink/mojito');
+  await expect(page.getByRole('group', { name: 'Servings' })).toContainText('4 drinks');
+});
+
+test('less animation stops all movement at once, also after a reload, and can be undone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open(page, 'settings');
+  const moves = () => page.evaluate(() => getComputedStyle(document.querySelector('.switch input')!).transitionDuration + getComputedStyle(document.querySelector('.switch input')!, '::before').transitionDuration);
+  const less = page.getByRole('switch', { name: 'Less animation' });
+  await expect(less).toBeVisible();
+  const before = await moves();
+  expect(before).toMatch(/0\.\d/);
+  await less.click();
+  await expect.poll(moves).toBe('0s0s');
+  await page.reload();
+  await expect(less).toBeChecked();
+  expect(await moves()).toBe('0s0s');
+  await less.click();
+  await expect.poll(moves).toBe(before);
+});
+
+test('text can be smaller too, but not in text boxes, where a phone would zoom in', async ({ page }) => {
+  await open(page, 'settings');
+  await page.getByRole('group', { name: 'Text size' }).getByRole('button', { name: 'Small' }).click();
+  const size = (of: string) => page.evaluate((s) => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize), of);
+  await expect.poll(() => size('html')).toBeCloseTo(14.4);
+  await page.goto('./#/all');
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  expect(await size('input[type=search]')).toBeGreaterThanOrEqual(16);
+});
+
+test('the largest text keeps every setting inside the page', async ({ page }) => {
+  await open(page, 'settings', { settings: { textSize: 'largest' } });
+  await expect(page.getByRole('group', { name: 'Text size' })).toBeVisible();
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    // The page cuts off what sticks out instead of scrolling, so each edge is measured.
+    expect(await page.evaluate(() => [...document.querySelectorAll('.settings :is(.choice, .choice button, .stepper, select, .switch, .slide input, .button)')].filter((e) => e.getBoundingClientRect().right > innerWidth - 10).map((e) => e.textContent)), `${width}`).toEqual([]);
+  }
+});
+
+test('the largest text fits every screen on a small phone', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 360, height: 700 });
+  for (const hash of ['', 'all', 'drink/old-fashioned', 'drink/mai-tai', 'random/negroni', 'bar', 'lab', 'list', 'learn', 'learn/techniques', 'party', 'arrange', 'settings', 'edit', 'scan', 'taste', 'sky']) {
+    await open(page, hash, { settings: { textSize: 'largest' }, have: BAR, menu: [{ id: 'mojito', servings: 4 }] });
+    expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(20);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), hash).toBeLessThanOrEqual(0);
+  }
+});
+
+test('the strength slider hides stronger drinks from lists, and a search still finds them', async ({ page }) => {
+  await open(page, 'settings');
+  const slider = page.getByRole('slider', { name: 'Strongest drinks to show' });
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Any');
+  await slider.fill('14');
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Up to 1 standard drink');
+  await page.goto('./#/all');
+  await expect(page.getByText('Left out: drinks with more than 1 standard drink.')).toBeVisible();
+  await expect.poll(() => page.locator('.index-rows a').count()).toBeGreaterThan(40);
+  await expect(page.locator('.index-rows b').filter({ hasText: /^Zombie$/ })).toHaveCount(0);
+  await page.getByRole('searchbox').fill('zombie');
+  await expect(page.locator('.index-rows b').first()).toHaveText('Zombie');
+});
+
+test('with swiping off, a recipe stays put, and the Random tab still deals', async ({ page }) => {
+  await open(page, 'settings', { settings: { swipe: false } });
+  await expect(page.getByRole('switch', { name: 'Swipe between drinks' })).not.toBeChecked();
+  await page.goto('./#/drink/negroni');
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText('Negroni');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(600);
+  await expect(title).toHaveText('Negroni');
+  await page.goto('./#/random/negroni');
+  await expect(page.locator('.dice')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(title).not.toHaveText('Negroni');
+});
+
+test('a timer that ends stays on its step when asked to', async ({ page }) => {
+  await page.clock.install();
+  await open(page, 'drink/margarita', { settings: { goOn: false } });
+  await page.getByRole('button', { name: 'Start mixing' }).click();
+  const mix = page.getByRole('dialog', { name: 'Mixing Margarita' });
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await expect(mix.getByText(/^Step 3 of/)).toBeVisible();
+  await mix.getByRole('button', { name: /^Start .* timer$/ }).click();
+  await page.clock.runFor(30_000);
+  await expect(mix.getByText(/^Step 3 of/)).toBeVisible();
+});
+
+test('forgets opened drinks when asked to, with Undo', async ({ page }) => {
+  await open(page, 'settings', { recent: ['negroni', 'mojito'], rolled: ['zombie'] });
+  const remember = page.getByRole('switch', { name: 'Remember drinks I open' });
+  await remember.click();
+  await expect.poll(async () => { const s = await saved(page); return [s.recent, s.rolled]; }).toEqual([[], []]);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(async () => (await saved(page)).recent).toEqual(['negroni', 'mojito']);
+  await expect(remember).toBeChecked();
+  await remember.click();
+  await page.goto('./#/random/gimlet');
+  await expect(page.locator('.dice')).toBeVisible();
+  await expect(page.locator('.under-card, .lifted')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Gimlet');
+  const s = await saved(page);
+  expect([s.recent, s.rolled]).toEqual([[], []]);
+});
+
+test('the starry background can be switched off', async ({ page }) => {
+  await open(page, 'settings');
+  const shown = () => page.evaluate(() => getComputedStyle(document.body, '::after').display);
+  expect(await shown()).not.toBe('none');
+  await page.getByRole('switch', { name: 'Starry background' }).click();
+  await expect.poll(shown).toBe('none');
 });
 
 test('calories count up on a drink, and can be switched off', async ({ page }) => {
