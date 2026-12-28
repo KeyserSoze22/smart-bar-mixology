@@ -19,6 +19,9 @@ export interface Match {
 
 const has = (have: ReadonlySet<string>, id: string): boolean => Boolean(ingredient(id).staple) || have.has(shelfId(id));
 
+/** Plain syrup for brown sugar syrup is close enough. Honey or vanilla is the point of a drink, so those still count. */
+export const matters = ({ need, use }: Match['swaps'][number]): boolean => !(need === 'demerara-syrup' && use === 'simple-syrup');
+
 export function matchRecipe(recipe: Recipe, have: ReadonlySet<string>): Match {
   const missing: string[] = [];
   const swaps: Match['swaps'] = [];
@@ -28,7 +31,7 @@ export function matchRecipe(recipe: Recipe, have: ReadonlySet<string>): Match {
     if (use) swaps.push({ need: line.id, use });
     else if (!missing.includes(shelfId(line.id))) missing.push(shelfId(line.id));
   }
-  return { status: missing.length ? 'missing' : swaps.length ? 'swap' : 'ready', missing, swaps };
+  return { status: missing.length ? 'missing' : swaps.some(matters) ? 'swap' : 'ready', missing, swaps };
 }
 
 export interface NextBuy {

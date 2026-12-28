@@ -201,6 +201,8 @@ body { position: relative; overflow-x: clip; } /* a screen sliding in must not m
 .chip[aria-pressed='true'] { background: var(--action); border-color: var(--action); color: var(--on-action); }
 .chip.on { padding-right: 10px; background: var(--sunken); }
 .chips { min-width: 0; }
+.chips legend small { font: 500 0.86rem/1.2 var(--body); }
+.chip.more { border-style: dashed; background: none; color: var(--action); }
 .chips legend { font: 660 1rem/1.2 var(--display); margin-bottom: 10px; }
 .chips > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .scroller { display: flex; gap: 8px; overflow-x: auto; margin: -4px calc(var(--gutter) * -1); padding: 4px var(--gutter); scrollbar-width: none; }
@@ -564,6 +566,8 @@ textarea { resize: vertical; line-height: 1.45; }
 }
 .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .problem { color: var(--accent); font-weight: 620; }
+.settings h2 { scroll-margin-top: calc(var(--safe-top) + 14px); }
+.settings h2:focus { outline: none; }
 .settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; max-width: 640px; }
 .settings section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 /* Themes, each with a small picture of itself. */

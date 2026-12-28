@@ -9,6 +9,7 @@ import { Choice, ConfirmButton, Icon, Page, Stepper, Switch, toast } from '../co
 import { CURRENCIES, type Currency } from '../lib/cost';
 import { install, useInstallMethod, isNative, saveFile, siteUrl, updatesItself } from '../lib/device';
 import { WEB_URL, ZERO_EDITION } from '../lib/edition';
+import { prefersLessMotion } from '../lib/motion';
 import { LANGUAGES, type Language } from '../lib/language';
 import { isLeftOut } from '../lib/leaveOut';
 import { REGIONS, standardDrinks, type Region } from '../lib/strength';
@@ -17,6 +18,13 @@ import { GRAMS, LOOKS, MOST_SERVINGS, STARTS, type Look, type Pick, type Start }
 import { actions, undoPoint, useRecipes, useSaved } from '../state/store';
 
 const UpdateSettings = __SELF_UPDATE__ ? lazy(() => import('../components/UpdateSettings')) : null;
+/** The page is long, so the top leads to each part of it. */
+const SECTIONS = { measuring: 'Measuring', display: 'Display', mixing: 'Mixing and swiping', home: 'Home page', which: 'Which drinks', data: 'Your data', about: 'About' } as const;
+const jump = (id: string) => {
+  const heading = document.getElementById(id);
+  heading?.scrollIntoView({ behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+  heading?.focus({ preventScroll: true }); // a screen reader goes on from there
+};
 const MAX_BACKUP_BYTES = 2_000_000;
 const ZERO_COUNT = RECIPES.filter((r) => r.base === 'none').length;
 
@@ -42,9 +50,12 @@ export default function SettingsPage() {
   };
   return (
     <Page title="Settings" back>
+      <nav className="scroller" aria-label="Jump to">
+        {Object.entries(SECTIONS).map(([id, name]) => <button key={id} type="button" className="chip" onClick={() => jump(id)}>{name}</button>)}
+      </nav>
       <div className="settings">
         <section>
-          <h2>Measuring</h2>
+          <h2 id="measuring" tabIndex={-1}>{SECTIONS.measuring}</h2>
           <div className="setting"><span>Units</span><Choice label="Units" value={settings.units} options={[['oz', 'oz'], ['ml', 'ml'], ['cl', 'cl']]} onChange={(units) => actions.set({ units })} /></div>
           <div className="setting"><span>Recipes start with</span><Stepper value={settings.servings} min={1} max={MOST_SERVINGS} label="Recipes start with" format={(n) => (n === 1 ? '1 drink' : `${n} drinks`)} onChange={(servings) => actions.set({ servings })} /></div>
           <label className="setting"><span>Currency</span>
@@ -56,7 +67,7 @@ export default function SettingsPage() {
         </section>
 
         <section>
-          <h2>Display</h2>
+          <h2 id="display" tabIndex={-1}>{SECTIONS.display}</h2>
           <label className="setting"><span>Language</span>
             <select value={settings.language} onChange={(e) => actions.set({ language: e.target.value as Language })}>{Object.entries(LANGUAGES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
           </label>
@@ -74,7 +85,7 @@ export default function SettingsPage() {
         </section>
 
         <section>
-          <h2>Mixing and swiping</h2>
+          <h2 id="mixing" tabIndex={-1}>{SECTIONS.mixing}</h2>
           <Switch label="Swipe between drinks" hint="On any recipe. The Random tab always swipes" checked={settings.swipe} onChange={(swipe) => actions.set({ swipe })} />
           <Switch label="Go on when a timer ends" hint="In “Start mixing”, to the next step" checked={settings.goOn} onChange={(goOn) => actions.set({ goOn })} />
           <Switch label="Keep the screen on" hint="While a recipe is open" checked={settings.keepAwake} onChange={(keepAwake) => actions.set({ keepAwake })} />
@@ -83,7 +94,7 @@ export default function SettingsPage() {
         </section>
 
         <section>
-          <h2>Home page</h2>
+          <h2 id="home" tabIndex={-1}>{SECTIONS.home}</h2>
           {day && (
             <label className="setting"><span>Drink of the day<small>{(day.of ?? 'auto') === 'auto' && 'Any drink until your bar can make a few'}</small></span>
               <select value={day.of ?? 'auto'} onChange={(e) => actions.setHome(widgets.map((w) => (w === day ? { ...w, of: e.target.value } : w)))}>{Object.entries(TODAY).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
@@ -97,7 +108,7 @@ export default function SettingsPage() {
         </section>
 
         <section>
-          <h2>Which drinks</h2>
+          <h2 id="which" tabIndex={-1}>{SECTIONS.which}</h2>
           <label className="setting"><span>Random picks from</span>
             <select value={pick} onChange={(e) => actions.setPick(e.target.value as Pick)}>{Object.entries(PICK_LABELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
           </label>
@@ -131,7 +142,7 @@ export default function SettingsPage() {
         )}
 
         <section>
-          <h2>Your data</h2>
+          <h2 id="data" tabIndex={-1}>{SECTIONS.data}</h2>
           <p>Your bar, lists, prices, notes and recipes are stored only on this device. There is no account and nothing is sent anywhere.</p>
           <Switch label="Remember drinks I open" hint="Off forgets them when you close the app" checked={settings.remember} onChange={remember} />
           <div className="inline">
@@ -143,7 +154,7 @@ export default function SettingsPage() {
         </section>
 
         <section>
-          <h2>About</h2>
+          <h2 id="about" tabIndex={-1}>{SECTIONS.about}</h2>
           <p>Version {__APP_VERSION__}. {RECIPES.length} recipes, {ZERO_EDITION ? 'all' : ZERO_COUNT} of them {BASE_LABELS.none.toLowerCase()}. Ingredients are described by style, never by brand, and no company sponsors this app.</p>
           <p>
             <a href={isNative ? `${WEB_URL}privacy.html` : ZERO_EDITION ? '../privacy.html' : './privacy.html'}>Privacy policy</a>{' · '}

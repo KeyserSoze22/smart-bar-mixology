@@ -13,7 +13,7 @@ import type { Aisle, OwnItem, Recipe } from '../data/types';
 import { packOf } from '../lib/cost';
 import { tap } from '../lib/device';
 import { lastBarView, rememberBarView, type BarView } from '../lib/barView';
-import { bestNextBuys, matchRecipe, shelfId, STOCKABLE, type Match } from '../lib/match';
+import { bestNextBuys, matchRecipe, matters, shelfId, STOCKABLE, type Match } from '../lib/match';
 import { both, normalize } from '../lib/search';
 import { actions, levelOf, undoPoint, useDrinks, useSaved, useSetOf } from '../state/store';
 
@@ -22,6 +22,11 @@ const ItemSheet = lazy(() => import('../components/ItemSheet'));
 /** Only what most homes really have. Everything else is easier to tick than to find and untick. */
 const STARTER = ['vodka', 'gin', 'white-rum', 'tequila', 'bourbon', 'soda-water', 'cola', 'lime', 'lemon', 'orange', 'honey-syrup', 'hot-coffee'];
 const ZERO_STARTER = ['soda-water', 'cola', 'lime', 'lemon', 'orange', 'apple-cider', 'black-tea', 'honey-syrup', 'milk', 'hot-coffee'];
+
+/** How many of each kind show before "more" is tapped. */
+const FIRST = 8;
+/** Kinds that were unfolded, for as long as the app is open. */
+const unfolded = new Set<Aisle>();
 
 type Tab = 'ready' | 'swap' | 'one';
 export function MyBar() {
@@ -57,19 +62,42 @@ export function MyBar() {
   const tab = chosen ?? (['ready', 'swap', 'one'] as const).find((t) => groups[t].length) ?? 'ready';
 
   // --- The shelf -----------------------------------------------------------
-  const useful = useMemo(() => new Set(recipes.flatMap((r) => r.lines.map((l) => shelfId(l.id)))), [recipes]);
+  /** In how many drinks each thing is. */
+  const useful = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const r of recipes) for (const id of new Set(r.lines.map((l) => shelfId(l.id)))) count.set(id, (count.get(id) ?? 0) + 1);
+    return count;
+  }, [recipes]);
   const own = saved.items.filter((i) => !(zero && i.abv > 0)).sort((a, b) => a.name.localeCompare(b.name));
   const all = [...STOCKABLE.filter((id) => !(zero && ingredient(id).abv > 0)), ...own.map((i) => i.id)];
   const priced = all.filter((id) => have.has(id) && packOf(id));
   // A few are in no recipe here. They show once they are ticked or looked for.
-  const listed = new Set([...useful, ...own.map((i) => i.id), ...(query.trim() ? all : saved.have)]);
+  const listed = new Set([...useful.keys(), ...own.map((i) => i.id), ...(query.trim() ? all : saved.have)]);
   /** A product's name leads to what is in the bottle. */
   const product = useProduct(query).map(shelfId);
   const shelf = all.filter((id) => listed.has(id) && (product.includes(id) || normalize(both(ingredient(id).name)).includes(normalize(query))));
 
+  // --- Each kind folded to what most drinks need -------------------------------
+  const [open, setOpen] = useState<ReadonlySet<Aisle>>(() => new Set(unfolded));
+  /** Ticked or unticked here. These stay in view, so nothing vanishes under the finger. */
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  /** The few to show first, in their usual order, and the rest. What the person owns or added always shows. */
+  const fold = (ids: string[]): [string[], string[]] => {
+    const top = new Set([...ids].sort((a, b) => (useful.get(b) ?? 0) - (useful.get(a) ?? 0)).slice(0, FIRST));
+    const front = ids.filter((id) => top.has(id) || have.has(id) || touched.has(id) || saved.out.includes(id) || own.some((i) => i.id === id));
+    // Hiding only one or two would cost a tap and save no room.
+    return ids.length - front.length < 3 ? [ids, []] : [front, ids.filter((id) => !front.includes(id))];
+  };
+  const unfold = (aisle: Aisle) => {
+    tap();
+    if (!unfolded.delete(aisle)) unfolded.add(aisle);
+    setOpen(new Set(unfolded));
+  };
+
   /** Ticks an ingredient and says how many drinks that opened up. */
   const toggle = (id: string) => {
     tap();
+    setTouched(new Set([...touched, id]));
     const next = new Set(have);
     if (!next.delete(id)) next.add(id);
     const gained = recipes.filter((r) => matchRecipe(r, next).status === 'ready').length - groups.ready.length;
@@ -106,7 +134,8 @@ export function MyBar() {
 
   const noteFor = (recipe: Recipe): string | undefined => {
     const m = matches.get(recipe)!;
-    if (tab === 'swap') return `Use ${inSentence(m.swaps[0]!.use)} for ${inSentence(m.swaps[0]!.need)}`;
+    const swap = m.swaps.find(matters);
+    if (tab === 'swap' && swap) return `Use ${inSentence(swap.use)} for ${inSentence(swap.need)}`;
     if (tab === 'one') return `Needs ${inSentence(m.missing[0]!)}`;
     return undefined;
   };
@@ -127,6 +156,7 @@ export function MyBar() {
               <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}><b>{groups[key].length}</b>{label}</button>
             ))}
           </div>
+          <h2 className="hidden">Drinks</h2>
           {groups[tab].length ? <DrinkGrid recipes={groups[tab]} note={noteFor} /> : <Empty title="None yet">{tab === 'ready' ? 'Add a few more ingredients to your shelf, or look under “One away”.' : 'Try one of the other tabs.'}</Empty>}
 
           {nextBuys.length > 0 && (
@@ -151,7 +181,7 @@ export function MyBar() {
         {(!empty || levels) && <button type="button" className="panel nudge" aria-haspopup="dialog" onClick={stock.show}><Icon name="bar" /><span><b>Anything running low?</b><small>{levels ? `${levels}, on your shopping list` : 'Mark it, and it goes on your shopping list.'}</small></span><Icon name="next" /></button>}
         <div className="search">
           <Icon name="search" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find an ingredient" aria-label="Find an ingredient" autoComplete="off" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Gin, lime, a product name" aria-label="Find an ingredient" autoComplete="off" enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter' && query.trim() && shelf[0]) { if (!have.has(shelf[0])) toggle(shelf[0]); setQuery(''); } }} />
         </div>
         <fieldset className="chips">
           <legend>Added by you</legend>
@@ -163,10 +193,14 @@ export function MyBar() {
         </fieldset>
         {(Object.entries(AISLE_LABELS) as [Aisle, string][]).map(([aisle, label]) => {
           const items = shelf.filter((id) => ingredient(id).aisle === aisle);
+          const [front, rest] = query.trim() ? [items, []] : fold(items);
+          const count = items.filter((id) => have.has(id)).length;
           return items.length > 0 && (
             <fieldset className="chips" key={aisle}>
-              <legend>{label}</legend>
-              <div>{items.map((id) => <button key={id} type="button" className="chip" aria-pressed={have.has(id)} onClick={() => toggle(id)}>{have.has(id) && <Icon name="check" />}{ingredient(id).name}{levelOf(saved, id) !== 'full' && <small> {LEVEL_LABELS[levelOf(saved, id)].toLowerCase()}</small>}</button>)}</div>
+              <legend>{label}{count > 0 && <small>{` ${count} of ${items.length}`}</small>}</legend>
+              <div>{(open.has(aisle) ? items : front).map((id) => <button key={id} type="button" className="chip" aria-pressed={have.has(id)} onClick={() => toggle(id)}>{have.has(id) && <Icon name="check" />}{ingredient(id).name}{levelOf(saved, id) !== 'full' && <small> {LEVEL_LABELS[levelOf(saved, id)].toLowerCase()}</small>}</button>)}
+                {rest.length > 0 && <button type="button" className="chip more" aria-expanded={open.has(aisle)} onClick={() => unfold(aisle)}><Icon name={open.has(aisle) ? 'minus' : 'plus'} />{open.has(aisle) ? 'Fewer' : `${rest.length} more`}</button>}
+              </div>
             </fieldset>
           );
         })}

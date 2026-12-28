@@ -66,6 +66,9 @@ describe('what can I make', () => {
   it('offers substitutes and names what is missing', () => {
     expect(matchRecipe(get('daiquiri'), new Set(['gold-rum', 'lime']))).toEqual({ status: 'swap', missing: [], swaps: [{ need: 'white-rum', use: 'gold-rum' }] });
     expect(matchRecipe(get('daiquiri'), none).missing).toEqual(['white-rum', 'lime']);
+    // Plain syrup makes a fine Old Fashioned, but a Bee's Knees without honey is another drink.
+    expect(matchRecipe(get('old-fashioned'), new Set(['bourbon', 'aromatic-bitters']))).toEqual({ status: 'ready', missing: [], swaps: [{ need: 'demerara-syrup', use: 'simple-syrup' }] });
+    expect(matchRecipe(get('bees-knees'), new Set(['gin', 'lemon'])).status).toBe('swap');
   });
   it('ranks the next bottle by drinks unlocked', () => {
     const buys = bestNextBuys(RECIPES, new Set(['lime', 'lemon', 'gin']));
