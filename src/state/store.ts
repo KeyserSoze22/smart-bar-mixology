@@ -14,7 +14,8 @@ import type { Recipe } from '../data/types';
 import type { Price } from '../lib/cost';
 import { ZERO_EDITION } from '../lib/edition';
 import { matchRecipe } from '../lib/match';
-import { EMPTY, localSettings, MAX_RECENT, sanitize, type Saved, type Settings, type Verdict } from './saved';
+import { freeName, plainName } from '../lib/names';
+import { EMPTY, localSettings, MAX_RECENT, MAX_ROLLED, sanitize, type Pick, type Saved, type Settings, type Verdict } from './saved';
 
 /** Both editions share one web address, so each keeps its own data. */
 const KEY = ZERO_EDITION ? 'smart-bar-zero-v1' : 'smart-bar-v5';
@@ -25,6 +26,16 @@ const listeners = new Set<() => void>();
 /** What a brand-new or erased app looks like, with local units. */
 const fresh = (): Saved => locked({ ...structuredClone(EMPTY), settings: localSettings(navigator.language) });
 
+// --- Names ------------------------------------------------------------------
+const BUILT_IN = RECIPES.map((r) => plainName(r.name));
+/** Every name in use, except by the recipe that is being changed. */
+const taken = (custom: Recipe[], except?: string): Set<string> => new Set([...BUILT_IN, ...custom.filter((r) => r.id !== except).map((r) => plainName(r.name))]);
+export const nameTaken = (name: string, except?: string): boolean => taken(state.custom, except).has(plainName(name));
+/** A name for a new recipe that no other drink has. */
+export const newName = (name: string): string => freeName(name, taken(state.custom));
+/** Older data and backups may hold twins, also of a drink the app got later. They are renamed, never removed. */
+const distinct = (saved: Saved): Saved => ({ ...saved, custom: saved.custom.reduce<Recipe[]>((done, r) => [...done, { ...r, name: freeName(r.name, taken(done)) }], []) });
+
 // --- Loading and saving -----------------------------------------------------
 /** Reads saved data once at start-up, before the first render. */
 export async function loadState(): Promise<void> {
@@ -33,7 +44,7 @@ export async function loadState(): Promise<void> {
     // Phones may clear web storage when space is low, so native builds read the
     // copy kept in the system's own preferences.
     raw = Capacitor.isNativePlatform() ? (await Preferences.get({ key: KEY })).value : localStorage.getItem(KEY);
-    state = raw ? locked(sanitize(JSON.parse(raw), localSettings(navigator.language).currency)) : fresh();
+    state = raw ? distinct(locked(sanitize(JSON.parse(raw), localSettings(navigator.language).currency))) : fresh();
   } catch {
     state = fresh(); // private mode or damaged data: start fresh
   }
@@ -119,6 +130,10 @@ export const actions = {
   visit: (id: string) => {
     if (state.recent[0] !== id) update({ recent: [id, ...state.recent.filter((x) => x !== id)].slice(0, MAX_RECENT) });
   },
+  /** Moves a randomly picked drink to the front of the random history. */
+  rolled: (id: string) => update({ rolled: [id, ...state.rolled.filter((x) => x !== id)].slice(0, MAX_ROLLED) }),
+  clearRolled: () => update({ rolled: [] }),
+  setPick: (pick: Pick) => update({ pick }),
   /** After shopping: these are on the shelf now, so they leave the list. */
   bought: (ids: string[]) => update({ have: [...new Set([...state.have, ...ids])], ticked: state.ticked.filter((x) => !ids.includes(x)) }),
   toggleTicked: (id: string) => update({ ticked: toggled(state.ticked, id) }),
@@ -147,10 +162,15 @@ export const actions = {
     update({ prices });
   },
   setParty: (party: string) => update({ party: party.slice(0, 40) }),
-  saveRecipe: (recipe: Recipe) => update({ custom: [...state.custom.filter((r) => r.id !== recipe.id), recipe] }),
+  /** Returns the recipe as it was saved: with another name if a drink already had this one. */
+  saveRecipe: (recipe: Recipe): Recipe => {
+    const named = { ...recipe, name: freeName(recipe.name, taken(state.custom, recipe.id)) };
+    update({ custom: [...state.custom.filter((r) => r.id !== recipe.id), named] });
+    return named;
+  },
   deleteRecipe: (id: string) => {
     actions.setTried(id, null);
-    update({ custom: state.custom.filter((r) => r.id !== id), favourites: state.favourites.filter((x) => x !== id), menu: state.menu.filter((m) => m.id !== id), recent: state.recent.filter((x) => x !== id) });
+    update({ custom: state.custom.filter((r) => r.id !== id), favourites: state.favourites.filter((x) => x !== id), menu: state.menu.filter((m) => m.id !== id), recent: state.recent.filter((x) => x !== id), rolled: state.rolled.filter((x) => x !== id) });
   },
 
   set: (patch: Partial<Settings>) => update({ settings: { ...state.settings, ...patch } }),
@@ -161,7 +181,7 @@ export const actions = {
     try {
       const parsed: unknown = JSON.parse(raw);
       if (typeof parsed !== 'object' || parsed === null || !('version' in parsed)) return false;
-      const next = sanitize(parsed, state.settings.currency);
+      const next = distinct(sanitize(parsed, state.settings.currency));
       update({ ...next, settings: { ...next.settings, show: state.settings.show } });
       return true;
     } catch {

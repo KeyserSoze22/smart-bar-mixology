@@ -246,6 +246,8 @@ export const DrinkArt = memo(function DrinkArt({ glass, colors, ice = 'none', ar
           <stop offset=".5" stopColor={light} stopOpacity=".42" />
           <stop offset="1" stopColor={light} stopOpacity=".05" />
         </radialGradient>
+        <radialGradient id={`${id}g`}><stop stopOpacity=".62" /><stop offset=".55" stopOpacity=".34" /><stop offset="1" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}w`}><stop stopColor={light} stopOpacity=".6" /><stop offset="1" stopColor={light} stopOpacity="0" /></radialGradient>
         {shape.solid && (
           <linearGradient id={`${id}s`} x1="0" x2="1">
             <stop offset="0" stopColor={shape.solid[1]} />
@@ -254,6 +256,10 @@ export const DrinkArt = memo(function DrinkArt({ glass, colors, ice = 'none', ar
           </linearGradient>
         )}
       </defs>
+
+      {/* Light comes from the top left: a shadow under the glass, and the drink's color thrown to the right. */}
+      <ellipse cx="74" cy="132" rx="44" ry="7" fill={`url(#${id}w)`} />
+      <ellipse cx="62" cy="131" rx="34" ry="5" fill={`url(#${id}g)`} />
 
       <g className="art-sky">
         <circle className="art-planet" cx={planet.x} cy={planet.y} r="45" fill={`url(#${id}p)`} />

@@ -6,6 +6,7 @@
 // It counts recipes, never drinks: making something again adds nothing.
 // ============================================================================
 import { useMemo, useState } from 'react';
+import { DiceButton } from '../components/Dice';
 import { Empty, Icon, Page, Sheet, useSheet } from '../components/ui';
 import { CONSTELLATIONS, pathUpTo, starsAlong } from '../data/constellations';
 import { STYLE_LABELS, VERDICT_LABELS } from '../data/labels';
@@ -53,7 +54,7 @@ export function SkyPage() {
   const open = styles.find((s) => s.style === chosen);
 
   return (
-    <Page title="Your sky" back>
+    <Page title="Your sky" back actions={<DiceButton />}>
       <p className="lead">{total === 0 ? 'Each recipe you try lights a star.' : total === 1 ? '1 recipe tried.' : `${total} recipes tried.`}</p>
       <div className="sky">
         {styles.map(({ style, done, count }) => (
@@ -64,7 +65,7 @@ export function SkyPage() {
           </button>
         ))}
       </div>
-      {total === 0 && <Empty title="An empty sky" action={<a className="button primary" href="#/">Browse drinks</a>}>Open a drink and say what you thought of it, under “Have you tried it?”.</Empty>}
+      {total === 0 && <Empty title="An empty sky" action={<a className="button primary" href="#/all">Browse drinks</a>}>Open a drink and say what you thought of it, under “Have you tried it?”.</Empty>}
       <p className="small">One star for each recipe, however often you make it. Zero-proof drinks count the same.</p>
 
       {sheet.open && open && (

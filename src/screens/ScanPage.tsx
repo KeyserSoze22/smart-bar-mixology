@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
 import { Empty, Icon, Page, tintOf, toast } from '../components/ui';
 import { inSentence } from '../data/ingredients';
-import type { GarnishArt, IngredientId, Recipe } from '../data/types';
+import type { GarnishArt, IngredientId, Line, Recipe } from '../data/types';
 import { dropCameraPhotos, isNative, tap } from '../lib/device';
 import { guess, type Guess } from '../lib/guess';
 import { readMenu, type MenuDrink } from '../lib/menuText';
@@ -17,11 +17,16 @@ import { NotAPicture, readPhoto, type Progress } from '../lib/reader';
 import { listWords } from '../lib/steps';
 import { formatLine } from '../lib/units';
 import { go } from '../state/router';
-import { actions, useRecipes, useSettings } from '../state/store';
+import { actions, newName, useRecipes, useSettings } from '../state/store';
 import { startDraft } from './Editor';
 
 /** The last menu stays while the app is open, so Back from a recipe returns to it. */
 let lastText = '';
+/** Drink on a menu -> own recipe made from it, even if that was changed since. */
+const kept = new Map<string, string>();
+const parts = (lines: Line[]): string => lines.map((l) => l.id).sort().join();
+/** Two bars may use one name for different drinks, so the ingredients count too. */
+const keyOf = (drink: MenuDrink, result: Guess): string => `${drink.name}: ${parts(result.lines)}`;
 
 // --- Wording --------------------------------------------------------------------
 type Sure = 'Likely' | 'Good guess' | 'Rough guess';
@@ -61,30 +66,42 @@ function Preview({ picture }: { picture: HTMLCanvasElement }) {
 }
 
 // --- One drink --------------------------------------------------------------------
-function Result({ drink, result, savedAs, onSaved }: { drink: MenuDrink; result: Guess; savedAs?: string | undefined; onSaved: (id: string) => void }) {
+/** The app's own recipe, when the guess is exactly that. Then there is nothing to save. */
+const known = ({ how, plus, lines, like }: Guess): Recipe | undefined => (how === 'name' || (how === 'same' && !plus && lines.every((l) => like!.lines.some((x) => x.id === l.id))) ? like : undefined);
+
+/** Saves guesses as own recipes, which can be edited like any other. */
+function keep(found: { drink: MenuDrink; result: Guess }[]): void {
+  const made = found.flatMap(({ drink, result }) => {
+    const recipe = finishRecipe(draftOf(drink, result), result.lines);
+    if (!recipe) return [];
+    kept.set(keyOf(drink, result), recipe.id);
+    return [actions.saveRecipe(recipe)];
+  });
+  if (!made.length) return toast('Could not save this drink');
+  tap();
+  toast(made.length === 1 ? `Saved as ${made[0]!.name}` : `${made.length} drinks saved`, { label: 'Undo', run: () => made.forEach((r) => actions.deleteRecipe(r.id)) });
+}
+
+function Result({ drink, result, mine }: { drink: MenuDrink; result: Guess; mine: Recipe | undefined }) {
   const { units } = useSettings();
   const draft = draftOf(drink, result);
-  const sure = sureOf(result, drink.unknown.length);
-  /** Nothing to save when it is simply a recipe the app has. */
-  const ours = result.how === 'name' || (result.how === 'same' && !result.plus && result.lines.every((l) => result.like!.lines.some((x) => x.id === l.id))) ? result.like : undefined;
-  const save = () => {
-    const recipe = finishRecipe(draft, result.lines);
-    if (!recipe) return toast('Could not save this drink');
-    tap();
-    actions.saveRecipe(recipe);
-    onSaved(recipe.id);
-    toast(`${recipe.name} saved`);
+  const open = mine ?? known(result);
+  const edit = () => {
+    if (mine) return go(`/edit/${mine.id}`);
+    startDraft({ ...draft, name: newName(drink.name) }, (id) => kept.set(keyOf(drink, result), id));
+    go('/edit/new');
   };
+  const sure = sureOf(result, drink.unknown.length);
   return (
     <li style={tintOf(result.colors[Math.floor(result.colors.length / 2)]!)}>
       <DrinkArt glass={result.glass} ice={result.ice} colors={result.colors} art={draft.art} foam={draft.foam} rim={draft.rim} />
       <div>
-        <div className="result-head"><h3>{drink.name}</h3><span className="tag" data-sure={sure}>{sure}</span></div>
+        <div className="result-head"><h3>{drink.name}</h3><span className="tag" data-sure={sure}>{mine ? 'Saved' : sure}</span></div>
         <p className="amounts">{result.lines.map((l) => <span key={l.id}><b>{formatLine(l, units)}</b> {inSentence(l.id)}</span>)}</p>
         <p className="small"><Reason guess={result} />{drink.unknown.length > 0 && <> Not counted: {listWords(drink.unknown)}.</>}</p>
         <div className="inline">
-          {ours || savedAs ? <a className="button" href={`#/drink/${savedAs ?? ours!.id}`}>Open recipe</a> : <button type="button" className="button" onClick={save}><Icon name="plus" />Save</button>}
-          <button type="button" className="text-button" onClick={() => { startDraft(draft); go('/edit/new'); }}>Adjust</button>
+          {open ? <a className="button" href={`#/drink/${open.id}`}>Open recipe</a> : <button type="button" className="button primary" onClick={() => keep([{ drink, result }])}><Icon name="plus" />Save</button>}
+          <button type="button" className="button" onClick={edit}><Icon name="edit" />Edit</button>
         </div>
       </div>
     </li>
@@ -99,7 +116,6 @@ export default function ScanPage() {
   const [picture, setPicture] = useState<HTMLCanvasElement | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [problem, setProblem] = useState('');
-  const [saved, setSaved] = useState<Record<number, string>>({}); // place on the menu -> recipe
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const stop = useRef<AbortController | null>(null);
@@ -114,9 +130,13 @@ export default function ScanPage() {
     return result ? [{ drink, result }] : [];
   }), [text, recipes]);
 
+  /** The own recipe made from a drink on this menu, now or on an earlier visit. */
+  const mineOf = (drink: MenuDrink, result: Guess) =>
+    recipes.find((r) => r.custom && r.id === kept.get(keyOf(drink, result))) ?? recipes.find((r) => r.custom && [drink.name, `My ${drink.name}`].includes(r.name) && parts(r.lines) === parts(result.lines));
+  const fresh = results.filter(({ drink, result }) => !mineOf(drink, result) && !known(result));
+
   const restart = () => {
     setText('');
-    setSaved({});
     setTyping(false);
     setProblem('');
   };
@@ -153,7 +173,7 @@ export default function ScanPage() {
 
   const words = (
     <label className="field"><span>{typing ? 'The menu, one drink after another' : 'Fix the text'}</span>
-      <textarea className="menu-text" rows={typing ? 10 : 8} maxLength={8000} value={text} onChange={(e) => { setText(e.target.value); setSaved({}); }} placeholder={'Garden Party\ngin, elderflower, cucumber, lemon, soda'} spellCheck={false} />
+      <textarea className="menu-text" rows={typing ? 10 : 8} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Garden Party\ngin, elderflower, cucumber, lemon, soda'} spellCheck={false} />
     </label>
   );
   const buttons = (
@@ -191,9 +211,9 @@ export default function ScanPage() {
           {typing && words}
           {results.length > 0 && (
             <section>
-              <div className="section-head"><h2>{results.length === 1 ? '1 drink' : `${results.length} drinks`}</h2></div>
-              <p className="small">Menus rarely say how much of anything goes in, so these are starting points, not the bar’s own recipes. Taste and adjust.</p>
-              <ul className="results">{results.map(({ drink, result }, i) => <Result key={`${i}-${drink.name}`} drink={drink} result={result} savedAs={saved[i]} onSaved={(id) => setSaved({ ...saved, [i]: id })} />)}</ul>
+              <div className="section-head"><h2>{results.length === 1 ? '1 drink' : `${results.length} drinks`}</h2>{fresh.length > 1 && <button type="button" className="text-button" onClick={() => keep(fresh)}><Icon name="plus" />Save all{fresh.length < results.length && ` ${fresh.length} new`}</button>}</div>
+              <p className="small">Menus rarely say how much of anything goes in, so these are starting points, not the bar’s own recipes. Save one to keep it, or edit any amount.</p>
+              <ul className="results">{results.map(({ drink, result }, i) => <Result key={`${i}-${drink.name}`} drink={drink} result={result} mine={mineOf(drink, result)} />)}</ul>
             </section>
           )}
           {text && !results.length && <Empty title="No drinks found yet">{typing ? 'Write each drink’s name, then its ingredients on the next line.' : 'Check the text below. Each drink needs its name on one line and its ingredients on the next.'}</Empty>}

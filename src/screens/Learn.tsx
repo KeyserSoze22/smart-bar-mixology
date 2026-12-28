@@ -1,6 +1,7 @@
 // ============================================================================
 // LEARN: an index of guides, and one guide at a time
 // ============================================================================
+import { DiceButton } from '../components/Dice';
 import { Empty, Icon, Page } from '../components/ui';
 import { guidesFor } from '../data/guides';
 import { useSettings } from '../state/store';
@@ -9,7 +10,7 @@ export function Learn({ topic }: { topic: string }) {
   const guides = guidesFor(useSettings().show === 'zero');
   if (!topic) {
     return (
-      <Page title="Learn">
+      <Page title="Learn" actions={<DiceButton />}>
         <p className="lead">Short answers for when your hands are wet.</p>
         <ul className="guides">
           {guides.map((g) => (
@@ -22,7 +23,7 @@ export function Learn({ topic }: { topic: string }) {
   const guide = guides.find((g) => g.id === topic);
   if (!guide) return <Page title="Guide not found" back><Empty title="That guide is not here" action={<a className="button" href="#/learn">See all guides</a>}>It may have been renamed.</Empty></Page>;
   return (
-    <Page title={guide.title} back>
+    <Page title={guide.title} back actions={<DiceButton />}>
       <div className="entries">
         {guide.entries.map((e) => (
           <section key={e.title}>

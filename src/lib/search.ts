@@ -6,10 +6,10 @@
 // looks again and allows for typing mistakes.
 // ============================================================================
 import { ingredient } from '../data/ingredients';
-import { BASE_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from '../data/labels';
+import { BASE_LABELS, NEED_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from '../data/labels';
 import type { Base, Recipe, Style, Taste } from '../data/types';
 import { canBatch } from './batch';
-import { analyseRecipe, strengthBand, type StrengthBand } from './strength';
+import { analyseRecipe, STRENGTH_LABELS, strengthBand, type StrengthBand } from './strength';
 
 export const fold = (text: string): string =>
   text
@@ -62,13 +62,29 @@ export interface Filters {
   favourites: boolean;
   /** Only drinks the shelf can make right now. */
   ready: boolean;
+  /** Only own recipes. */
+  mine: boolean;
   sort: Sort;
 }
 
 export type Sort = 'name' | 'few' | 'light' | 'strong';
 export const SORT_LABELS: Record<Sort, string> = { name: 'A to Z', few: 'Fewest ingredients', light: 'Lightest first', strong: 'Strongest first' };
 
-export const NO_FILTERS: Filters = { text: '', base: null, style: null, taste: null, strength: null, need: null, favourites: false, ready: false, sort: 'name' };
+export const NO_FILTERS: Filters = { text: '', base: null, style: null, taste: null, strength: null, need: null, favourites: false, ready: false, mine: false, sort: 'name' };
+
+/** The filters behind one word in the address: a spirit, a style, a taste, "ready"... */
+export function startWith(word: string): Filters {
+  const own = (labels: object) => Object.hasOwn(labels, word);
+  if (word === 'ready') return { ...NO_FILTERS, ready: true };
+  if (word === 'mine') return { ...NO_FILTERS, mine: true };
+  if (word === 'favorites') return { ...NO_FILTERS, favourites: true };
+  if (own(BASE_LABELS)) return { ...NO_FILTERS, base: word as Base };
+  if (own(STYLE_LABELS)) return { ...NO_FILTERS, style: word as Style };
+  if (own(NEED_LABELS)) return { ...NO_FILTERS, need: word as Need };
+  if (own(TASTE_LABELS)) return { ...NO_FILTERS, taste: word as Taste };
+  if (own(STRENGTH_LABELS)) return { ...NO_FILTERS, strength: word as StrengthBand };
+  return NO_FILTERS;
+}
 
 const NEEDS: Record<Need, (recipe: Recipe) => boolean> = {
   // Sugar, water and optional extras do not count.
@@ -97,6 +113,7 @@ function passes(recipe: Recipe, filters: Filters, favourites: ReadonlySet<string
   if (filters.strength && strengthBand(alcohol(recipe)) !== filters.strength) return false;
   if (filters.need && !NEEDS[filters.need](recipe)) return false;
   if (filters.ready && !ready.has(recipe.id)) return false;
+  if (filters.mine && !recipe.custom) return false;
   return !(filters.favourites && !favourites.has(recipe.id));
 }
 

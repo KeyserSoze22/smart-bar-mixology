@@ -7,7 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import jsQR from 'jsqr';
 import sharp from 'sharp';
 import type { Locator, Page } from '@playwright/test';
-import { expect, KEY, open, test } from './helpers';
+import { expect, HOME, KEY, open, test } from './helpers';
 
 const ZERO_KEY = 'smart-bar-zero-v1';
 const saved = (page: Page, key = KEY) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key);
@@ -90,7 +90,7 @@ test('a damaged code explains itself', async ({ page }) => {
 test('asks for drinks before it makes a code, and refuses one that is too full', async ({ page }) => {
   await open(page, 'party');
   await expect(page.getByText('Choose the drinks first')).toBeVisible();
-  const ids = await page.goto('./#/').then(() => page.locator('.card a').evaluateAll((links) => links.slice(0, 80).map((a) => a.getAttribute('href')!.slice(8))));
+  const ids = await page.goto('./#/all').then(() => page.locator('.index-rows a').evaluateAll((links) => links.slice(0, 80).map((a) => a.getAttribute('href')!.slice(8))));
   await page.evaluate(([key, list]) => { const data = JSON.parse(localStorage.getItem(key as string)!); data.menu = (list as string[]).map((id) => ({ id, servings: 1 })); localStorage.setItem(key as string, JSON.stringify(data)); }, [KEY, ids] as const);
   await page.goto('./#/party');
   await page.reload();
@@ -140,10 +140,11 @@ test('prices bottles from the shelf', async ({ page }) => {
 // --- Smart Bar Zero ---------------------------------------------------------
 test('Smart Bar Zero has no age question and no alcohol', async ({ page }) => {
   await page.goto('./zero/');
-  await expect(page).toHaveTitle('Drinks | Smart Bar Zero');
-  await expect(page.getByRole('heading', { name: 'All 40 drinks' })).toBeVisible();
+  await expect(page).toHaveTitle('Smart Bar Zero');
+  await expect(page.getByRole('link', { name: 'See all 40 drinks, A to Z' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Lab' })).toHaveCount(0);
   // Only filters that lead somewhere.
+  await page.getByRole('link', { name: 'See all 40 drinks, A to Z' }).click();
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sours', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Stirred and strong|Smoky/ })).toHaveCount(0);
@@ -160,9 +161,9 @@ test('Smart Bar Zero has no age question and no alcohol', async ({ page }) => {
 test('neither saved data nor a backup can switch alcohol on in Smart Bar Zero', async ({ page }) => {
   await page.addInitScript(([key]) => localStorage.setItem(key!, JSON.stringify({ version: 1, settings: { show: 'all' } })), [ZERO_KEY]);
   await page.goto('./zero/');
-  await expect(page.getByRole('heading', { name: 'All 40 drinks' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'See all 40 drinks, A to Z' })).toBeVisible();
   await page.goto('./zero/#/lab');
-  await expect(page.getByRole('heading', { name: 'Drinks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: HOME, level: 1 })).toBeVisible();
 
   // A backup from the other app, edited to claim that a gin drink has no alcohol.
   const recipe = (id: string, name: string, ingredient: string) => ({ id, name, base: 'none', lines: [{ id: ingredient, amount: 2, unit: 'oz' }] });
@@ -170,7 +171,7 @@ test('neither saved data nor a backup can switch alcohol on in Smart Bar Zero', 
   await page.goto('./zero/#/settings');
   await page.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
   await page.goto('./zero/#/');
-  await expect(page.getByRole('heading', { name: 'All 41 drinks' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'See all 41 drinks, A to Z' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'House Tea' })).toBeVisible();
   await page.goto('./zero/#/bar');
   await page.getByRole('button', { name: /^My shelf/ }).click();
@@ -192,9 +193,9 @@ test('the two apps keep separate data and both work offline', async ({ page, con
 
   await context.setOffline(true);
   await page.goto('./zero/');
-  await expect(page.getByRole('heading', { name: 'All 40 drinks' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'See all 40 drinks, A to Z' })).toBeVisible();
   await page.goto('./');
-  await expect(page.getByRole('heading', { name: /^All 20\d drinks$/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^See all 20\d drinks/ })).toBeVisible();
 });
 
 // --- Accessibility ----------------------------------------------------------

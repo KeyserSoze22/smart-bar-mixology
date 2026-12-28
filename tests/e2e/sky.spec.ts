@@ -4,7 +4,8 @@
 // version arrives or a screen crashes.
 // ============================================================================
 import { readFile } from 'node:fs/promises';
-import { expect, KEY, open, test } from './helpers';
+import sharp from 'sharp';
+import { expect, HOME, KEY, open, test } from './helpers';
 
 test('a recipe you try lights a star, and stays after a reload', async ({ page }) => {
   await open(page, 'drink/negroni');
@@ -33,19 +34,20 @@ test('a recipe you try lights a star, and stays after a reload', async ({ page }
 });
 
 test('a random drink respects the filters, and Back returns to the list', async ({ page }) => {
-  await open(page);
+  await open(page, 'all');
   await page.getByRole('group', { name: 'Base' }).getByRole('button', { name: 'Zero-proof' }).click();
   await page.getByRole('button', { name: 'Surprise me' }).click();
   await expect(page.locator('.stats')).toContainText('None');
   await expect(page.locator('.warp')).toHaveCount(0); // the animation cleans up after itself
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Drinks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'All drinks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zero-proof' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the icon shortcut opens a random drink without trapping Back', async ({ page }) => {
   await open(page, 'list');
   await page.evaluate(() => { location.hash = '/random'; });
-  await expect(page).toHaveURL(/#\/drink\//);
+  await expect(page).toHaveURL(/#\/random\/./);
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'List', level: 1 })).toBeVisible();
 });
@@ -55,7 +57,7 @@ test('no warp for people who prefer less motion', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Surprise me' }).click();
   expect(await page.locator('.warp').count()).toBe(0);
-  await expect(page).toHaveURL(/#\/drink\//);
+  await expect(page).toHaveURL(/#\/random\/./);
 });
 
 test('draws a recipe as a picture and saves it', async ({ page }) => {
@@ -65,21 +67,15 @@ test('draws a recipe as a picture and saves it', async ({ page }) => {
   await page.getByRole('button', { name: 'Share recipe' }).click();
   const picture = page.getByRole('img', { name: 'Picture of the Zombie recipe' });
   await expect(picture).toBeVisible();
-  // The drink itself must be in it: the middle of the glass is not the dark sky.
-  const middle = await picture.evaluate(async (img: HTMLImageElement) => {
-    await img.decode();
-    const canvas = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
-    const pen = canvas.getContext('2d')!;
-    pen.drawImage(img, 0, 0);
-    return { size: [img.naturalWidth, img.naturalHeight], color: [...pen.getImageData(540, 400, 1, 1).data] };
-  });
-  expect(middle.size).toEqual([1080, 1350]);
-  expect(Math.max(...middle.color.slice(0, 3))).toBeGreaterThan(110);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save picture' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('zombie.png');
-  expect((await readFile(await file.path())).subarray(1, 4).toString()).toBe('PNG');
+  // Judged from the file people send. The drink must be in it: the middle of the glass is not the dark sky.
+  const saved = sharp(await file.path());
+  expect(await saved.metadata()).toMatchObject({ format: 'png', width: 1080, height: 1350 });
+  const middle = await saved.extract({ left: 540, top: 400, width: 1, height: 1 }).removeAlpha().raw().toBuffer();
+  expect(Math.max(...middle), `middle of the picture: ${[...middle]}`).toBeGreaterThan(110);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
@@ -126,7 +122,7 @@ test('a crash offers a backup and a way back in', async ({ page, problems }) => 
   await page.getByRole('button', { name: 'Save a backup' }).click();
   expect(await readFile(await (await download).path(), 'utf8')).toContain('my-test');
   await page.getByRole('button', { name: 'Open the app again' }).click();
-  await expect(page.getByRole('heading', { name: 'Drinks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: HOME, level: 1 })).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toContain('my-test');
   expect(problems.every((p) => p.includes('broken on purpose')), problems.join('\n')).toBe(true);
   problems.length = 0; // these errors were the point of the test

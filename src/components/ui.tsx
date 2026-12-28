@@ -17,7 +17,8 @@ import { DrinkArt } from './DrinkArt';
 // --- Icons ------------------------------------------------------------------
 /** Line icons on a 24 px grid. Each is one path, drawn in the text colour. */
 const ICONS = {
-  drinks: 'M5 4h14l-7 8.5L5 4ZM12 12.5V20M8 20h8M15.5 8h-7',
+  home: 'M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5.5h4V20',
+  grid: 'M5 5h5.5v5.5H5zM13.5 5H19v5.5h-5.5zM5 13.5h5.5V19H5zM13.5 13.5H19V19h-5.5z',
   bar: 'M9 3h3v4l1.5 2.5V20H7.5V9.5L9 7V3ZM7.5 13h6M16.5 12h3.5l-.6 8h-2.3l-.6-8Z',
   lab: 'M9.5 3h5M10.5 3v6L5 18.5A1.7 1.7 0 0 0 6.5 21h11a1.7 1.7 0 0 0 1.5-2.5L13.5 9V3M8 14.5h8',
   list: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 1.5-2M4 12l1 1 1.5-2M4 18l1 1 1.5-2',
@@ -41,6 +42,7 @@ const ICONS = {
   trash: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7',
   print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7v-6Z',
   dice: 'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01',
+  history: 'M12 8v4.5l3 1.5M4.5 12a7.5 7.5 0 1 0 2.2-5.3M6.7 3v3.7h3.7',
   copy: 'M9 9h10v11H9zM15 9V4H5v11h4',
   tag: 'M4 4h8l8.5 8.5-8 8L4 12V4ZM8.5 8.5h.01',
   camera: 'M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 16.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4',
@@ -62,10 +64,10 @@ export const IconButton = ({ icon, label, onClick, pressed, filled }: { icon: Ic
 );
 
 // --- Page frame -------------------------------------------------------------
-export function Page({ title, back, actions: buttons, children, className }: { title: string; back?: boolean; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Page({ title, home, back, actions: buttons, children, className }: { title: string; home?: boolean; back?: boolean; actions?: ReactNode; children: ReactNode; className?: string }) {
   useEffect(() => {
-    document.title = `${title} | ${APP_NAME}`;
-  }, [title]);
+    document.title = home ? APP_NAME : `${title} | ${APP_NAME}`;
+  }, [title, home]);
   return (
     <main id="main" className={`page ${className ?? ''}`} tabIndex={-1}>
       <header className="page-head">
@@ -284,19 +286,21 @@ export function StepTimer({ seconds, motion, onDone }: { seconds: number; motion
 export const tintOf = (color: string) => ({ '--drink': color, '--glow': glow(color) }) as React.CSSProperties;
 export const tint = (recipe: Recipe) => tintOf(recipe.colors[Math.floor(recipe.colors.length / 2)]!);
 
+/** How strong it is. Where every drink is alcohol-free, the taste says more. */
+export const inShort = (recipe: Recipe, zero: boolean): string =>
+  (zero && recipe.taste.slice(0, 2).map((t, i) => (i ? TASTE_LABELS[t].toLowerCase() : TASTE_LABELS[t])).join(', ')) || STRENGTH_LABELS[strengthBand(analyseRecipe(recipe).alcoholGrams)];
+
 export function DrinkCard({ recipe, note, ready }: { recipe: Recipe; note?: string; ready?: boolean }) {
   const { favourites, settings } = useSaved();
   const analysis = analyseRecipe(recipe);
   const favourite = favourites.includes(recipe.id);
-  // With only alcohol-free drinks on show, the taste says more than "Alcohol-free" on every card.
-  const tastes = settings.show === 'zero' && recipe.taste.slice(0, 2).map((t, i) => (i ? TASTE_LABELS[t].toLowerCase() : TASTE_LABELS[t])).join(', ');
   return (
     <article className="card" style={tint(recipe)}>
       <a href={`#/drink/${recipe.id}`}>
         {ready && <span className="card-ready" title="You have everything for this"><Icon name="check" /><span className="hidden">Ready to make: </span></span>}
         <DrinkArt {...recipe} />
         <h3>{recipe.name}</h3>
-        <p>{note ?? (tastes || STRENGTH_LABELS[strengthBand(analysis.alcoholGrams)])}</p>
+        <p>{note ?? inShort(recipe, settings.show === 'zero')}</p>
         <RatioBar analysis={analysis} units={settings.units} />
       </a>
       <button type="button" className="card-star" aria-pressed={favourite} aria-label={`Favorite ${recipe.name}`} onClick={() => { tap(); actions.toggleFavourite(recipe.id); }}>

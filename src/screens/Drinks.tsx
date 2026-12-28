@@ -1,27 +1,23 @@
 // ============================================================================
-// DRINKS: search, filters, the drink of the day and the full list
+// DRINKS: search, filters and the full list
+// The same screen twice. At #/all it is the index of every drink. At #/ the list makes
+// room for the home page (Home.tsx) until something is typed, so searching starts
+// right there and the keyboard stays open.
 // ============================================================================
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DrinkArt } from '../components/DrinkArt';
-import { DrinkGrid, Empty, Icon, IconButton, Page, RatioBar, Sheet, tint, useSheet } from '../components/ui';
+import { DiceButton, type Source } from '../components/Dice';
+import { DrinkIndex } from '../components/DrinkIndex';
+import { DrinkGrid, Empty, Icon, IconButton, Page, Sheet, useSheet } from '../components/ui';
 import { BASE_LABELS, NEED_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from '../data/labels';
-import type { Base, Recipe, Style, Taste } from '../data/types';
-import { closest, filterRecipes, NO_FILTERS, SORT_LABELS, type Filters, type Sort } from '../lib/search';
-import { analyseRecipe, STRENGTH_LABELS, type StrengthBand } from '../lib/strength';
-import { go } from '../state/router';
-import { tap } from '../lib/device';
-import { warp } from '../lib/motion';
+import type { Base, Style, Taste } from '../data/types';
+import { closest, filterRecipes, NO_FILTERS, SORT_LABELS, startWith, type Filters, type Sort } from '../lib/search';
+import { STRENGTH_LABELS, type StrengthBand } from '../lib/strength';
+import { go, place } from '../state/router';
 import { actions, useReady, useRecipes, useSaved, useSetOf } from '../state/store';
+import { greeting, Home } from './Home';
 
-/** Filters outlive the screen, so coming back from a recipe keeps them. */
-let remembered: Filters = NO_FILTERS;
-
-/** The same drink all day, moving through the list without obvious order. */
-function drinkOfTheDay(recipes: Recipe[]): Recipe | undefined {
-  const now = new Date();
-  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
-  return recipes[(day * 61) % recipes.length];
-}
+/** Filters belong to a visit: Back returns to them, opening the list again starts fresh. */
+const kept = new Map<string, Filters>();
 
 function Chips<T extends string>({ label, labels, value, onChange }: { label: string; labels: Partial<Record<T, string>>; value: T | null; onChange: (value: T | null) => void }) {
   return (
@@ -36,11 +32,13 @@ function Chips<T extends string>({ label, labels, value, onChange }: { label: st
   );
 }
 
-export function Drinks() {
+/** `start` is a word from the address, such as "gin" in #/all/gin. */
+export function Drinks({ home = false, start = '' }: { home?: boolean; start?: string }) {
   const recipes = useRecipes();
   const saved = useSaved();
   const favourites = useSetOf(saved.favourites);
-  const [filters, setFilters] = useState(remembered);
+  const [visit] = useState(place);
+  const [filters, setFilters] = useState(() => kept.get(visit) ?? startWith(start));
   const ready = useReady();
   const sheet = useSheet();
   const box = useRef<HTMLInputElement>(null);
@@ -58,8 +56,9 @@ export function Drinks() {
   }, []);
 
   const change = (patch: Partial<Filters>) => {
-    remembered = { ...filters, ...patch };
-    setFilters(remembered);
+    const next = { ...filters, ...patch };
+    kept.set(visit, next);
+    setFilters(next);
   };
   const exact = useMemo(() => filterRecipes(recipes, filters, favourites, ready), [recipes, filters, favourites, ready]);
   const near = useMemo(() => (exact.length || !filters.text.trim() ? [] : closest(recipes, filters, favourites, ready)), [exact, recipes, filters, favourites, ready]);
@@ -72,19 +71,14 @@ export function Drinks() {
     ...(filters.strength ? [[STRENGTH_LABELS[filters.strength], { strength: null }] as [string, Partial<Filters>]] : []),
     ...(filters.sort !== 'name' ? [[SORT_LABELS[filters.sort], { sort: 'name' }] as [string, Partial<Filters>]] : []),
   ];
-  const filtering = chosen.length > 0 || Boolean(filters.text.trim() || filters.base || filters.favourites || filters.ready);
-  const recent = saved.recent.flatMap((id) => recipes.find((r) => r.id === id) ?? []).slice(0, 6);
+  const filtering = chosen.length > 0 || Boolean(filters.text.trim() || filters.base || filters.favourites || filters.ready || filters.mine);
+  const listing = !home || filtering;
+  const cards = saved.settings.view === 'cards';
   const count = `${found.length} ${found.length === 1 ? 'drink' : 'drinks'}`;
-  const today = drinkOfTheDay(recipes);
 
-  /** A random drink from the ones listed, so filters still count. */
-  const surprise = () => {
-    tap();
-    const pick = found[Math.floor(Math.random() * found.length)];
-    if (!pick) return;
-    warp();
-    go(`/drink/${pick.id}`);
-  };
+  /** With filters on, random drinks come from what they show. */
+  const words = [filters.text.trim() && `“${filters.text.trim()}”`, filters.ready && 'can make', filters.favourites && 'favorites', filters.mine && 'my recipes', filters.base && BASE_LABELS[filters.base], ...chosen.filter(([, off]) => !('sort' in off)).map(([label]) => label)].filter(Boolean).join(', ');
+  const listed: Source | undefined = words && found.length ? { ids: new Set(found.map((r) => r.id)), label: words } : undefined;
 
   // Only offer choices that have something to show: zero-proof mode has one base and nothing smoky.
   const bases = Object.fromEntries((Object.entries(BASE_LABELS) as [Base, string][]).filter(([id]) => recipes.some((r) => r.base === id))) as Partial<Record<Base, string>>;
@@ -93,27 +87,38 @@ export function Drinks() {
 
   return (
     <Page
-      title="Drinks"
+      title={home ? greeting() : 'All drinks'}
+      home={home}
+      back={!home}
       actions={
-        <>
-          {saved.settings.show !== 'zero' && <IconButton icon="camera" label="Read a menu" onClick={() => go('/scan')} />}
-          <IconButton icon="dice" label="Surprise me" onClick={surprise} />
-          <IconButton icon="spark" label="Your sky" onClick={() => go('/sky')} />
-          <span className="only-narrow"><IconButton icon="settings" label="Settings" onClick={() => go('/settings')} /></span>
-        </>
+        listing ? (
+          <>
+            <IconButton icon={cards ? 'list' : 'grid'} label={cards ? 'Show as a list' : 'Show as cards'} onClick={() => actions.set({ view: cards ? 'list' : 'cards' })} />
+            <DiceButton from={listed} />
+          </>
+        ) : (
+          <>
+            <IconButton icon="spark" label="Your sky" onClick={() => go('/sky')} />
+            <span className="only-narrow"><IconButton icon="settings" label="Settings" onClick={() => go('/settings')} /></span>
+          </>
+        )
       }
     >
       <div className="search">
         <Icon name="search" />
         <input ref={box} type="search" value={filters.text} onChange={(e) => change({ text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} placeholder="Drink or ingredient" aria-label="Search drinks or ingredients" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
-        <button type="button" className="filter-button" aria-haspopup="dialog" onClick={sheet.show}>
-          <Icon name="filter" />Filters{chosen.length > 0 && <b className="badge" key={chosen.length}>{chosen.length}</b>}
-        </button>
+        {listing ? (
+          <button type="button" className="filter-button" aria-haspopup="dialog" onClick={sheet.show}>
+            <Icon name="filter" />Filters{chosen.length > 0 && <b className="badge" key={chosen.length}>{chosen.length}</b>}
+          </button>
+        ) : <a className="filter-button" href="#/all">All {recipes.length}</a>}
       </div>
 
+      {listing ? <>
       <div className="scroller" role="group" aria-label="Base">
         {ready.size > 0 && <button type="button" className="chip" aria-pressed={filters.ready} onClick={() => change({ ready: !filters.ready })}><Icon name="check" />Can make</button>}
         <button type="button" className="chip" aria-pressed={filters.favourites} onClick={() => change({ favourites: !filters.favourites })}><Icon name="star" filled={filters.favourites} />Favorites</button>
+        {recipes.some((r) => r.custom) && <button type="button" className="chip" aria-pressed={filters.mine} onClick={() => change({ mine: !filters.mine })}><Icon name="edit" />Mine</button>}
         {Object.keys(bases).length > 1 && (Object.entries(bases) as [Base, string][]).map(([id, name]) => (
           <button key={id} type="button" className="chip" aria-pressed={filters.base === id} onClick={() => change({ base: filters.base === id ? null : id })}>{name}</button>
         ))}
@@ -142,44 +147,18 @@ export function Drinks() {
         </Sheet>
       )}
 
-      {!filtering && today && (
-        <a className="today" href={`#/drink/${today.id}`} style={tint(today)}>
-          <DrinkArt {...today} orbit />
-          <div>
-            <p className="kicker">Drink of the day</p>
-            <h2>{today.name}</h2>
-            <p>{today.blurb}</p>
-            <RatioBar analysis={analyseRecipe(today)} units={saved.settings.units} />
-          </div>
-        </a>
-      )}
-
-      {!filtering && saved.settings.hint && saved.have.length === 0 && (
-        <div className="hint">
-          <Icon name="bar" />
-          <a href="#/bar"><b>What can you make tonight?</b><small>Tick what you have and find out.</small></a>
-          <IconButton icon="close" label="Hide this tip" onClick={() => actions.set({ hint: false })} />
-        </div>
-      )}
-
-      {!filtering && recent.length > 1 && (
-        <section>
-          <h2>Recent</h2>
-          <div className="scroller">{recent.map((r) => <a key={r.id} className="recent" href={`#/drink/${r.id}`} style={tint(r)}><DrinkArt {...r} crop /><span>{r.name}</span></a>)}</div>
-        </section>
-      )}
-
       <div className="section-head">
-        <h2 aria-live="polite">{near.length ? `Closest to “${filters.text.trim()}”` : filtering ? count : `All ${count}`}</h2>
+        <h2 aria-live="polite">{near.length ? `Closest to “${filters.text.trim()}”` : count}</h2>
         {filtering ? <button type="button" className="text-button" onClick={() => change(NO_FILTERS)}>Clear</button> : <a className="text-button" href="#/edit"><Icon name="plus" />Add your own</a>}
       </div>
       {found.length ? (
-        <DrinkGrid recipes={found} mark />
+        cards ? <DrinkGrid recipes={found} mark /> : <DrinkIndex recipes={found} letters={filters.sort === 'name' && !filters.text.trim() && found.length > 12} />
       ) : filters.favourites && !favourites.size ? (
         <Empty title="No favorites yet">Tap the star on any drink to keep it here.</Empty>
       ) : (
         <Empty title="Nothing matches" action={<button type="button" className="button" onClick={() => change(NO_FILTERS)}>Clear filters</button>}>Try fewer words, or search for a single ingredient.</Empty>
       )}
+      </> : <Home recipes={recipes} />}
     </Page>
   );
 }

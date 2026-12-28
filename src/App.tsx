@@ -2,12 +2,13 @@
 // APP SHELL
 // Navigation, theme, the first-run age question, and choosing the screen.
 // ============================================================================
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { useDice } from './components/Dice';
 import { DrinkArt } from './components/DrinkArt';
 import { APP_NAME, ZERO_EDITION } from './lib/edition';
 import { Icon, Toast, toast, type IconName } from './components/ui';
 import { keepScreenOn, matchStatusBar, onNewVersion } from './lib/device';
-import { prefersLessMotion, warp } from './lib/motion';
+import { prefersLessMotion } from './lib/motion';
 import { skyAt } from './lib/sky';
 import { Drinks } from './screens/Drinks';
 import { Editor } from './screens/Editor';
@@ -20,14 +21,14 @@ import { PartyPage } from './screens/PartyPage';
 import { RecipePage } from './screens/RecipePage';
 import { SettingsPage } from './screens/SettingsPage';
 import { SkyPage } from './screens/SkyPage';
-import { useRoute, useScrollMemory, type Route } from './state/router';
-import { actions, useRecipes, useSaved } from './state/store';
+import { useRoute, useScrollMemory, type Route, swap } from './state/router';
+import { actions, useSaved } from './state/store';
 
 /** Loaded when it is opened. Smart Bar Zero does not have it: menus are mostly alcohol. */
 const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage'));
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
-  { screen: '', label: 'Drinks', icon: 'drinks' },
+  { screen: '', label: 'Home', icon: 'home' },
   { screen: 'bar', label: 'My bar', icon: 'bar' },
   { screen: 'lab', label: 'Lab', icon: 'lab' },
   { screen: 'list', label: 'List', icon: 'list' },
@@ -38,10 +39,12 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
   switch (screen) {
     case 'drink':
       return <RecipePage key={param} id={param} />;
+    case 'all':
+      return <Drinks key={param} start={param} />;
     case 'bar':
       return <MyBar />;
     case 'lab':
-      return __ZERO_EDITION__ || zero ? <Drinks /> : <Lab />;
+      return __ZERO_EDITION__ || zero ? <Drinks home /> : <Lab />;
     case 'list':
       return <List />;
     case 'learn':
@@ -51,28 +54,29 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'sky':
       return <SkyPage />;
     case 'scan':
-      return ScanPage && !zero ? <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">Read a menu</h1></main>}><ScanPage /></Suspense> : <Drinks />;
+      return ScanPage && !zero ? <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">Read a menu</h1></main>}><ScanPage /></Suspense> : <Drinks home />;
     case 'party':
       return <PartyPage />;
     case 'menu':
       return <MenuPage key={raw} code={raw} />;
     case 'random':
-      return <RandomDrink />;
+      return param ? <RecipePage key={param} id={param} random /> : <RandomDrink />;
     case 'settings':
       return <SettingsPage />;
     default:
-      return <Drinks />;
+      return <Drinks home />;
   }
 }
 
 /** Opened from the app icon's shortcut. Takes its own place in the history, so Back works. */
 function RandomDrink() {
-  const recipes = useRecipes();
+  const roll = useDice({});
+  const rolled = useRef(false);
   useEffect(() => {
-    const pick = recipes[Math.floor(Math.random() * recipes.length)];
-    warp();
-    window.location.replace(pick ? `#/drink/${pick.id}` : '#/');
-  }, [recipes]);
+    if (rolled.current) return;
+    rolled.current = true;
+    roll(swap);
+  }, [roll]);
   return <main id="main" className="page" aria-busy="true"><h1 className="hidden">Picking a drink</h1></main>;
 }
 
@@ -122,13 +126,13 @@ export function App() {
   useEffect(() => onNewVersion(() => toast('A new version is ready', { label: 'Reload', run: () => window.location.reload() })), []);
 
   // The screen only stays on while a recipe is open.
-  useEffect(() => keepScreenOn(settings.keepAwake && ['drink', 'party'].includes(route.screen)), [settings.keepAwake, route.screen]);
+  useEffect(() => keepScreenOn(settings.keepAwake && ['drink', 'random', 'party'].includes(route.screen)), [settings.keepAwake, route.screen]);
 
   if (settings.show === null) return <AgeQuestion invited={route.screen === 'menu'} />;
 
   const zero = settings.show === 'zero';
-  // A recipe belongs to the Drinks tab, so that tab stays lit.
-  const active = ['drink', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
+  // A recipe belongs to the Home tab, so that tab stays lit.
+  const active = ['all', 'drink', 'random', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>

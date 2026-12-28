@@ -33,10 +33,13 @@ function slideIn(steps: number): void {
 /**
  * Stars streak past while a random drink opens. The new screen is already there
  * underneath, so a slow phone never waits for the animation. Call it just before
- * changing the address.
- */
+ * changing the address. */
+let landing: ReturnType<typeof setTimeout> | undefined;
 export function warp(): void {
   if (prefersLessMotion() || document.visibilityState === 'hidden') return;
+  // Tapping faster than the stars fly starts the jump over.
+  clearTimeout(landing);
+  document.querySelector('.warp')?.remove();
   const sky = document.createElement('div');
   sky.className = 'warp';
   sky.ariaHidden = 'true';
@@ -50,16 +53,16 @@ export function warp(): void {
   }
   document.body.append(sky);
   root.dataset.warp = 'true';
-  setTimeout(() => {
+  landing = setTimeout(() => {
     sky.remove();
     delete root.dataset.warp;
   }, 900);
 }
 
 /** The drink an address shows, if it shows one. */
-const drinkIn = (address: string): string | undefined => /^#\/drink\/([^/]+)$/.exec(address)?.[1];
-/** Tabs are level 0; recipes, guides and forms sit one level deeper. */
-const depth = (address: string): number => (/^#\/(drink|edit|settings|sky|party|menu|scan|learn\/.)/.test(address) ? 1 : 0);
+const drinkIn = (address: string): string | undefined => /^#\/(?:drink|random)\/([^/]+)$/.exec(address)?.[1];
+/** Tabs are level 0, the list of all drinks lies just below, and recipes, guides and forms sit one level deeper. */
+const depth = (address: string): number => (address.startsWith('#/all') ? 0.5 : /^#\/(drink|random|edit|settings|sky|party|menu|scan|learn\/.)/.test(address) ? 1 : 0);
 
 /** The picture on a visible card for this drink, preferring the one tapped. */
 function cardArt(drink: string | undefined): SVGElement | null {
@@ -75,11 +78,26 @@ function cardArt(drink: string | undefined): SVGElement | null {
 
 const heroArt = (): SVGElement | null => document.querySelector<SVGElement>('.recipe .hero .art');
 
+const isRandom = (address: string): boolean => address.startsWith('#/random/');
+/** Going back in the deck: the card from before comes in from the side it left to. */
+function dealBack(): void {
+  document.getElementById('main')?.animate?.([{ transform: 'perspective(1400px) translateX(-110%) rotateY(16deg) rotate(-7deg)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+}
+
 /** Runs `update`, which must draw the new screen before it returns. */
 export function changeScreen(from: string, to: string, update: () => void): void {
   const steps = depth(to) - depth(from);
   root.dataset.nav = steps > 0 ? 'forward' : steps < 0 ? 'back' : 'across';
   delete root.dataset.shared;
+  const swiped = Boolean(root.dataset.deck); // see Deck.tsx: the card has already left the screen
+  delete root.dataset.deck;
+  if (swiped || (isRandom(from) && isRandom(to) && !prefersLessMotion())) {
+    root.dataset.nav = 'deck';
+    root.dataset.shared = 'true'; // the drink is not poured again
+    update();
+    if (!swiped) dealBack();
+    return;
+  }
   // The warp covers the change, so the screen underneath just switches.
   if (prefersLessMotion() || document.visibilityState === 'hidden' || root.dataset.warp) return update();
   if (isWebKit || !document.startViewTransition) {

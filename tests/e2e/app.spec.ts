@@ -2,15 +2,15 @@
 // MAIN JOURNEYS: what people actually do, start to finish
 // ============================================================================
 import { readFileSync } from 'node:fs';
-import { expect, open, tab, test } from './helpers';
+import { expect, HOME, open, tab, test } from './helpers';
 
 test('asks about age once, and "no" opens zero-proof mode', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'No, show zero-proof drinks' }).click();
-  await expect(page.getByRole('heading', { name: /^All \d+ drinks$/ })).toBeVisible();
-  // Cards show the taste, because "Alcohol-free" would be true of every one.
-  await expect(page.locator('.card')).toHaveCount(40);
-  await expect(page.locator('.card p').filter({ hasText: /Alcohol-free|Light|Medium|Strong/ })).toHaveCount(0);
+  await page.getByRole('link', { name: /^See all \d+ drinks, A to Z$/ }).click();
+  // The list shows the taste, because "Alcohol-free" would be true of every one.
+  await expect(page.locator('.index-rows a')).toHaveCount(40);
+  await expect(page.locator('.index-rows small').filter({ hasText: /Alcohol-free|Light|Medium|Strong/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Lab' })).toHaveCount(0);
   // A direct link to an alcoholic drink stays hidden too.
   await page.goto('./#/drink/negroni');
@@ -20,12 +20,12 @@ test('asks about age once, and "no" opens zero-proof mode', async ({ page }) => 
 });
 
 test('finds a drink by name, ingredient and filter', async ({ page }) => {
-  await open(page);
+  await open(page, 'all');
   const search = page.getByRole('searchbox');
   await search.fill('negroni');
-  await expect(page.getByRole('heading', { name: 'Negroni', exact: true })).toBeVisible();
+  await expect(page.locator('.index-rows b').first()).toHaveText('Negroni');
   await search.fill('mezcal');
-  await expect(page.locator('.card').first()).toBeVisible();
+  await expect(page.locator('.index-rows a').first()).toBeVisible();
   await search.fill('zzzz');
   await expect(page.getByText('Nothing matches')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
@@ -35,8 +35,7 @@ test('finds a drink by name, ingredient and filter', async ({ page }) => {
   await page.getByRole('button', { name: /^Show \d+ drinks$/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Remove Three ingredients or fewer' })).toBeVisible();
-  await expect(page.locator('.card').first()).toBeVisible();
-  await page.locator('.card a').first().click();
+  await page.locator('.index-rows a').first().click();
   await expect(page.getByRole('heading', { name: 'Ingredients' })).toBeVisible();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Gin', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -104,11 +103,11 @@ test('turns a ratio into a saved recipe, then edits and deletes it', async ({ pa
   await page.getByRole('button', { name: /^Save/ }).click();
   await expect(page.getByRole('heading', { name: 'Porch Lamp', level: 1 })).toBeVisible();
   await page.getByRole('button', { name: 'Delete' }).click();
-  await expect(page.getByRole('heading', { name: 'Drinks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: HOME, level: 1 })).toBeVisible();
   await page.getByRole('searchbox').fill('Porch Lamp');
-  await expect(page.getByRole('heading', { name: 'Porch Lamp' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Porch Lamp' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('heading', { name: 'Porch Lamp' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Porch Lamp' })).toBeVisible();
 });
 
 test('writes a recipe by hand in milliliters, with soda added last', async ({ page }) => {
@@ -140,35 +139,36 @@ test('saves a backup and restores it', async ({ page }) => {
   await expect(page.getByText('That file is not a Smart Bar backup')).toBeVisible();
   await chooser.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(backup.replace('negroni', 'daiquiri')) });
   await expect(page.getByText('Backup restored')).toBeVisible();
-  await page.goto('./#/');
+  await page.goto('./#/all');
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
-  await expect(page.locator('.card h3')).toHaveText(['Daiquiri']);
+  await expect(page.locator('.index-rows b')).toHaveText(['Daiquiri']);
 });
 
 test('the back button closes the filter sheet, not the screen', async ({ page }) => {
   await open(page, 'learn');
-  await tab(page, 'Drinks').click();
+  await tab(page, 'Home').click();
+  await page.getByRole('link', { name: /^All \d+$/ }).click();
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Drinks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'All drinks', level: 1 })).toBeVisible();
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Drinks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'All drinks', level: 1 })).toBeVisible();
 });
 
 test('forgives a misspelled drink', async ({ page }) => {
   await open(page);
   await page.getByRole('searchbox').fill('margharita');
   await expect(page.getByRole('heading', { name: 'Closest to “margharita”' })).toBeVisible();
-  await expect(page.locator('.card h3').first()).toContainText('Margarita');
+  await expect(page.locator('.index-rows b').first()).toContainText('Margarita');
 });
 
 test('links the shelf, the list and the drinks together', async ({ page }) => {
   await open(page, '', { have: ['gin', 'lemon'] });
-  await expect(page.locator('.card-ready')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'What can I make? Tick what you have' })).toBeVisible();
   await page.goto('./#/drink/daiquiri');
   await page.getByRole('button', { name: 'Add to shopping list' }).click();
   await page.getByRole('button', { name: 'View list' }).click();
@@ -176,10 +176,10 @@ test('links the shelf, the list and the drinks together', async ({ page }) => {
   await page.getByRole('checkbox', { name: /Lime/ }).check();
   await page.getByRole('button', { name: 'Put 2 ticked items in my bar' }).click();
   await expect(page.getByText('You already have everything.')).toBeVisible();
-  await tab(page, 'Drinks').click();
-  await page.getByRole('button', { name: 'Can make' }).click();
-  await expect(page.getByRole('heading', { name: 'Daiquiri', exact: true })).toBeVisible();
-  await expect(page.locator('.card-ready').first()).toBeVisible();
+  await tab(page, 'Home').click();
+  await page.getByRole('link', { name: /^What can I make\? \d+ drinks? right now$/ }).click();
+  await expect(page.getByRole('button', { name: 'Can make' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('link', { name: /^Daiquiri.*Ready to make$/ })).toBeVisible();
 });
 
 test('undo brings things back', async ({ page }) => {
@@ -215,7 +215,7 @@ test('keeps notes without leaving the box, and lists recent drinks', async ({ pa
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('smart-bar-v5')!).notes.negroni)).toBe('Half the gin');
   await page.goto('./#/drink/mojito');
   await expect(page.getByRole('heading', { name: 'Mojito', level: 1 })).toBeVisible();
-  await tab(page, 'Drinks').click();
+  await tab(page, 'Home').click();
   await expect(page.locator('.recent')).toHaveText(['Mojito', 'Negroni']);
 });
 
@@ -237,7 +237,7 @@ test('is dark by default, even on a device set to light, and remembers a change'
 
 test('moves focus to the new screen', async ({ page }) => {
   await open(page);
-  await page.locator('.card a').first().click();
+  await page.locator('.today').click();
   await expect(page.locator('.hero')).toBeVisible();
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('main');
 });
@@ -249,7 +249,7 @@ test('works with no connection after the first visit', async ({ page, context })
   await page.reload();
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', { name: /^All \d+ drinks$/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^See all \d+ drinks, A to Z$/ })).toBeVisible();
   await page.goto('./#/drink/mojito');
   await expect(page.getByRole('heading', { name: 'Mojito', level: 1 })).toBeVisible();
 });

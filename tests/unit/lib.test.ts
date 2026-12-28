@@ -7,7 +7,8 @@ import { pour } from '../../src/data/pour';
 import { batch, canBatch } from '../../src/lib/batch';
 import { FORMULAS, labLines } from '../../src/lib/lab';
 import { bestNextBuys, matchRecipe } from '../../src/lib/match';
-import { closest, distance, filterRecipes, NO_FILTERS, similar } from '../../src/lib/search';
+import { freeName, plainName } from '../../src/lib/names';
+import { closest, distance, filterRecipes, NO_FILTERS, similar, startWith } from '../../src/lib/search';
 import { listAsText, plural, shoppingList } from '../../src/lib/shopping';
 import { analyse, standardDrinks } from '../../src/lib/strength';
 import { formatLine, formatVolume, fraction } from '../../src/lib/units';
@@ -154,6 +155,12 @@ describe('search', () => {
   });
   it('can show only what the shelf makes', () => {
     expect(filterRecipes(RECIPES, { ...NO_FILTERS, ready: true }, none, new Set(['negroni'])).map((r) => r.id)).toEqual(['negroni']);
+    expect(filterRecipes([...RECIPES, { ...RECIPES[0]!, id: 'my-own', custom: true }], startWith('mine'), none).map((r) => r.id)).toEqual(['my-own']);
+    // One word in the address, such as #/all/gin. Anything unknown shows every drink.
+    expect(startWith('gin')).toEqual({ ...NO_FILTERS, base: 'gin' });
+    expect(startWith('creamy')).toEqual({ ...NO_FILTERS, style: 'creamy' });
+    expect(startWith('few')).toEqual({ ...NO_FILTERS, need: 'few' });
+    for (const word of ['', 'nonsense', 'constructor', '__proto__']) expect(startWith(word)).toEqual(NO_FILTERS);
   });
   it('puts name matches before ingredient matches', () => {
     expect(search('margarita')[0]).toMatch(/margarita/);
@@ -177,5 +184,23 @@ describe('ratio lab', () => {
       expect(finalOz, formula.id).toBeGreaterThan(2);
       expect(alcoholGrams / 14, formula.id).toBeLessThan(2.3);
     }
+  });
+});
+
+describe('drink names', () => {
+  it('has no two drinks with the same name', () => {
+    const names = RECIPES.map((r) => plainName(r.name));
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  });
+  it('finds the next free name, whatever the capitals, accents and spaces', () => {
+    const taken = new Set(['pina colada', 'my pina colada', 'mojito']);
+    expect(freeName('Porch Light', taken)).toBe('Porch Light');
+    expect(freeName('MOJITO ', taken)).toBe('My MOJITO');
+    expect(freeName('Piña  Colada', taken)).toBe('My Piña  Colada 2');
+    expect(freeName('My Pina Colada', taken)).toBe('My Pina Colada 2');
+    const long = 'x'.repeat(60);
+    const next = freeName(long, new Set([long, `my ${'x'.repeat(57)}`]));
+    expect(next).toHaveLength(60);
+    expect(next.endsWith('x 2')).toBe(true);
   });
 });

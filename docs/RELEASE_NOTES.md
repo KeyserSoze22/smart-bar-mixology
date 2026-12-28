@@ -4,6 +4,20 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.4
+
+- A new home page: the drink of the day, four big buttons, what you can make now, and ideas by mood or spirit
+- All drinks have their own page, an index from A to Z with letters to jump to. Prefer pictures? Switch it to cards
+- Menu guesses: save all of them at once, edit any of them, and see which ones you already saved
+- Your own recipes are together on the home page and under "Mine"
+- No two drinks can have the same name. If the app already has a Mojito, yours becomes "My Mojito"
+- The dice is on every main screen and every drink. It stays in one spot, so you can keep tapping
+- Swipe a random drink like a card: left for another, right to go back. Arrow keys work on a computer
+- A history of your random drinks that is still there tomorrow
+- A better shuffle: nothing returns until you have seen the rest, similar drinks are kept apart, and drinks marked "Not for me" are skipped
+- Pick from any drink, only what you can make now, or only what you have not tried. Filters count too
+- Cards with depth: lit edges, shadows and glasses that stand on something. They lean toward the mouse on a computer
+
 ## New in 5.3
 
 - Read a menu: photograph a printed drinks menu, or type it in, and get a best guess at how to make each drink. Save it, or adjust it first

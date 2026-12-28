@@ -9,7 +9,7 @@ import { expect, open, test } from './helpers';
 // Finished screens only; colours halfway through a fade are not what people read.
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-const SCREENS = ['', 'drink/bramble', 'drink/mint-lime-cooler', 'bar', 'lab', 'list', 'learn', 'learn/syrups', 'learn/fixes', 'learn/history', 'learn/sensible', 'learn/zero-proof', 'party', 'menu/negroni.maple-nog.=Punch_tiki_e39a3c_orange_orgeat~Friday', 'edit', 'settings', 'sky'];
+const SCREENS = ['', 'all', 'all/gin', 'drink/bramble', 'drink/mint-lime-cooler', 'bar', 'lab', 'list', 'learn', 'learn/syrups', 'learn/fixes', 'learn/history', 'learn/sensible', 'learn/zero-proof', 'party', 'menu/negroni.maple-nog.=Punch_tiki_e39a3c_orange_orgeat~Friday', 'edit', 'settings', 'sky'];
 const DATA = { have: ['gin', 'lemon', 'lime', 'mint', 'soda-water', 'white-rum'], favourites: ['negroni'], menu: [{ id: 'mojito', servings: 4 }], ticked: ['+Ice'], extras: ['Ice'], notes: { bramble: 'More lemon' }, tried: { negroni: 'great', bramble: 'good', mojito: 'no' } };
 
 for (const theme of ['light', 'dark'] as const) {
@@ -31,7 +31,7 @@ test('nothing scrolls sideways at 320 pixels', async ({ page }) => {
 });
 
 test('the filter sheet passes and keeps focus inside', async ({ page }) => {
-  await open(page, '', DATA);
+  await open(page, 'all', DATA);
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet).toBeVisible();
@@ -68,8 +68,8 @@ test('the age question passes too', async ({ page }) => {
 for (const half of [0, 1]) {
   test(`every drink opens, half ${half + 1}`, async ({ page }) => {
     test.setTimeout(60_000);
-    await open(page);
-    const all = await page.locator('.card a').evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
+    await open(page, 'all');
+    const all = await page.locator('.index-rows a').evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
     expect(all.length).toBeGreaterThan(150);
     const middle = Math.ceil(all.length / 2);
     for (const link of half === 0 ? all.slice(0, middle) : all.slice(middle)) {
