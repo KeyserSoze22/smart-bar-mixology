@@ -1,7 +1,7 @@
 // ============================================================================
 // SETTINGS: units, appearance, backup and information about the app
 // ============================================================================
-import { useRef } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import { BASE_LABELS } from '../data/labels';
 import { RECIPES } from '../data/recipes';
 import { Choice, ConfirmButton, Icon, Page, Switch, toast } from '../components/ui';
@@ -11,6 +11,7 @@ import { WEB_URL, ZERO_EDITION } from '../lib/edition';
 import { REGIONS, type Region } from '../lib/strength';
 import { actions, useSaved } from '../state/store';
 
+const UpdateSettings = lazy(() => import('../components/UpdateSettings'));
 const MAX_BACKUP_BYTES = 2_000_000;
 const ZERO_COUNT = RECIPES.filter((r) => r.base === 'none').length;
 
@@ -48,6 +49,8 @@ export function SettingsPage() {
           <Switch label="Timer sound" hint="A short tone when time is up" checked={settings.sound} onChange={(sound) => actions.set({ sound })} />
           {!ZERO_EDITION && <Switch label="Zero-proof only" hint="Hide every drink that contains alcohol" checked={settings.show === 'zero'} onChange={(on) => actions.set({ show: on ? 'zero' : null })} />}
         </section>
+
+        {isNative && <Suspense><UpdateSettings /></Suspense>}
 
         {(how === 'button' || how === 'ios') && (
           <section>

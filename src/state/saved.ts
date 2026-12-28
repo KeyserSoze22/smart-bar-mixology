@@ -30,6 +30,8 @@ export interface Settings {
   haptics: boolean;
   /** A short tone when a timer ends. */
   sound: boolean;
+  /** Phone apps only: fetch newer versions from the app's own website. */
+  autoUpdate: boolean;
   /** How the list of all drinks looks. */
   view: 'list' | 'cards';
   /** Whether the home page still offers to install the app. */
@@ -79,7 +81,7 @@ export const EMPTY: Saved = {
   tried: {},
   prices: {},
   party: '',
-  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', keepAwake: false, haptics: true, sound: true, view: 'list', offer: true, show: null },
+  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', keepAwake: false, haptics: true, sound: true, autoUpdate: true, view: 'list', offer: true, show: null },
 };
 
 export const MAX_RECENT = 8;
@@ -222,6 +224,7 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
       keepAwake: s.keepAwake === true,
       haptics: s.haptics !== false,
       sound: s.sound !== false,
+      autoUpdate: s.autoUpdate !== false,
       offer: s.offer !== false,
       view: oneOf(s.view, ['list', 'cards'] as const, 'list'),
       show: s.show === 'all' || s.show === 'zero' ? s.show : null,
