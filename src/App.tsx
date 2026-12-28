@@ -25,6 +25,7 @@ import { actions, useSaved } from './state/store';
 const Editor = lazy(() => import('./screens/Editor'));
 const PartyPage = lazy(() => import('./screens/PartyPage'));
 const SkyPage = lazy(() => import('./screens/SkyPage'));
+const TastePage = lazy(() => import('./screens/TastePage'));
 const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage'));
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
@@ -68,6 +69,8 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
       return later('Recipe', <Editor key={param} id={param} />);
     case 'sky':
       return later('Your sky', <SkyPage />);
+    case 'taste':
+      return later('Your taste', <TastePage />);
     case 'scan':
       return ScanPage && !zero ? later('Read a menu', <ScanPage />) : <Drinks home />;
     case 'party':

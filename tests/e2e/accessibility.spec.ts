@@ -9,7 +9,7 @@ import { expect, open, test } from './helpers';
 // Finished screens only; colours halfway through a fade are not what people read.
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-const SCREENS = ['', 'all', 'all/gin', 'drink/bramble', 'drink/mint-lime-cooler', 'bar', 'lab', 'list', 'learn', 'learn/syrups', 'learn/fixes', 'learn/history', 'learn/sensible', 'learn/zero-proof', 'party', 'menu/negroni.maple-nog.=Punch_tiki_e39a3c_orange_orgeat~Friday', 'edit', 'settings', 'sky'];
+const SCREENS = ['', 'taste', 'all', 'all/gin', 'drink/bramble', 'drink/mint-lime-cooler', 'bar', 'lab', 'list', 'learn', 'learn/syrups', 'learn/fixes', 'learn/history', 'learn/sensible', 'learn/zero-proof', 'party', 'menu/negroni.maple-nog.=Punch_tiki_e39a3c_orange_orgeat~Friday', 'edit', 'settings', 'sky'];
 const DATA = { have: ['gin', 'lemon', 'lime', 'mint', 'soda-water', 'white-rum'], favourites: ['negroni'], menu: [{ id: 'mojito', servings: 4 }], ticked: ['+Ice'], extras: ['Ice'], notes: { bramble: 'More lemon' }, tried: { negroni: 'great', bramble: 'good', mojito: 'no' } };
 
 for (const theme of ['light', 'dark'] as const) {

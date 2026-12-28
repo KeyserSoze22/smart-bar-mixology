@@ -32,6 +32,7 @@ import { formatLine, formatVolume, type UnitSystem } from '../lib/units';
 import { go } from '../state/router';
 import { actions, undoPoint, useDrinks, useRecipes, useSaved, useSetOf } from '../state/store';
 import type { Verdict } from '../state/saved';
+import { useTaste } from '../state/taste';
 
 /** Ticks for one kind of row. They reset when you leave the recipe. */
 function useTicks(): [ReadonlySet<number>, (i: number) => void, () => void] {
@@ -89,6 +90,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
 
   const recipe = recipes.find((r) => r.id === id);
   const drinks = useDrinks();
+  const personal = useTaste();
   const exists = Boolean(recipe);
   useEffect(() => {
     if (exists) actions.visit(id);
@@ -106,6 +108,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
   const others = drinks.filter((r) => stackOf(r) !== stackOf(recipe));
   const relatives = oneSwapAway(recipe, others);
   const swaps = new Map(match.swaps.map((s) => [s.need, s.use]));
+  const liked = personal && !saved.tried[id] && !saved.favourites.includes(id) ? personal.picks([recipe], 1)[0] : undefined;
   const favourite = saved.favourites.includes(id);
   const onMenu = saved.menu.find((m) => m.id === id);
   const pitcher = servings > 1 && canBatch(recipe) ? batch(recipe, servings) : null;
@@ -164,6 +167,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
       {history.open && <RandomHistory current={id} onClose={history.close} />}
       {finished > 0 && <i className="comet" key={finished} aria-hidden="true" />}
       <RecipeHero recipe={recipe} />
+      {liked && <p className="for-you"><Icon name="star" />Probably your taste, like the {liked.because!.name}</p>}
       {!random && <SwipeHint />}
       <Versions recipe={recipe} deal={deck.deal}><button type="button" className="button primary" aria-haspopup="dialog" onClick={mixing.show}><Icon name="shake" />Start mixing</button></Versions>
       {mixing.open && <MixMode recipe={recipe} steps={steps} servings={servings} verdict={verdict} onRate={rate} onClose={mixing.close} />}
