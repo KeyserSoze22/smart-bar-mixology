@@ -285,3 +285,20 @@ test.describe('fit', () => {
     });
   }
 });
+
+// --- Depth --------------------------------------------------------------------------
+test('a card leans toward the mouse, settles again, and holds still for people who prefer that', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a mouse');
+  await open(page);
+  const card = page.locator('.grid .card').first();
+  await card.scrollIntoViewIfNeeded();
+  const lean = () => card.evaluate((el) => [getComputedStyle(el).transform.startsWith('matrix3d'), el.style.getPropertyValue('--x')]);
+  await card.hover({ position: { x: 12, y: 40 } });
+  await expect.poll(lean).toEqual([true, expect.stringMatching(/^-0\.[89]/)]);
+  await page.mouse.move(2, 2);
+  await expect.poll(lean).toEqual([false, '']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await card.hover({ position: { x: 12, y: 40 } });
+  await page.waitForTimeout(300);
+  expect(await lean()).toEqual([false, '']);
+});

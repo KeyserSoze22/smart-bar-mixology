@@ -34,6 +34,11 @@
   --tint: 6%; /* how much of the drink's color is mixed into its panel */
   --lit: 1; /* 1 lights panels in the drink's color, 0 leaves them flat */
   --sky: 1; /* how clearly the planets and orbits show */
+  /* Depth. One light at the top left: a bright upper edge, a dark lower one, a shadow below. */
+  --shine: 7%;
+  --edge-lit: rgb(255 255 255 / 0.2);
+  --edge-dark: rgb(0 0 0 / 0.34);
+  --shadow: rgb(0 0 0 / 0.62);
   /* The three clouds of light behind every screen, at night. */
   --cloud-1: rgb(126 62 222 / 0.34);
   --cloud-2: rgb(22 108 196 / 0.24);
@@ -72,6 +77,7 @@
   --action: #3b2f8f; --on-action: #ffffff; --accent: #c2381b; --focus: #5546c2;
   --glass: rgb(255 255 255 / 0.55); --glass-line: rgb(27 25 56 / 0.5); --ice: rgb(255 255 255 / 0.5); --ice-line: rgb(255 255 255 / 0.85);
   --tint: 20%; --lit: 0; --sky: 0.42;
+  --shine: 55%; --edge-lit: rgb(255 255 255 / 0.95); --edge-dark: rgb(48 34 110 / 0.13); --shadow: rgb(48 34 110 / 0.3);
   --base: #c77a1e; --modifier: #8c3b6b; --bitter: #b9301f; --sour: #93ad1c; --sweet: #e58ba3; --cream: #cdb88a; --length: #4a9fb0; --accent-role: #5a4033;
 }
 @media (prefers-color-scheme: light) {
@@ -82,6 +88,7 @@
   --action: #3b2f8f; --on-action: #ffffff; --accent: #c2381b; --focus: #5546c2;
   --glass: rgb(255 255 255 / 0.55); --glass-line: rgb(27 25 56 / 0.5); --ice: rgb(255 255 255 / 0.5); --ice-line: rgb(255 255 255 / 0.85);
   --tint: 20%; --lit: 0; --sky: 0.42;
+  --shine: 55%; --edge-lit: rgb(255 255 255 / 0.95); --edge-dark: rgb(48 34 110 / 0.13); --shadow: rgb(48 34 110 / 0.3);
   --base: #c77a1e; --modifier: #8c3b6b; --bitter: #b9301f; --sour: #93ad1c; --sweet: #e58ba3; --cream: #cdb88a; --length: #4a9fb0; --accent-role: #5a4033;
   }
 }
@@ -241,7 +248,9 @@ textarea { resize: vertical; line-height: 1.45; }
 .empty .button { margin-top: 6px; }
 
 /* --- 5 Cards and art ------------------------------------------------------ */
-.card, .today, .hero { --ink-2: var(--ink-tinted); }
+.card, .today, .hero { --ink-2: var(--ink-tinted);
+  --sheen: radial-gradient(circle at calc(50% + var(--x, -0.7) * 50%) calc(50% + var(--y, -1) * 50%), rgb(255 255 255 / var(--shine)), transparent 62%);
+  box-shadow: inset 0 1px 0 var(--edge-lit), inset 0 -2px 0 var(--edge-dark), inset 0 0 0 1px color-mix(in srgb, var(--glow) calc(var(--lit) * 24%), transparent), var(--deck, 0 0 transparent), 0 1px 2px var(--shadow), 0 var(--rise, 9px) calc(var(--rise, 9px) * 2.2) -6px var(--shadow); }
 .art { display: block; width: 100%; height: auto; overflow: visible; color: var(--glass-line); }
 .art-glass { fill: var(--glass); }
 .art-sky { opacity: var(--sky); }
@@ -252,8 +261,8 @@ textarea { resize: vertical; line-height: 1.45; }
 .art-rim { filter: drop-shadow(0 0 0.6px rgb(18 36 31 / 0.75)); }
 
 .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); }
-.card { position: relative; border-radius: var(--radius); background: var(--sunken); background: radial-gradient(78% 62% at 50% 34%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) var(--tint), var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) calc(var(--lit) * 24%), transparent); content-visibility: auto; contain-intrinsic-size: auto 238px; }
-@media (hover: hover) { .card:hover, .today:hover { --power: 58%; } }
+.card { position: relative; border-radius: var(--radius); background: var(--sunken); background: var(--sheen), radial-gradient(78% 62% at 50% 34%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) var(--tint), var(--surface)); content-visibility: auto; contain-intrinsic-size: auto 238px; }
+@media (hover: hover) { .card:hover, .today:hover { --power: 46%; } }
 .card a { display: grid; grid-template-rows: auto 1fr auto auto; height: 100%; gap: 3px; padding: 16px 14px 14px; color: inherit; text-decoration: none; border-radius: inherit; }
 .card .art { width: 92px; margin: 0 auto 8px; }
 .card h3 { font-size: 1.04rem; }
@@ -271,7 +280,7 @@ textarea { resize: vertical; line-height: 1.45; }
 .recent { display: flex; align-items: center; gap: 10px; flex: none; min-height: 60px; padding: 8px 18px 8px 10px; border-radius: 16px; color: inherit; font-weight: 600; text-decoration: none; white-space: nowrap; background: var(--sunken); background: radial-gradient(46% 130% at 16% 50%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) var(--tint), var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) calc(var(--lit) * 24%), transparent); }
 .recent .art { width: 38px; height: 44px; }
 
-.today { display: grid; grid-template-columns: minmax(96px, 30%) 1fr; align-items: center; gap: 18px; padding: 20px; border-radius: 22px; color: inherit; text-decoration: none; background: var(--sunken); background: radial-gradient(52% 96% at 19% 50%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) calc(var(--tint) * 1.5), var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) calc(var(--lit) * 24%), transparent); }
+.today { display: grid; grid-template-columns: minmax(96px, 30%) 1fr; align-items: center; gap: 18px; padding: 20px; border-radius: 22px; color: inherit; text-decoration: none; background: var(--sunken); background: var(--sheen), radial-gradient(52% 96% at 19% 50%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) calc(var(--tint) * 1.5), var(--surface)); }
 .today .art { max-width: 170px; margin: 0 auto; }
 .today h2 { font-size: clamp(1.45rem, 1.1rem + 1.8vw, 2.3rem); margin: 2px 0 6px; }
 .today .ratio { margin-top: 14px; max-width: 320px; }
@@ -307,7 +316,7 @@ textarea { resize: vertical; line-height: 1.45; }
 .balance-track i { position: absolute; top: -4px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--ink); border: 3px solid var(--bg); transition: left 0.2s ease-out; }
 
 /* --- 7 Recipe ------------------------------------------------------------- */
-.hero { display: grid !important; grid-template-columns: minmax(110px, 34%) minmax(0, 1fr) !important; align-items: center; gap: 18px !important; padding: 22px 20px; border-radius: 24px; background: var(--sunken); background: radial-gradient(58% 90% at 20% 40%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) calc(var(--tint) * 1.5), var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) calc(var(--lit) * 24%), transparent); }
+.hero { display: grid !important; grid-template-columns: minmax(110px, 34%) minmax(0, 1fr) !important; align-items: center; gap: 18px !important; padding: 22px 20px; border-radius: 24px; background: var(--sunken); background: var(--sheen), radial-gradient(58% 90% at 20% 40%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) calc(var(--tint) * 1.5), var(--surface)); }
 .hero .art { max-width: 230px; margin: 0 auto; }
 .hero > div { display: grid; gap: 9px; min-width: 0; }
 .hero-facts { color: var(--ink-2); font-weight: 580; }
@@ -498,9 +507,11 @@ textarea { resize: vertical; line-height: 1.45; }
    Up and down still scrolls, two fingers still zoom; only sideways is ours. */
 .random { touch-action: pan-y pinch-zoom; }
 .lifted { position: relative; z-index: 2; isolation: isolate; transform-origin: 50% calc(var(--seen) + 100dvh); will-change: transform; user-select: none; -webkit-user-select: none; }
-.lifted::before { content: ''; position: absolute; z-index: -1; inset: var(--seen) 0 auto; height: 100lvh; border-radius: 30px; background: var(--clouds), var(--bg); box-shadow: 0 0 0 1px var(--line), 0 18px 60px rgb(0 0 0 / 0.45); }
-.under-card { position: fixed; inset: 0 auto; z-index: 1; --near: 0; overflow: hidden; pointer-events: none; transform: scale(calc(0.9 + 0.1 * var(--near))); opacity: calc(0.25 + 0.75 * var(--near)); }
+.lifted::before { content: ''; position: absolute; z-index: -1; inset: var(--seen) 0 auto; height: 100lvh; border-radius: 30px; background: var(--clouds), var(--bg); box-shadow: inset 0 2px 0 var(--edge-lit), 0 0 0 1px var(--line), 0 4px 10px var(--shadow), 0 24px 70px var(--shadow); }
+.under-card { position: fixed; inset: 0 auto; z-index: 1; --near: 0; overflow: hidden; pointer-events: none; transform: scale(calc(0.9 + 0.1 * var(--near))); opacity: calc(0.4 + 0.6 * var(--near)); }
 .under-card * { animation: none !important; }
+/* The rest of the deck shows under the picture. */
+.random .hero, .under-card .hero { margin-bottom: 10px; --deck: 0 9px 0 -4px var(--sunken), 0 9px 0 -3px var(--line), 0 18px 0 -9px var(--surface), 0 18px 0 -8px var(--line); }
 .swipe-hint { display: none; }
 @media (pointer: coarse) { .swipe-hint { display: block; } }
 
@@ -566,12 +577,28 @@ textarea { resize: vertical; line-height: 1.45; }
   @keyframes light { from { opacity: 0; transform: scale(0.2); } }
 
   /* Lists: the first cards rise in; going back does not replay it. */
-  .grid .card:nth-child(-n + 10) { animation: rise 0.36s var(--settle) both; }
+  .grid .card:nth-child(-n + 10) { animation: rise 0.36s var(--settle) backwards; }
   .grid .card:nth-child(2n) { animation-delay: 0.04s; }
   .grid .card:nth-child(n + 3) { animation-delay: 0.07s; }
   .grid .card:nth-child(n + 5) { animation-delay: 0.11s; }
   [data-nav='back'] .grid .card { animation: none; }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+  /* Depth: the drink floats above its card. With a mouse the card leans toward it (tilt.ts),
+     on a phone the drink drifts as the list scrolls, and in a swipe it lags behind. */
+  .hero { transition: transform 0.22s var(--settle); }
+  .hero .art { transition: translate 0.2s ease-out; }
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover, .today:hover, .hero:hover { --rise: 18px; transform: perspective(900px) rotateX(calc(var(--y, 0) * var(--lean, -2.5deg))) rotateY(calc(var(--x, 0) * var(--lean, -2.5deg) * -1)); }
+    .card { --lean: -8deg; }
+    :is(.card, .today, .hero):hover .art { translate: calc(var(--x, 0) * 7px) calc(var(--y, 0) * 5px); }
+  }
+  @media (hover: none) {
+    @supports (animation-timeline: view()) {
+      .card .art { animation: drift linear both; animation-timeline: view(); }
+      @keyframes drift { from { translate: 0 6px; } to { translate: 0 -6px; } }
+    }
+  }
 
   /* Touch: things give a little under a finger. */
   .card, .today, .recent, .button, .chip, .tabs-row button, .icon-button, .timer { transition: transform 0.22s var(--spring), background-color 0.16s, border-color 0.16s, color 0.16s; }

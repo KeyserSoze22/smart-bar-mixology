@@ -11,6 +11,7 @@
 - A history of your random drinks that is still there tomorrow
 - A better shuffle: nothing returns until you have seen the rest, similar drinks are kept apart, and drinks marked "Not for me" are skipped
 - Pick from any drink, only what you can make now, or only what you have not tried. Filters count too
+- Cards with depth: lit edges, shadows and glasses that stand on something. They lean toward the mouse on a computer
 
 ## New in 5.3
 

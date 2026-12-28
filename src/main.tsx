@@ -9,9 +9,11 @@ import './styles/app.css';
 import { App } from './App';
 import { Rescue } from './components/Rescue';
 import { setUpDevice } from './lib/device';
+import { followMouse } from './lib/tilt';
 import { loadState } from './state/store';
 
 setUpDevice();
+followMouse();
 void loadState().then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

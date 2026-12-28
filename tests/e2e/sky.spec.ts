@@ -4,6 +4,7 @@
 // version arrives or a screen crashes.
 // ============================================================================
 import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
 import { expect, KEY, open, test } from './helpers';
 
 test('a recipe you try lights a star, and stays after a reload', async ({ page }) => {
@@ -65,21 +66,15 @@ test('draws a recipe as a picture and saves it', async ({ page }) => {
   await page.getByRole('button', { name: 'Share recipe' }).click();
   const picture = page.getByRole('img', { name: 'Picture of the Zombie recipe' });
   await expect(picture).toBeVisible();
-  // The drink itself must be in it: the middle of the glass is not the dark sky.
-  const middle = await picture.evaluate(async (img: HTMLImageElement) => {
-    await img.decode();
-    const canvas = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
-    const pen = canvas.getContext('2d')!;
-    pen.drawImage(img, 0, 0);
-    return { size: [img.naturalWidth, img.naturalHeight], color: [...pen.getImageData(540, 400, 1, 1).data] };
-  });
-  expect(middle.size).toEqual([1080, 1350]);
-  expect(Math.max(...middle.color.slice(0, 3))).toBeGreaterThan(110);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save picture' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('zombie.png');
-  expect((await readFile(await file.path())).subarray(1, 4).toString()).toBe('PNG');
+  // Judged from the file people send. The drink must be in it: the middle of the glass is not the dark sky.
+  const saved = sharp(await file.path());
+  expect(await saved.metadata()).toMatchObject({ format: 'png', width: 1080, height: 1350 });
+  const middle = await saved.extract({ left: 540, top: 400, width: 1, height: 1 }).removeAlpha().raw().toBuffer();
+  expect(Math.max(...middle), `middle of the picture: ${[...middle]}`).toBeGreaterThan(110);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 

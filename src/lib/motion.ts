@@ -81,7 +81,7 @@ const heroArt = (): SVGElement | null => document.querySelector<SVGElement>('.re
 const isRandom = (address: string): boolean => address.startsWith('#/random/');
 /** Going back in the deck: the card from before comes in from the side it left to. */
 function dealBack(): void {
-  document.getElementById('main')?.animate?.([{ transform: 'translateX(-110%) rotate(-9deg)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  document.getElementById('main')?.animate?.([{ transform: 'perspective(1400px) translateX(-110%) rotateY(16deg) rotate(-7deg)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
 }
 
 /** Runs `update`, which must draw the new screen before it returns. */

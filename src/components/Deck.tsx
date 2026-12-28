@@ -30,7 +30,15 @@ const START = 10;
 const FLICK = 36;
 
 const root = document.documentElement;
-const lean = (x: number): string => `translateX(${x}px) rotate(${prefersLessMotion() ? 0 : (x / window.innerWidth) * 9}deg)`;
+const lean = (x: number): string => {
+  const part = prefersLessMotion() ? 0 : x / window.innerWidth;
+  return `perspective(1400px) translateX(${x}px) rotateY(${part * -16}deg) rotate(${part * 7}deg)`;
+};
+/** The drink floats above its card, so it lags behind when the card moves. */
+const lag = (main: HTMLElement, x: number): void => {
+  const art = main.querySelector<SVGElement>('.hero .art');
+  if (art) art.style.translate = x && !prefersLessMotion() ? `${x * -0.08}px` : '';
+};
 
 /** Turns the screen into a card the size of the window, wherever it is scrolled to. */
 function lift(main: HTMLElement): void {
@@ -38,6 +46,7 @@ function lift(main: HTMLElement): void {
   main.classList.add('lifted');
 }
 function putDown(main: HTMLElement): void {
+  lag(main, 0);
   main.classList.remove('lifted');
   main.style.transform = '';
 }
@@ -144,6 +153,7 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
       // With nothing on that side, the card pulls back like a rubber band.
       d.moved = d.card ? dx : dx * 0.18;
       main.style.transform = lean(d.moved);
+      lag(main, d.moved);
       raise(nearness(d));
     };
     const up = (e: PointerEvent) => {
@@ -155,6 +165,7 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
       const flicked = far > FLICK && far / Math.max(1, e.timeStamp - d.time) > 0.45;
       if (e.type === 'pointerup' && d.card && (flicked || far > Math.min(main.clientWidth, 480) * 0.3)) return flyOff(main, d.moved, d.side, d.card);
       raise(0, true);
+      lag(main, 0);
       const rest = () => {
         if (drag.current?.side || leaving.current) return; // picked up again meanwhile
         putDown(main);
