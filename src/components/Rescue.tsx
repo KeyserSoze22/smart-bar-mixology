@@ -19,7 +19,7 @@ export class Rescue extends Component<{ children: ReactNode }, { broken: boolean
         <p>Your bar, lists, notes and recipes are still on this device.</p>
         <div className="welcome-buttons">
           <button type="button" className="button primary" onClick={() => window.location.replace(window.location.pathname)}>Open the app again</button>
-          <button type="button" className="button" onClick={() => void saveFile('cosmic-cocktails-backup.json', actions.exportData())}>Save a backup</button>
+          <button type="button" className="button" onClick={() => void saveFile('cosmic-mixology-backup.json', actions.exportData())}>Save a backup</button>
         </div>
       </main>
     );

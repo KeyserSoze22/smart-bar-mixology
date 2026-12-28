@@ -29,7 +29,7 @@ export default function SettingsPage() {
   const restore = async (picked: File | undefined) => {
     if (!picked) return;
     const ok = picked.size <= MAX_BACKUP_BYTES && actions.importData(await picked.text());
-    toast(ok ? 'Backup restored' : 'That file is not a Cosmic Cocktails backup');
+    toast(ok ? 'Backup restored' : 'That file is not a Cosmic Mixology backup');
     if (file.current) file.current.value = ''; // allow choosing the same file again
   };
 
@@ -103,7 +103,7 @@ export default function SettingsPage() {
           <h2>Your data</h2>
           <p>Your bar, lists, prices, notes and recipes are stored only on this device. There is no account and nothing is sent anywhere.</p>
           <div className="inline">
-            <button type="button" className="button" onClick={async () => { if (!(await saveFile('cosmic-cocktails-backup.json', actions.exportData()))) toast('Could not save the backup'); }}>Save a backup</button>
+            <button type="button" className="button" onClick={async () => { if (!(await saveFile('cosmic-mixology-backup.json', actions.exportData()))) toast('Could not save the backup'); }}>Save a backup</button>
             <button type="button" className="button" onClick={() => file.current?.click()}>Restore a backup</button>
             <input ref={file} type="file" accept="application/json,.json" hidden aria-label="Choose a backup file" onChange={(e) => void restore(e.target.files?.[0])} />
             <ConfirmButton label="Erase everything" confirm="Tap again to erase" onConfirm={actions.eraseAll} />

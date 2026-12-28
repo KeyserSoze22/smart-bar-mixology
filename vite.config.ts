@@ -135,7 +135,7 @@ function zeroHead(): Plugin {
     name: 'zero-head',
     transformIndexHtml: (html) =>
       html
-        .replaceAll('Cosmic Cocktails', 'Cosmic Zero')
+        .replaceAll('Cosmic Mixology', 'Cosmic Zero')
         .replaceAll('content="Cosmic"', 'content="Cosmic Zero"')
         .replaceAll(/Balanced cocktail and zero-proof recipes for whatever is on your shelf\./g, summary),
   };

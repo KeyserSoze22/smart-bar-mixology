@@ -173,7 +173,7 @@ export function App() {
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <nav className="tabs" aria-label="Main">
-        <a className="wordmark" href="#/">Cosmic<span>{ZERO_EDITION ? 'Zero' : 'Cocktails'}</span></a>
+        <a className="wordmark" href="#/">Cosmic<span>{ZERO_EDITION ? 'Zero' : 'Mixology'}</span></a>
         {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
           <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={(e) => tapped(e, screen)}>
             <Icon name={icon} />
