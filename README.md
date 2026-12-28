@@ -6,13 +6,14 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 
 **Without alcohol, for all ages: https://keysersoze22.github.io/smart-bar-mixology/zero/**
 
-| Drinks | Recipe | Read a menu | Party menu | Ratio lab | Your sky |
+| Home | Recipe | Read a menu | Party menu | Ratio lab | Your sky |
 | --- | --- | --- | --- | --- | --- |
-| ![The list of drinks, each with its own picture and ratio bar](docs/images/drinks.png) | ![A recipe with its ratio, balance and steps](docs/images/recipe.png) | ![Drinks from a photographed menu, each with guessed amounts](docs/images/scan.png) | ![A code that guests scan to see the menu](docs/images/party.png) | ![Changing the parts of a sour](docs/images/lab.png) | ![Constellations shaped like glasses, one star for each recipe tried](docs/images/sky.png) |
+| ![The home page with the drink of the day and four things to do](docs/images/drinks.png) | ![A recipe with its ratio, balance and steps](docs/images/recipe.png) | ![Drinks from a photographed menu, each with guessed amounts](docs/images/scan.png) | ![A code that guests scan to see the menu](docs/images/party.png) | ![Changing the parts of a sour](docs/images/lab.png) | ![Constellations shaped like glasses, one star for each recipe tried](docs/images/sky.png) |
 
 ## What it does
 
-- **Drinks:** search by name or ingredient, typing mistakes included. Filter by spirit, style, taste, strength, or what suits a crowd. A green tick marks what you can make now.
+- **Home:** the drink of the day, what you can make now, your favorites and your own recipes, and ideas by mood or spirit.
+- **All drinks:** an index from A to Z. Search by name or ingredient, typing mistakes included. Filter by spirit, style, taste, strength, or what suits a crowd. A green tick marks what you can make now.
 - **Recipes:** oz, ml or cl; 1 to 24 servings; pitcher instructions with the right amount of water; timers; estimated strength and standard drinks.
 - **Stories and swaps:** where 94 of the drinks came from, and which classics are one swapped bottle apart.
 - **Surprise me:** the dice is on every main screen and every drink. Swipe left for another, right to go back through your history. No drink returns until you have seen the others.
@@ -23,7 +24,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Your own:** copy any recipe and change it, or start from nothing. Add notes to any drink.
 - **List:** plan several drinks and get one shopping list, grouped by aisle. Ticked items can go straight into your bar.
 - **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
-- **Read a menu:** photograph a printed drinks menu and get a best guess at how to make each drink. The photo is read on your device and is not saved.
+- **Read a menu:** photograph a printed drinks menu and get a best guess at how to make each drink. Save them one by one or all at once, and edit any of them. The photo is read on your device and is not saved.
 - **Cost:** type what you paid and see what a drink, or the whole party, costs.
 - **Smart Bar Zero:** the same app with only the 40 alcohol-free drinks and no age question.
 - **Learn:** ratios, techniques, syrups, glasses and how to fix a drink that tastes wrong.

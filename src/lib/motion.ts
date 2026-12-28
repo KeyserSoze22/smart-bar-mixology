@@ -61,8 +61,8 @@ export function warp(): void {
 
 /** The drink an address shows, if it shows one. */
 const drinkIn = (address: string): string | undefined => /^#\/(?:drink|random)\/([^/]+)$/.exec(address)?.[1];
-/** Tabs are level 0; recipes, guides and forms sit one level deeper. */
-const depth = (address: string): number => (/^#\/(drink|random|edit|settings|sky|party|menu|scan|learn\/.)/.test(address) ? 1 : 0);
+/** Tabs are level 0, the list of all drinks lies just below, and recipes, guides and forms sit one level deeper. */
+const depth = (address: string): number => (address.startsWith('#/all') ? 0.5 : /^#\/(drink|random|edit|settings|sky|party|menu|scan|learn\/.)/.test(address) ? 1 : 0);
 
 /** The picture on a visible card for this drink, preferring the one tapped. */
 function cardArt(drink: string | undefined): SVGElement | null {

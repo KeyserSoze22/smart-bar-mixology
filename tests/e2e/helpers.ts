@@ -29,4 +29,7 @@ export async function open(page: Page, hash = '', saved: Record<string, unknown>
 /** The bottom tabs and side rail, which stay put on every screen. */
 export const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name, exact: true });
 
+/** The home page's title, whatever the time. */
+export const HOME = /^Good (morning|afternoon|evening)$/;
+
 export { expect };

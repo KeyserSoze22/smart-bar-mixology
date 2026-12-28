@@ -65,7 +65,7 @@ export function List() {
   return (
     <Page title="List" actions={<>{!empty && <button type="button" className="button quiet" onClick={clear}>Clear</button>}<DiceButton /></>}>
       {menu.length === 0 ? (
-        <Empty title="Plan some drinks" action={<a className="button primary" href="#/">Browse drinks</a>}>Open a drink and tap “Add to shopping list”. The ingredients are added up here.</Empty>
+        <Empty title="Plan some drinks" action={<a className="button primary" href="#/all">Browse drinks</a>}>Open a drink and tap “Add to shopping list”. The ingredients are added up here.</Empty>
       ) : (
         <section>
           <div className="section-head">

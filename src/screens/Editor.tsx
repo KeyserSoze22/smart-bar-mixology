@@ -12,10 +12,13 @@ import { finishRecipe } from '../lib/own';
 import { analyse, standardDrinks } from '../lib/strength';
 import { actions, useSaved } from '../state/store';
 
-/** Handed over from the lab when the person taps "Save as my recipe". */
+/** Handed over from the lab or a menu, to be finished here. */
 let draft: Partial<Recipe> | null = null;
-export const startDraft = (recipe: Partial<Recipe>): void => {
+/** Told the new recipe's address, so the screen a draft came from knows it was saved. */
+let whenSaved: ((id: string) => void) | undefined;
+export const startDraft = (recipe: Partial<Recipe>, onSaved?: (id: string) => void): void => {
   draft = recipe;
+  whenSaved = onSaved;
   unfinished.delete('new');
 };
 /** Forms left without saving, so an accidental Back loses nothing. */
@@ -95,6 +98,8 @@ export function Editor({ id }: { id: string }) {
     const checked = finishRecipe(recipe, usable, existing?.id);
     if (!checked) return setProblem('Something in this recipe could not be saved. Check the amounts.');
     actions.saveRecipe(checked);
+    if (id === 'new') whenSaved?.(checked.id);
+    whenSaved = undefined;
     draft = null;
     unfinished.delete(id);
     setTouched(false);

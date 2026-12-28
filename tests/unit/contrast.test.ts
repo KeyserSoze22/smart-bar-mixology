@@ -27,9 +27,11 @@ const mix = (top: Rgb, amount: number, under: Rgb): Rgb => under.map((v, i) => t
 it.each([['light', light], ['dark', dark]])('keeps text readable on every drink, %s theme', (_, block) => {
   const lit = token(block, 'lit') === '1';
   const wash = share(token(block, 'tint')) * 1.5; // the recipe and "drink of the day" panels
-  const brightest = share(/hover\) \{ \.card:hover, \.today:hover \{ --power: ([^;]+);/.exec(css)![1]!);
+  const brightest = share(/hover\) \{ \.card:hover[^{]*\{ --power: ([^;]+);/.exec(css)![1]!);
   const shine = share(token(block, 'shine')); // lies wherever the mouse is, so also behind text
-  const poor = RECIPES.flatMap((r) => {
+  const tiles = [...readFileSync('src/screens/Home.tsx', 'utf8').matchAll(/color="(#\w{6})"/g)].map(([, color]) => ({ id: `tile ${color}`, colors: [color!] }));
+  expect(tiles).toHaveLength(5);
+  const poor = [...RECIPES, ...tiles].flatMap((r) => {
     const drink = r.colors[Math.floor(r.colors.length / 2)]!;
     const flat = mix(parseHex(lit ? glow(drink) : drink), wash, parseHex(token(block, 'surface')));
     // Judged at the center of the light, although the text sits beside or below it.

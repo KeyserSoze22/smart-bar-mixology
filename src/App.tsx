@@ -28,7 +28,7 @@ import { actions, useSaved } from './state/store';
 const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage'));
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
-  { screen: '', label: 'Drinks', icon: 'drinks' },
+  { screen: '', label: 'Home', icon: 'home' },
   { screen: 'bar', label: 'My bar', icon: 'bar' },
   { screen: 'lab', label: 'Lab', icon: 'lab' },
   { screen: 'list', label: 'List', icon: 'list' },
@@ -39,10 +39,12 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
   switch (screen) {
     case 'drink':
       return <RecipePage key={param} id={param} />;
+    case 'all':
+      return <Drinks key={param} start={param} />;
     case 'bar':
       return <MyBar />;
     case 'lab':
-      return __ZERO_EDITION__ || zero ? <Drinks /> : <Lab />;
+      return __ZERO_EDITION__ || zero ? <Drinks home /> : <Lab />;
     case 'list':
       return <List />;
     case 'learn':
@@ -52,7 +54,7 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'sky':
       return <SkyPage />;
     case 'scan':
-      return ScanPage && !zero ? <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">Read a menu</h1></main>}><ScanPage /></Suspense> : <Drinks />;
+      return ScanPage && !zero ? <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">Read a menu</h1></main>}><ScanPage /></Suspense> : <Drinks home />;
     case 'party':
       return <PartyPage />;
     case 'menu':
@@ -62,7 +64,7 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'settings':
       return <SettingsPage />;
     default:
-      return <Drinks />;
+      return <Drinks home />;
   }
 }
 
@@ -129,8 +131,8 @@ export function App() {
   if (settings.show === null) return <AgeQuestion invited={route.screen === 'menu'} />;
 
   const zero = settings.show === 'zero';
-  // A recipe belongs to the Drinks tab, so that tab stays lit.
-  const active = ['drink', 'random', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
+  // A recipe belongs to the Home tab, so that tab stays lit.
+  const active = ['all', 'drink', 'random', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>

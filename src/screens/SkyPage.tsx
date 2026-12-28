@@ -65,7 +65,7 @@ export function SkyPage() {
           </button>
         ))}
       </div>
-      {total === 0 && <Empty title="An empty sky" action={<a className="button primary" href="#/">Browse drinks</a>}>Open a drink and say what you thought of it, under “Have you tried it?”.</Empty>}
+      {total === 0 && <Empty title="An empty sky" action={<a className="button primary" href="#/all">Browse drinks</a>}>Open a drink and say what you thought of it, under “Have you tried it?”.</Empty>}
       <p className="small">One star for each recipe, however often you make it. Zero-proof drinks count the same.</p>
 
       {sheet.open && open && (

@@ -9,7 +9,7 @@ export function followMouse(): void {
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   let card: HTMLElement | null = null;
   document.addEventListener('pointermove', (e) => {
-    const over = e.target instanceof Element && !prefersLessMotion() ? e.target.closest<HTMLElement>('.card, .today, .hero') : null;
+    const over = e.target instanceof Element && !prefersLessMotion() ? e.target.closest<HTMLElement>('.card, .today, .hero, .tile, .spirit') : null;
     if (over !== card) for (const name of ['--x', '--y']) card?.style.removeProperty(name);
     card = over;
     if (!card) return;

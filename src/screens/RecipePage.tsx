@@ -88,7 +88,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
     if (exists) actions.visit(id);
   }, [id, exists]);
   if (!recipe) {
-    return <Page title="Drink not found" back><Empty title="That drink is not here" action={<a className="button" href="#/">See all drinks</a>}>It may have been renamed or deleted, or hidden by zero-proof mode.</Empty></Page>;
+    return <Page title="Drink not found" back><Empty title="That drink is not here" action={<a className="button" href="#/all">See all drinks</a>}>It may have been renamed or deleted, or hidden by zero-proof mode.</Empty></Page>;
   }
 
   const { units, keepAwake } = saved.settings;

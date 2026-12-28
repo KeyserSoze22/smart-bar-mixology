@@ -6,6 +6,10 @@
 
 ## New in 5.4
 
+- A new home page: the drink of the day, four big buttons, what you can make now, and ideas by mood or spirit
+- All drinks have their own page, an index from A to Z with letters to jump to. Prefer pictures? Switch it to cards
+- Menu guesses: save all of them at once, edit any of them, and see which ones you already saved
+- Your own recipes are together on the home page and under "Mine"
 - The dice is on every main screen and every drink. It stays in one spot, so you can keep tapping
 - Swipe a random drink like a card: left for another, right to go back. Arrow keys work on a computer
 - A history of your random drinks that is still there tomorrow

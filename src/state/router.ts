@@ -3,7 +3,8 @@
 // Uses the part of the address after "#", which works the same on GitHub Pages,
 // offline and inside the phone apps, with no server rules.
 //
-//   #/            drinks          #/drink/negroni   one recipe
+//   #/            home            #/drink/negroni   one recipe
+//   #/all         every drink     #/all/gin         the same, filtered
 //   #/bar         my bar          #/lab             ratio lab
 //   #/list        shopping list   #/learn/syrups    a guide
 //   #/settings    settings        #/edit/my-123     recipe editor
@@ -34,19 +35,31 @@ let shown = read();
 // it. The notes belong to the entries and survive a reload.
 interface Entry {
   below?: string;
+  place?: string;
 }
 const entry = (): Entry => (window.history.state as Entry | null) ?? {};
 /** Set while an address takes the place of another: that one's note moves along. */
 let inherited: string | null = null;
-function note(from: string): void {
-  if (entry().below === undefined) {
-    try {
-      window.history.replaceState({ below: inherited ?? from }, '');
-    } catch {
-      // Safari allows only so many of these a minute. Back still works without a note.
-    }
+function write(more: Entry): void {
+  try {
+    window.history.replaceState({ ...entry(), ...more }, '');
+  } catch {
+    // Safari allows only so many of these at a time. Everything still works without them.
   }
+}
+function note(from: string): void {
+  // Only random drinks ask, and each note counts toward Safari's limit.
+  if (read().startsWith('#/random') && entry().below === undefined) write({ below: inherited ?? from });
   inherited = null;
+}
+/** A name for this spot in the history. Back returns to the same one; a new visit gets another. */
+let places = Date.now();
+export function place(): string {
+  const known = entry().place;
+  if (known) return known;
+  const fresh = String((places += 1));
+  write({ place: fresh });
+  return fresh;
 }
 /** The address Back returns to, or an empty text when it leaves the app or is unknown. */
 export const below = (): string => entry().below ?? '';
@@ -104,7 +117,8 @@ const positions = new Map<string, number>();
 let current = '';
 
 export function useScrollMemory(route: Route): void {
-  const key = `${route.screen}/${route.param}`;
+  const list = route.screen === 'all'; // opened again, it starts at the top
+  const key = list ? place() : `${route.screen}/${route.param}`;
   useEffect(() => {
     const remember = () => positions.set(current, window.scrollY);
     window.addEventListener('scroll', remember, { passive: true });
@@ -114,8 +128,8 @@ export function useScrollMemory(route: Route): void {
     visited += 1;
     current = key;
     // Recipes and guides always open at the top; the tabs restore their place.
-    window.scrollTo(0, route.param ? 0 : (positions.get(key) ?? 0));
+    window.scrollTo(0, route.param && !list ? 0 : (positions.get(key) ?? 0));
     // Screen readers and keyboards continue from the new screen, not the old link.
     if (visited > 1) document.getElementById('main')?.focus({ preventScroll: true });
-  }, [key, route.param]);
+  }, [key, route.param, list]);
 }

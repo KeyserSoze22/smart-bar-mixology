@@ -200,7 +200,7 @@ body { position: relative; overflow-x: clip; } /* a screen sliding in must not m
 .search input { flex: 1; min-width: 0; height: 50px; border: 0; background: none; outline: none; }
 .search input::-webkit-search-cancel-button { appearance: none; width: 34px; height: 34px; cursor: pointer; background: var(--ink-2); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='m12 12 10 10M22 12 12 22' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 .search input::placeholder, textarea::placeholder, .add input::placeholder, .prices input::placeholder { color: var(--ink-2); opacity: 1; }
-.filter-button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: var(--sunken); font-weight: 600; font-size: 0.95rem; }
+.filter-button { flex: none; color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: var(--sunken); font-weight: 600; font-size: 0.95rem; }
 .filter-button .icon { width: 19px; height: 19px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
 
@@ -248,7 +248,7 @@ textarea { resize: vertical; line-height: 1.45; }
 .empty .button { margin-top: 6px; }
 
 /* --- 5 Cards and art ------------------------------------------------------ */
-.card, .today, .hero { --ink-2: var(--ink-tinted);
+.card, .today, .hero, .tile, .spirit { --ink-2: var(--ink-tinted);
   --sheen: radial-gradient(circle at calc(50% + var(--x, -0.7) * 50%) calc(50% + var(--y, -1) * 50%), rgb(255 255 255 / var(--shine)), transparent 62%);
   box-shadow: inset 0 1px 0 var(--edge-lit), inset 0 -2px 0 var(--edge-dark), inset 0 0 0 1px color-mix(in srgb, var(--glow) calc(var(--lit) * 24%), transparent), var(--deck, 0 0 transparent), 0 1px 2px var(--shadow), 0 var(--rise, 9px) calc(var(--rise, 9px) * 2.2) -6px var(--shadow); }
 .art { display: block; width: 100%; height: auto; overflow: visible; color: var(--glass-line); }
@@ -262,7 +262,7 @@ textarea { resize: vertical; line-height: 1.45; }
 
 .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); }
 .card { position: relative; border-radius: var(--radius); background: var(--sunken); background: var(--sheen), radial-gradient(78% 62% at 50% 34%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) var(--tint), var(--surface)); content-visibility: auto; contain-intrinsic-size: auto 238px; }
-@media (hover: hover) { .card:hover, .today:hover { --power: 46%; } }
+@media (hover: hover) { .card:hover, .today:hover, .tile:hover, .spirit:hover { --power: 46%; } }
 .card a { display: grid; grid-template-rows: auto 1fr auto auto; height: 100%; gap: 3px; padding: 16px 14px 14px; color: inherit; text-decoration: none; border-radius: inherit; }
 .card .art { width: 92px; margin: 0 auto 8px; }
 .card h3 { font-size: 1.04rem; }
@@ -274,11 +274,45 @@ textarea { resize: vertical; line-height: 1.45; }
 
 .card-ready { position: absolute; top: 12px; left: 12px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--action); color: var(--on-action); }
 .card-ready .icon { width: 15px; height: 15px; stroke-width: 3; }
-.hint { display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 18px; border-radius: var(--radius); background: var(--sunken); }
-.hint a { flex: 1; padding: 8px 0; color: inherit; text-decoration: none; }
-.hint b, .hint small { display: block; }
 .recent { display: flex; align-items: center; gap: 10px; flex: none; min-height: 60px; padding: 8px 18px 8px 10px; border-radius: 16px; color: inherit; font-weight: 600; text-decoration: none; white-space: nowrap; background: var(--sunken); background: radial-gradient(46% 130% at 16% 50%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) var(--tint), var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) calc(var(--lit) * 24%), transparent); }
 .recent .art { width: 38px; height: 44px; }
+
+/* Home: four things to do, then rows and spirits to browse. */
+.tile, .spirit { border: 0; color: inherit; text-align: left; text-decoration: none; background: var(--sheen), radial-gradient(78% 62% at 50% 34%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) var(--tint), var(--surface)); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tile { display: grid; align-content: start; gap: 2px; padding: 16px; border-radius: 20px; }
+.tile .icon { width: 28px; height: 28px; margin-bottom: 12px; }
+.tile b { font: 680 1.06rem/1.2 var(--display); letter-spacing: -0.01em; }
+.tile small, .spirit small, .index-rows small { color: var(--ink-2); font-size: 0.86rem; line-height: 1.3; }
+.shelf { gap: 12px; padding-bottom: 26px; margin-bottom: -22px; scroll-snap-type: x proximity; scroll-padding: 0 var(--gutter); }
+.shelf > * { flex: none; scroll-snap-align: start; }
+.shelf .card { width: 148px; content-visibility: visible; }
+.spirits { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 12px; margin-top: 6px; }
+.spirit { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 84px; padding: 10px 10px 10px 16px; border-radius: 18px; }
+.spirit b, .spirit small, .index-rows b, .index-rows small { display: block; }
+.spirit b { font: 660 1.02rem/1.2 var(--display); }
+.spirit .art { flex: none; width: 48px; height: 62px; }
+
+/* All drinks: the letter stays beside its drinks while they scroll past. */
+.index { --letters: 84px; }
+.index section { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; padding-top: 16px; scroll-margin-top: calc(var(--safe-top) + var(--letters)); }
+.index h3 { position: sticky; top: calc(var(--safe-top) + var(--letters)); align-self: start; padding-top: 16px; font-size: 1.5rem; color: var(--action); }
+.index-rows { list-style: none; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 1px 0 var(--edge-lit), inset 0 0 0 1px var(--line), 0 9px 20px -8px var(--shadow); }
+.index-rows li { content-visibility: auto; contain-intrinsic-size: auto 62px; }
+.index-rows li + li { border-top: 1px solid var(--line); }
+.index-rows a { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 7px 14px; color: inherit; text-decoration: none; }
+.index-rows a > span:nth-child(2) { flex: 1; min-width: 0; }
+.index-rows b { font-weight: 640; line-height: 1.25; }
+.index-rows .art { flex: none; width: 34px; height: 44px; }
+.index-rows .icon { display: block; width: 18px; height: 18px; }
+.index-star { color: var(--accent); }
+.index-ready { color: var(--action); }
+.letters { position: sticky; z-index: 5; top: calc(var(--safe-top) + 6px); display: grid; grid-template-columns: repeat(auto-fit, minmax(28px, 1fr)); padding: 4px 6px; border-radius: var(--radius); background: var(--sheet); box-shadow: inset 0 1px 0 var(--edge-lit), inset 0 0 0 1px var(--line), 0 9px 20px -8px var(--shadow); }
+.letters button { height: 34px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--action); font: 680 1rem/1 var(--display); }
+@media (hover: hover) { .letters button:hover { background: var(--sunken); } }
+@media (max-width: 370px) { .index { --letters: 118px; } }
+/* A phone on its side has no height to spare. */
+@media (max-height: 480px) { .letters { position: static; } .index { --letters: 0px; } }
 
 .today { display: grid; grid-template-columns: minmax(96px, 30%) 1fr; align-items: center; gap: 18px; padding: 20px; border-radius: 22px; color: inherit; text-decoration: none; background: var(--sunken); background: var(--sheen), radial-gradient(52% 96% at 19% 50%, color-mix(in srgb, var(--glow) calc(var(--lit) * var(--power)), transparent), transparent), color-mix(in srgb, color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--drink)) calc(var(--tint) * 1.5), var(--surface)); }
 .today .art { max-width: 170px; margin: 0 auto; }
@@ -363,6 +397,9 @@ textarea { resize: vertical; line-height: 1.45; }
   .stats { justify-content: flex-start; gap: 8px 44px; }
   .recipe-actions .primary { flex: 0 1 auto; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 16px; }
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .shelf .card { width: 178px; }
+  .index { --letters: 50px; }
   .card .art { width: 108px; }
 }
 
@@ -589,7 +626,7 @@ textarea { resize: vertical; line-height: 1.45; }
   .hero { transition: transform 0.22s var(--settle); }
   .hero .art { transition: translate 0.2s ease-out; }
   @media (hover: hover) and (pointer: fine) {
-    .card:hover, .today:hover, .hero:hover { --rise: 18px; transform: perspective(900px) rotateX(calc(var(--y, 0) * var(--lean, -2.5deg))) rotateY(calc(var(--x, 0) * var(--lean, -2.5deg) * -1)); }
+    :is(.card, .today, .hero, .tile, .spirit):hover { --rise: 18px; transform: perspective(900px) rotateX(calc(var(--y, 0) * var(--lean, -2.5deg))) rotateY(calc(var(--x, 0) * var(--lean, -2.5deg) * -1)); }
     .card { --lean: -8deg; }
     :is(.card, .today, .hero):hover .art { translate: calc(var(--x, 0) * 7px) calc(var(--y, 0) * 5px); }
   }
@@ -601,8 +638,8 @@ textarea { resize: vertical; line-height: 1.45; }
   }
 
   /* Touch: things give a little under a finger. */
-  .card, .today, .recent, .button, .chip, .tabs-row button, .icon-button, .timer { transition: transform 0.22s var(--spring), background-color 0.16s, border-color 0.16s, color 0.16s; }
-  .card:has(a:active), .today:active, .recent:active, .tabs-row button:active { transform: scale(0.97); }
+  .card, .today, .tile, .spirit, .recent, .button, .chip, .tabs-row button, .icon-button, .timer { transition: transform 0.22s var(--spring), background-color 0.16s, border-color 0.16s, color 0.16s; }
+  .card:has(a:active), .today:active, .tile:active, .spirit:active, .recent:active, .tabs-row button:active { transform: scale(0.97); }
   .button:active, .chip:active, .timer:active { transform: scale(0.95); }
   .icon-button:active, .stepper button:active .icon { transform: scale(0.86); }
 

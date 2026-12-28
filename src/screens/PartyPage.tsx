@@ -18,7 +18,7 @@ export function PartyPage() {
   const drinks = menu.flatMap(({ id }) => recipes.find((r) => r.id === id) ?? []);
 
   if (!drinks.length) {
-    return <Page title="Party menu" back><Empty title="Choose the drinks first" action={<a className="button primary" href="#/">Browse drinks</a>}>Add drinks to your list, then come back for a code your guests can scan.</Empty></Page>;
+    return <Page title="Party menu" back><Empty title="Choose the drinks first" action={<a className="button primary" href="#/all">Browse drinks</a>}>Add drinks to your list, then come back for a code your guests can scan.</Empty></Page>;
   }
 
   const zero = allZero(drinks);

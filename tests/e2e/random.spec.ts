@@ -5,7 +5,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { vodka as VODKA } from '../../src/data/recipes/vodka';
-import { expect, KEY, open, tab, test } from './helpers';
+import { expect, HOME, KEY, open, tab, test } from './helpers';
 
 const dice = (page: Page) => page.getByRole('button', { name: 'Surprise me' });
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -25,7 +25,7 @@ test.describe('random drinks', () => {
   test('the dice is on every main screen and every drink', async ({ page }) => {
     await open(page, 'drink/negroni');
     await expect(dice(page)).toBeVisible();
-    for (const name of ['Drinks', 'My bar', 'Lab', 'List', 'Learn']) {
+    for (const name of ['Home', 'My bar', 'Lab', 'List', 'Learn']) {
       await tab(page, name).click();
       await expect(dice(page)).toBeVisible();
     }
@@ -62,7 +62,7 @@ test.describe('random drinks', () => {
     await links.nth(2).getByRole('link').click();
     await expect(title(page)).toHaveText(names[0]!);
     await page.goBack(); // once, and not to an empty sheet
-    await expect(title(page)).toHaveText('Drinks');
+    await expect(title(page)).toHaveText(HOME);
   });
 
   test('can be cleared, with Undo', async ({ page }) => {
@@ -77,7 +77,7 @@ test.describe('random drinks', () => {
   });
 
   test('keeps to the filters it started from, and says so', async ({ page }) => {
-    await open(page);
+    await open(page, 'all');
     await page.getByRole('group', { name: 'Base' }).getByRole('button', { name: 'Vodka' }).click();
     const vodka = new Set(VODKA.map((r) => r.name));
     for (let i = 0; i < 6; i++) {
@@ -172,7 +172,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
       await page.goBack();
       await expect.poll(() => idIn(page)).toBe(first);
       await page.goBack();
-      await expect(title(page)).toHaveText('Drinks');
+      await expect(title(page)).toHaveText(HOME);
     });
 
     test('reaches drinks from earlier visits, and Back still leaves', async ({ page }) => {
@@ -189,7 +189,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
       await expect(title(page)).toHaveText('Mojito');
       await expect(page.locator('.lifted')).toHaveCount(0);
       await page.goBack();
-      await expect(title(page)).toHaveText('Drinks');
+      await expect(title(page)).toHaveText(HOME);
     });
   });
 }
@@ -290,7 +290,7 @@ test.describe('fit', () => {
 test('a card leans toward the mouse, settles again, and holds still for people who prefer that', async ({ page, isMobile }) => {
   test.skip(isMobile, 'needs a mouse');
   await open(page);
-  const card = page.locator('.grid .card').first();
+  const card = page.locator('.shelf .card').first();
   await card.scrollIntoViewIfNeeded();
   const lean = () => card.evaluate((el) => [getComputedStyle(el).transform.startsWith('matrix3d'), el.style.getPropertyValue('--x')]);
   await card.hover({ position: { x: 12, y: 40 } });

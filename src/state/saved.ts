@@ -30,8 +30,8 @@ export interface Settings {
   haptics: boolean;
   /** A short tone when a timer ends. */
   sound: boolean;
-  /** False once the "set up your bar" card has been closed. */
-  hint: boolean;
+  /** How the list of all drinks looks. */
+  view: 'list' | 'cards';
   /** null until the first-run question is answered. */
   show: null | 'all' | 'zero';
 }
@@ -74,7 +74,7 @@ export const EMPTY: Saved = {
   tried: {},
   prices: {},
   party: '',
-  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', keepAwake: false, haptics: true, sound: true, hint: true, show: null },
+  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', keepAwake: false, haptics: true, sound: true, view: 'list', show: null },
 };
 
 export const MAX_RECENT = 8;
@@ -205,7 +205,7 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
       keepAwake: s.keepAwake === true,
       haptics: s.haptics !== false,
       sound: s.sound !== false,
-      hint: s.hint !== false,
+      view: oneOf(s.view, ['list', 'cards'] as const, 'list'),
       show: s.show === 'all' || s.show === 'zero' ? s.show : null,
     },
   };

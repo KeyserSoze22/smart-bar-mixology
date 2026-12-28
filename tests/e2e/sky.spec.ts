@@ -5,7 +5,7 @@
 // ============================================================================
 import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
-import { expect, KEY, open, test } from './helpers';
+import { expect, HOME, KEY, open, test } from './helpers';
 
 test('a recipe you try lights a star, and stays after a reload', async ({ page }) => {
   await open(page, 'drink/negroni');
@@ -34,13 +34,14 @@ test('a recipe you try lights a star, and stays after a reload', async ({ page }
 });
 
 test('a random drink respects the filters, and Back returns to the list', async ({ page }) => {
-  await open(page);
+  await open(page, 'all');
   await page.getByRole('group', { name: 'Base' }).getByRole('button', { name: 'Zero-proof' }).click();
   await page.getByRole('button', { name: 'Surprise me' }).click();
   await expect(page.locator('.stats')).toContainText('None');
   await expect(page.locator('.warp')).toHaveCount(0); // the animation cleans up after itself
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Drinks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'All drinks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zero-proof' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the icon shortcut opens a random drink without trapping Back', async ({ page }) => {
@@ -121,7 +122,7 @@ test('a crash offers a backup and a way back in', async ({ page, problems }) => 
   await page.getByRole('button', { name: 'Save a backup' }).click();
   expect(await readFile(await (await download).path(), 'utf8')).toContain('my-test');
   await page.getByRole('button', { name: 'Open the app again' }).click();
-  await expect(page.getByRole('heading', { name: 'Drinks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: HOME, level: 1 })).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toContain('my-test');
   expect(problems.every((p) => p.includes('broken on purpose')), problems.join('\n')).toBe(true);
   problems.length = 0; // these errors were the point of the test
