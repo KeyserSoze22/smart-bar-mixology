@@ -11,7 +11,7 @@ import { packOf } from '../lib/cost';
 import { tap } from '../lib/device';
 import { bestNextBuys, matchRecipe, shelfId, STOCKABLE, type Match } from '../lib/match';
 import { normalize } from '../lib/search';
-import { actions, undoPoint, useRecipes, useSaved, useSetOf } from '../state/store';
+import { actions, undoPoint, useDrinks, useSaved, useSetOf } from '../state/store';
 
 /** A sensible first shelf: it covers most classics without much expense. */
 const STARTER = ['gin', 'white-rum', 'bourbon', 'tequila', 'orange-liqueur', 'sweet-vermouth', 'dry-vermouth', 'aromatic-bitters', 'lime', 'lemon', 'mint', 'soda-water', 'honey-syrup', 'egg-white'];
@@ -23,7 +23,7 @@ type View = 'drinks' | 'shelf';
 let lastView: View = 'drinks';
 
 export function MyBar() {
-  const recipes = useRecipes();
+  const recipes = useDrinks();
   const saved = useSaved();
   const have = useSetOf(saved.have);
   const [query, setQuery] = useState('');

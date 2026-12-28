@@ -15,6 +15,7 @@ import type { Price } from '../lib/cost';
 import { ZERO_EDITION } from '../lib/edition';
 import { matchRecipe } from '../lib/match';
 import { freeName, plainName } from '../lib/names';
+import { topCards } from '../lib/versions';
 import { EMPTY, localSettings, MAX_RECENT, MAX_ROLLED, sanitize, type Pick, type Saved, type Settings, type Verdict } from './saved';
 
 /** Both editions share one web address, so each keeps its own data. */
@@ -87,6 +88,13 @@ export function useRecipes(): Recipe[] {
     const all = custom.length ? [...RECIPES, ...custom].sort((a, b) => a.name.localeCompare(b.name, 'en')) : RECIPES;
     return settings.show === 'zero' ? all.filter((r) => r.base === 'none') : all;
   }, [custom, settings.show]);
+}
+
+/** One card per drink, for lists: the version chosen as the main one. */
+export function useDrinks(): Recipe[] {
+  const recipes = useRecipes();
+  const { main } = useSaved();
+  return useMemo(() => topCards(recipes, main), [recipes, main]);
 }
 
 /** Turns a saved list into a Set for quick lookups. */
@@ -168,9 +176,16 @@ export const actions = {
     update({ custom: [...state.custom.filter((r) => r.id !== recipe.id), named] });
     return named;
   },
+  /** Which version of a drink the lists show. */
+  setMain: (stack: string, id: string) => {
+    const main = { ...state.main };
+    if (id === stack) delete main[stack];
+    else main[stack] = id;
+    update({ main });
+  },
   deleteRecipe: (id: string) => {
     actions.setTried(id, null);
-    update({ custom: state.custom.filter((r) => r.id !== id), favourites: state.favourites.filter((x) => x !== id), menu: state.menu.filter((m) => m.id !== id), recent: state.recent.filter((x) => x !== id), rolled: state.rolled.filter((x) => x !== id) });
+    update({ custom: state.custom.filter((r) => r.id !== id), favourites: state.favourites.filter((x) => x !== id), menu: state.menu.filter((m) => m.id !== id), recent: state.recent.filter((x) => x !== id), rolled: state.rolled.filter((x) => x !== id), main: Object.fromEntries(Object.entries(state.main).filter(([, version]) => version !== id)) });
   },
 
   set: (patch: Partial<Settings>) => update({ settings: { ...state.settings, ...patch } }),

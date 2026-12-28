@@ -32,6 +32,8 @@ export interface Settings {
   sound: boolean;
   /** How the list of all drinks looks. */
   view: 'list' | 'cards';
+  /** Whether the home page still offers to install the app. */
+  offer: boolean;
   /** null until the first-run question is answered. */
   show: null | 'all' | 'zero';
 }
@@ -49,6 +51,8 @@ export interface Saved {
   ticked: string[];
   extras: string[];
   custom: Recipe[];
+  /** Drink -> the version of it that lists show. Only when it is not the original. */
+  main: Record<string, string>;
   notes: Record<string, string>;
   /** Recipes tried, oldest first. One entry each, however often it is made. */
   tried: Record<string, Verdict>;
@@ -70,11 +74,12 @@ export const EMPTY: Saved = {
   ticked: [],
   extras: [],
   custom: [],
+  main: {},
   notes: {},
   tried: {},
   prices: {},
   party: '',
-  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', keepAwake: false, haptics: true, sound: true, view: 'list', show: null },
+  settings: { units: 'oz', region: 'us', currency: 'USD', theme: 'dark', keepAwake: false, haptics: true, sound: true, view: 'list', offer: true, show: null },
 };
 
 export const MAX_RECENT = 8;
@@ -107,6 +112,8 @@ const TIMINGS = ['muddle', 'top', 'float', 'sink', 'rinse', 'side'] as const;
 export const ART: readonly GarnishArt[] = ['none', 'lime', 'lemon', 'orange', 'grapefruit', 'peel', 'cherry', 'mint', 'olive', 'celery', 'pineapple', 'berry', 'strawberry', 'cucumber', 'dust', 'beans', 'chili', 'basil', 'rosemary', 'cinnamon'];
 const VERDICTS = ['no', 'good', 'great'] as const satisfies readonly Verdict[];
 const RIMS = ['salt', 'chili', 'sugar'] as const;
+/** What a drink's id looks like. */
+const ID = /^[a-z0-9-]{1,60}$/;
 const keys = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[];
 
 /** Checks one of the user's own recipes. Returns null if it cannot be used. */
@@ -115,6 +122,8 @@ export function sanitizeRecipe(input: unknown): Recipe | null {
   const name = text(input.name, 60).trim();
   const id = text(input.id, 60);
   if (!name || !/^my-[a-z0-9-]+$/.test(id) || !Array.isArray(input.lines)) return null;
+
+  const from = text(input.from, 60);
 
   const lines = input.lines.slice(0, 20).flatMap((raw): Line[] => {
     if (!isObject(raw) || typeof raw.id !== 'string' || !known(raw.id)) return [];
@@ -138,6 +147,7 @@ export function sanitizeRecipe(input: unknown): Recipe | null {
     id,
     name,
     custom: true,
+    ...(ID.test(from) && from !== id ? { from } : {}),
     base: !alcohol ? 'none' : base === 'none' ? 'aperitif' : base,
     style: oneOf(input.style, keys(STYLE_LABELS), 'sour'),
     method,
@@ -164,13 +174,19 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
   if (isObject(input.notes)) {
     for (const [id, note] of Object.entries(input.notes).slice(0, 1000)) {
       // Own keys only, so a crafted "__proto__" entry cannot do anything.
-      if (/^[a-z0-9-]{1,60}$/.test(id) && text(note, 2000)) notes[id] = text(note, 2000);
+      if (ID.test(id) && text(note, 2000)) notes[id] = text(note, 2000);
     }
   }
   const tried: Record<string, Verdict> = {};
   if (isObject(input.tried)) {
     for (const [id, verdict] of Object.entries(input.tried).slice(0, 1000)) {
-      if (/^[a-z0-9-]{1,60}$/.test(id) && VERDICTS.includes(verdict as never)) tried[id] = verdict as Verdict;
+      if (ID.test(id) && VERDICTS.includes(verdict as never)) tried[id] = verdict as Verdict;
+    }
+  }
+  const main: Record<string, string> = {};
+  if (isObject(input.main)) {
+    for (const [id, version] of Object.entries(input.main).slice(0, 500)) {
+      if (ID.test(id) && typeof version === 'string' && ID.test(version)) main[id] = version;
     }
   }
   const prices: Prices = {};
@@ -193,6 +209,7 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
     ticked: strings(input.ticked, 500),
     extras: strings(input.extras, 100, 60),
     custom: Array.isArray(input.custom) ? input.custom.slice(0, 500).flatMap((r) => sanitizeRecipe(r) ?? []) : [],
+    main,
     notes,
     tried,
     prices,
@@ -205,6 +222,7 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
       keepAwake: s.keepAwake === true,
       haptics: s.haptics !== false,
       sound: s.sound !== false,
+      offer: s.offer !== false,
       view: oneOf(s.view, ['list', 'cards'] as const, 'list'),
       show: s.show === 'all' || s.show === 'zero' ? s.show : null,
     },

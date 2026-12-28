@@ -4,16 +4,16 @@
 // room for the home page (Home.tsx) until something is typed, so searching starts
 // right there and the keyboard stays open.
 // ============================================================================
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { DiceButton, type Source } from '../components/Dice';
 import { DrinkIndex } from '../components/DrinkIndex';
 import { DrinkGrid, Empty, Icon, IconButton, Page, Sheet, useSheet } from '../components/ui';
 import { BASE_LABELS, NEED_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from '../data/labels';
-import type { Base, Style, Taste } from '../data/types';
+import type { Base, Recipe, Style, Taste } from '../data/types';
 import { closest, filterRecipes, NO_FILTERS, SORT_LABELS, startWith, type Filters, type Sort } from '../lib/search';
 import { STRENGTH_LABELS, type StrengthBand } from '../lib/strength';
 import { go, place } from '../state/router';
-import { actions, useReady, useRecipes, useSaved, useSetOf } from '../state/store';
+import { actions, useDrinks, useReady, useRecipes, useSaved, useSetOf } from '../state/store';
 import { greeting, Home } from './Home';
 
 /** Filters belong to a visit: Back returns to them, opening the list again starts fresh. */
@@ -35,10 +35,14 @@ function Chips<T extends string>({ label, labels, value, onChange }: { label: st
 /** `start` is a word from the address, such as "gin" in #/all/gin. */
 export function Drinks({ home = false, start = '' }: { home?: boolean; start?: string }) {
   const recipes = useRecipes();
+  const drinks = useDrinks();
   const saved = useSaved();
   const favourites = useSetOf(saved.favourites);
   const [visit] = useState(place);
-  const [filters, setFilters] = useState(() => kept.get(visit) ?? startWith(start));
+  const [typed, setFilters] = useState(() => kept.get(visit) ?? startWith(start));
+  // The box answers each key at once, the list a moment later. Buttons never wait: the dice counts on them.
+  const text = useDeferredValue(typed.text);
+  const filters = useMemo(() => ({ ...typed, text }), [typed, text]);
   const ready = useReady();
   const sheet = useSheet();
   const box = useRef<HTMLInputElement>(null);
@@ -55,12 +59,21 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // A filter chosen on the home page may lie outside the row.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const chip = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (chip) row.current!.scrollLeft = chip.offsetLeft - (row.current!.clientWidth - chip.offsetWidth) / 2;
+  }, []);
   const change = (patch: Partial<Filters>) => {
-    const next = { ...filters, ...patch };
+    const next = { ...typed, ...patch };
     kept.set(visit, next);
     setFilters(next);
   };
-  const exact = useMemo(() => filterRecipes(recipes, filters, favourites, ready), [recipes, filters, favourites, ready]);
+  // One card per drink. Searching and your own collections look through every version.
+  const every = Boolean(filters.text.trim() || filters.mine || filters.favourites);
+  const pool = every ? recipes : drinks;
+  const exact = useMemo(() => filterRecipes(pool, filters, favourites, ready), [pool, filters, favourites, ready]);
   const near = useMemo(() => (exact.length || !filters.text.trim() ? [] : closest(recipes, filters, favourites, ready)), [exact, recipes, filters, favourites, ready]);
   const found = exact.length ? exact : near;
   // What the sheet has switched on, as words, so it stays visible when closed.
@@ -74,6 +87,8 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
   const filtering = chosen.length > 0 || Boolean(filters.text.trim() || filters.base || filters.favourites || filters.ready || filters.mine);
   const listing = !home || filtering;
   const cards = saved.settings.view === 'cards';
+  /** The main version of a Negroni is listed under N, whatever its own name. */
+  const nameOf = (r: Recipe) => (!every && r.from && recipes.find((x) => x.id === r.from)?.name) || r.name;
   const count = `${found.length} ${found.length === 1 ? 'drink' : 'drinks'}`;
 
   /** With filters on, random drinks come from what they show. */
@@ -106,16 +121,16 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
     >
       <div className="search">
         <Icon name="search" />
-        <input ref={box} type="search" value={filters.text} onChange={(e) => change({ text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} placeholder="Drink or ingredient" aria-label="Search drinks or ingredients" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
+        <input ref={box} type="search" value={typed.text} onChange={(e) => change({ text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} placeholder="Drink or ingredient" aria-label="Search drinks or ingredients" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
         {listing ? (
           <button type="button" className="filter-button" aria-haspopup="dialog" onClick={sheet.show}>
             <Icon name="filter" />Filters{chosen.length > 0 && <b className="badge" key={chosen.length}>{chosen.length}</b>}
           </button>
-        ) : <a className="filter-button" href="#/all">All {recipes.length}</a>}
+        ) : <a className="filter-button" href="#/all">All {drinks.length}</a>}
       </div>
 
       {listing ? <>
-      <div className="scroller" role="group" aria-label="Base">
+      <div className="scroller" role="group" aria-label="Base" ref={row}>
         {ready.size > 0 && <button type="button" className="chip" aria-pressed={filters.ready} onClick={() => change({ ready: !filters.ready })}><Icon name="check" />Can make</button>}
         <button type="button" className="chip" aria-pressed={filters.favourites} onClick={() => change({ favourites: !filters.favourites })}><Icon name="star" filled={filters.favourites} />Favorites</button>
         {recipes.some((r) => r.custom) && <button type="button" className="chip" aria-pressed={filters.mine} onClick={() => change({ mine: !filters.mine })}><Icon name="edit" />Mine</button>}
@@ -152,13 +167,13 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
         {filtering ? <button type="button" className="text-button" onClick={() => change(NO_FILTERS)}>Clear</button> : <a className="text-button" href="#/edit"><Icon name="plus" />Add your own</a>}
       </div>
       {found.length ? (
-        cards ? <DrinkGrid recipes={found} mark /> : <DrinkIndex recipes={found} letters={filters.sort === 'name' && !filters.text.trim() && found.length > 12} />
+        cards ? <DrinkGrid recipes={found} mark /> : <DrinkIndex recipes={found} nameOf={filters.sort === 'name' && !filters.text.trim() && found.length > 12 ? nameOf : undefined} />
       ) : filters.favourites && !favourites.size ? (
         <Empty title="No favorites yet">Tap the star on any drink to keep it here.</Empty>
       ) : (
         <Empty title="Nothing matches" action={<button type="button" className="button" onClick={() => change(NO_FILTERS)}>Clear filters</button>}>Try fewer words, or search for a single ingredient.</Empty>
       )}
-      </> : <Home recipes={recipes} />}
+      </> : <Home />}
     </Page>
   );
 }

@@ -33,7 +33,7 @@ function Constellation({ style, tried, count }: { style: Style; tried: Recipe[];
   );
 }
 
-export function SkyPage() {
+export default function SkyPage() {
   const recipes = useRecipes();
   const { tried } = useSaved();
   const sheet = useSheet();

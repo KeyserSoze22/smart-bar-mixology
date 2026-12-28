@@ -69,8 +69,8 @@ for (const half of [0, 1]) {
   test(`every drink opens, half ${half + 1}`, async ({ page }) => {
     test.setTimeout(60_000);
     await open(page, 'all');
+    await expect.poll(() => page.locator('.index-rows a').count()).toBeGreaterThan(150); // the first screenful is drawn before the rest
     const all = await page.locator('.index-rows a').evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
-    expect(all.length).toBeGreaterThan(150);
     const middle = Math.ceil(all.length / 2);
     for (const link of half === 0 ? all.slice(0, middle) : all.slice(middle)) {
       await page.evaluate((to) => { location.hash = to; }, link);

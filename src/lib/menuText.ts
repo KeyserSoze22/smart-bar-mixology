@@ -18,8 +18,12 @@ import { distance } from './search';
 export interface MenuDrink {
   name: string;
   ids: IngredientId[];
+  /** Which lines of the text it comes from. */
+  lines: number[];
   /** False when the menu gives only the name; any ids then come from the name itself. */
   listed: boolean;
+  /** The list stops at a comma, so the rest of it was not read. */
+  cut?: true;
   /** Things the menu names that the app does not know: "lavender". */
   unknown: string[];
   rim?: Recipe['rim'];
@@ -27,7 +31,9 @@ export interface MenuDrink {
   named: Recipe | null;
 }
 
-export const MAX_DRINKS = 40;
+export const MAX_DRINKS = 60;
+/** Stands in for a name that could not be read. */
+export const NAMELESS = 'Unnamed drink';
 
 /** Lower case, no accents, only letters, digits and single spaces. "1ime" is a misread "lime". */
 const plain = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’‘`´]/g, '').replace(/&|\+/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\b1(?=[a-z]{2})|(?<=[a-z])1(?=[a-z])/g, 'l').replace(/(?<=[a-z])0(?=[a-z])/g, 'o').trim();
@@ -130,9 +136,15 @@ function read(line: string): Found {
 
 /** Takes out prices, dotted lines, calories and diet marks. */
 export function clean(line: string): string {
-  return line
-    // A speck far from the words, read as a letter.
-    .replace(/\s{3,}\p{L}\s*$/u, ' ')
+  // Far from the words of a photographed line stands a price, or else a speck.
+  const pieces = line.split(/\s{3,}/);
+  const price = /^\W*\d{1,3}([.,]\d{1,2})?(\s?[/|]\s?\W?\d{1,3}([.,]\d{1,2})?)*\W*$/;
+  // Nothing but another speck follows a price at the end of a line.
+  if (pieces.length > 2 && price.test(pieces.at(-2)!) && pieces.at(-1)!.length < 5) pieces.pop();
+  const real = pieces.filter((piece) => /\p{L}{3}/u.test(piece) || price.test(piece));
+  return (real.some((piece) => /\p{L}{3}/u.test(piece)) ? real : pieces).join('   ')
+    // A speck or a dash beside a price: "17)", '16"', "15.-".
+    .replace(/(\s[$£€]?\d{1,3}([.,]\d{1,2})?)[)\]}'"“”’°*.,\-–—]+\s*$/, '$1')
     .replace(/[|\\[\]{}<>_=]+/g, ' ')
     .replace(/\.{2,}|…|·{2,}|-{2,}/g, ' ')
     .replace(/\(?\b\d{2,4}\s?k?cal(ories)?\.?\)?/gi, ' ')
@@ -141,12 +153,17 @@ export function clean(line: string): string {
     .replace(/(^|\s)[$£€S]?\s?\d{1,3}([.,]\d{1,2})?(\s?[/|]\s?[$£€]?\d{1,3}([.,]\d{1,2})?)*\s?[$£€]?\s*$/, ' ')
     .replace(/^\s*([$£€]\s?\d{1,3}([.,]\d{2})?|\d{1,2}([.,]\d{2})?)\s+(?=\D)/, ' ')
     .replace(/\s+/g, ' ')
+    // A quotation mark without its partner is a speck too.
+    .replace(/^\s*[“"„]([^”"]*)$/, '$1')
     .replace(/^[\s,;:.\-–—•·*~]+|[\s;:.\-–—•·*~]+$/g, '')
     .trim();
 }
 
 // --- Names ----------------------------------------------------------------------
 const TYPES = /\b(sour|smash|mule|fizz|martini|margarita|marg|spritz|collins|punch|negroni|old fashioned|daiquiri|mojito|julep|highball|toddy|cooler|tonic|cobbler|flip|swizzle|paloma|mary|colada|sling|rickey|manhattan|gimlet|sangria|mimosa|bellini|iced tea|spritzer|lemonade|coffee|buck|76|75)$/;
+
+/** How many ingredients a line names. */
+export const ingredientsIn = (line: string): number => read(clean(line)).hits;
 
 interface Name {
   /** The words of a recipe's name, for finding it inside a longer one. */
@@ -206,11 +223,17 @@ function settle(found: IngredientId[]): IngredientId[] {
 // --- The whole menu ---------------------------------------------------------------
 type Kind = 'name' | 'list' | 'other';
 interface Row {
+  /** Its line in the text. */
+  from: number;
   text: string;
   found: Found;
   kind: Kind;
   /** The previous line stopped in the middle of a list. */
   open: boolean;
+  /** A price stands at its end. */
+  priced: boolean;
+  /** One of several lines that each hold a single ingredient. */
+  single?: boolean;
 }
 
 /** "Name - gin, lime, mint" and "Name: gin, lime" on one line become two. */
@@ -224,10 +247,24 @@ function split(line: string): string[] {
 export function readMenu(text: string, recipes: Recipe[]): MenuDrink[] {
   const rows: Row[] = text
     .split(/\r?\n/)
-    .flatMap((raw) => split(clean(raw)))
-    .map((raw) => ({ raw, line: clean(raw) }))
+    .flatMap((raw, from) => split(clean(raw)).map((part) => ({ from, line: clean(part), priced: /\p{L}.*\s\W?\d{1,3}([.,]\d{1,2})?\W*$/u.test(raw) })))
     .filter(({ line }) => /\p{L}{2}/u.test(line))
-    .map(({ line }) => ({ text: line, found: read(line), kind: 'other', open: /[,&+/]$|\b(and|with)$/i.test(line) }));
+    .map(({ from, line, priced }) => ({ from, priced, text: line, found: read(line), kind: 'other', open: /[,&+/]$|\b(and|with)$/i.test(line) }));
+
+  // --- One ingredient on each line, as on menus with a lot of white space
+  const alone = ({ text: line, found: { hits, unknown } }: Row) => hits === 1 && !unknown.length && !/[,;•·/&+|]/.test(line) && !TYPES.test(plain(line)) && !sameName(line, recipes);
+  /** Something the app does not know, such as "fig". Between known ones it is an ingredient too. */
+  const mild = (row: Row) => !row.priced && /^\p{Ll}[^,;•·/&+|]*$/u.test(row.text) && row.text.split(' ').length <= 3;
+  for (let i = 1; i < rows.length; i++) {
+    let end = i;
+    while (end < rows.length && (alone(rows[end]!) || mild(rows[end]!)) && !(rows[end]!.priced && end - i < 2) && !(end > i && rows[end - 1]!.priced)) end++;
+    const run = rows.slice(i, end);
+    // A page of spirits by the glass looks the same, but no drink is made of spirits alone.
+    const strong = run.filter((r) => r.found.ids.some((id) => ingredient(id).aisle === 'spirits')).length;
+    const sure = run.filter(alone).length;
+    if (sure >= 2 && run.length <= 8 && strong <= 2 && strong < sure && !alone(rows[i - 1]!)) for (const row of run) row.single = true;
+    i = Math.max(i, end - 1);
+  }
 
   // --- What is each line?
   rows.forEach((row, i) => {
@@ -236,7 +273,10 @@ export function readMenu(text: string, recipes: Recipe[]): MenuDrink[] {
     const listed = /[,;•·/&+|]|\s[-–—]\s|\band\b|\bwith\b/i.test(row.text);
     const words = row.text.split(' ').length;
     const continues = i > 0 && rows[i - 1]!.open;
-    if (sameName(row.text, recipes) && !continues) row.kind = 'name';
+    // "Fig + Thyme  15" above a list is a name, although both are ingredients.
+    const titled = row.priced && hits <= 2 && words <= 4 && !row.text.includes(',') && next !== undefined && !next.priced && (next.single || next.found.hits >= 2);
+    if (row.single) row.kind = 'list';
+    else if ((sameName(row.text, recipes) || titled) && !continues) row.kind = 'name';
     else if (hits >= 2 && listed && !(TYPES.test(plain(row.text)) && words <= 5 && !row.text.includes(','))) row.kind = 'list';
     else if (continues && hits) row.kind = 'list';
     else if (hits >= 3) row.kind = 'list';
@@ -253,7 +293,7 @@ export function readMenu(text: string, recipes: Recipe[]): MenuDrink[] {
     if (row.kind === 'name' && rows[i + 1]?.kind !== 'list') {
       // A name with nothing under it: only useful if it is a drink we know.
       const named = sameName(row.text, recipes) ?? (TYPES.test(plain(row.text)) ? nameInside(row.text, recipes) : null);
-      if (named) drinks.push({ name: tidyName(row.text), ids: settle(row.found.ids), listed: false, unknown: [], named });
+      if (named) drinks.push({ name: tidyName(row.text), lines: [row.from], ids: settle(row.found.ids), listed: false, unknown: [], named });
       continue;
     }
     const name = row.kind === 'name' ? row.text : '';
@@ -261,16 +301,18 @@ export function readMenu(text: string, recipes: Recipe[]): MenuDrink[] {
     let at = row.kind === 'name' ? i + 1 : i;
     for (; rows[at]?.kind === 'list'; at++) {
       // A second list right after a finished one is a drink whose name was not read.
-      if (parts.length && !rows[at - 1]!.open && parts.length >= 3) break;
+      if (parts.length && !rows[at - 1]!.open && parts.length >= 3 && !rows[at]!.single) break;
       // An ingredient may be cut in half by the end of a line: "orange / bitters".
-      const broken = at > 0 && (rows[at - 1]!.open || /^\p{Ll}/u.test(rows[at]!.text));
+      const broken = !rows[at]!.single && at > 0 && (rows[at - 1]!.open || /^\p{Ll}/u.test(rows[at]!.text));
       parts.push(`${parts.length ? (broken ? ' ' : ', ') : ''}${rows[at]!.text}`);
     }
+    const lines = [...new Set(rows.slice(i, at).map((r) => r.from))];
+    const cut = rows[at - 1]!.open;
     i = at - 1;
     const { ids: found, unknown, rim } = read(parts.join(''));
     const ids = settle(found);
     if (ids.length < 2) continue;
-    drinks.push({ name: name ? tidyName(name) : 'Unnamed drink', ids, listed: true, unknown: [...new Set(unknown)].slice(0, 5), named: name ? (sameName(name, recipes) ?? nameInside(name, recipes)) : null, ...(rim ? { rim } : {}) });
+    drinks.push({ name: name ? tidyName(name) : NAMELESS, lines, ids, listed: true, unknown: [...new Set(unknown)].slice(0, 5), named: name ? (sameName(name, recipes) ?? nameInside(name, recipes)) : null, ...(cut ? { cut } : {}), ...(rim ? { rim } : {}) });
   }
   return drinks;
 }

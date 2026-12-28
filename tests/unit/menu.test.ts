@@ -9,11 +9,14 @@ import { INGREDIENTS, ingredient } from '../../src/data/ingredients';
 import { COMMON, PAIRS, PRODUCTS } from '../../src/data/menuWords';
 import { RECIPES } from '../../src/data/recipes';
 import type { IngredientId } from '../../src/data/types';
+import { linesOf, type Piece } from '../../src/lib/pdf';
 import { arrange, type Word } from '../../src/lib/columns';
 import { build, guess, type Guess } from '../../src/lib/guess';
 import { clean, MAX_DRINKS, readMenu } from '../../src/lib/menuText';
+import { mend } from '../../src/lib/mend';
+import { combine, gapsIn, type ReadLine } from '../../src/lib/merge';
 import { finishRecipe } from '../../src/lib/own';
-import { flatten } from '../../src/lib/reader';
+import { findShape, flatten, inkOf, isSideways, onlyPrint, redraw, rotate, straighten, type Gray } from '../../src/lib/page';
 import { analyse, balance } from '../../src/lib/strength';
 import { CLASSIC, MISREAD, ONE_LINE, WORDY } from '../fixtures/menus';
 
@@ -178,27 +181,183 @@ describe('photo', () => {
     const priced = ['Smoke Signal', 'mezcal, lime, agave', 'Velvet Hour', 'bourbon, amaro, bitters', 'Garden Party', 'gin, lemon, soda'].map((t, i) => [...line(t, 0, i * 30), ...(i % 2 ? [] : line('14', 600, i * 30))]);
     expect(arrange(priced).split('\n')[0]).toMatch(/^Smoke Signal\s+14$/);
   });
-  /** A page of the given brightness per column, with a dark or light mark every tenth pixel. */
+  it('leaves out specks and bits of a frame', () => {
+    const framed = [[...line('|', 0, 0), ...line('Smoke Signal', 60, 0), ...line('15', 500, 0), ...line('i', 700, 0)], [...line('.', 0, 30), ...line('mezcal, lime & agave', 60, 30)]];
+    expect(arrange(framed)).toBe('Smoke Signal   15\nmezcal, lime & agave');
+  });
+  it.each([
+    ['Union Square   16   Jer', 'Union Square'],
+    ['Iron Gate   17)', 'Iron Gate'],
+    ['Low Tide   4   13', 'Low Tide'],
+    ['“Sunday Best   14', 'Sunday Best'],
+    ['“Sunday Best”   14', '“Sunday Best”'],
+    ['Smoke Signal   mezcal, lime, agave   15', 'Smoke Signal mezcal, lime, agave'],
+  ])('cleans up "%s"', (raw, wanted) => expect(clean(raw)).toBe(wanted));
+});
+
+// --- The photo as a page ------------------------------------------------------------
+describe('page', () => {
+  /** A page of the given brightness per column, with upright strokes three pixels wide, like print. */
   const paper = (light: (x: number) => number, mark: (x: number) => number, [w, h] = [480, 96]): Uint8ClampedArray => {
     const page = new Uint8ClampedArray(w! * h! * 4).fill(255);
-    for (let i = 0; i < w! * h!; i++) page.fill(i % 10 === 0 ? mark(i % w!) : light(i % w!), i * 4, i * 4 + 3);
+    for (let i = 0; i < w! * h!; i++) page.fill((i % w!) % 30 < 3 ? mark(i % w!) : light(i % w!), i * 4, i * 4 + 3);
     return page;
   };
   it('makes light text on a dark page dark on light', () => {
-    const page = paper(() => 20, () => 230);
-    flatten(page, 480, 96);
-    expect(page[0]).toBeLessThan(60);
-    expect(page[4]).toBeGreaterThan(200);
+    const { data } = flatten(paper(() => 20, () => 230), 480, 96);
+    expect(data[31]).toBeLessThan(60);
+    expect(data[45]).toBeGreaterThan(200);
+  });
+  it('makes faint print as dark as bold print', () => {
+    const { data } = flatten(paper(() => 250, () => 175), 480, 96);
+    expect(data[31]).toBeLessThan(60);
+    expect(data[45]).toBeGreaterThan(200);
   });
   it('evens out a shadow', () => {
     // The same paper, from full light on the left to deep shadow on the right.
-    const page = paper((x) => 240 - x * 0.3, (x) => (240 - x * 0.3) * 0.2);
-    flatten(page, 480, 96);
-    const papers = [41, 201, 441].map((x) => page[x * 4]!);
+    const { data } = flatten(paper((x) => 240 - x * 0.3, (x) => (240 - x * 0.3) * 0.2), 480, 96);
+    const papers = [45, 225, 435].map((x) => data[x]!);
     expect(Math.max(...papers) - Math.min(...papers)).toBeLessThan(12);
-    for (const x of [40, 200, 440]) expect(page[x * 4]).toBeLessThan(70);
+    for (const x of [31, 211, 421]) expect(data[x]).toBeLessThan(70);
   });
-  it('copes with a picture of a single pixel', () => expect(() => flatten(new Uint8ClampedArray(4), 1, 1)).not.toThrow());
+  it('copes with a picture of a single pixel', () => expect(() => straighten(flatten(new Uint8ClampedArray(4), 1, 1))).not.toThrow());
+  it('copes with an empty page', () => expect(() => straighten(flatten(new Uint8ClampedArray(700 * 900 * 4).fill(255), 700, 900))).not.toThrow());
+
+  /** Rows of letter-sized marks. `place` moves them, the way a photo would. */
+  const printed = (place: (x: number, y: number) => [number, number], [width, height] = [700, 900]): Gray => {
+    const data = new Uint8ClampedArray(width! * height!).fill(245);
+    // Words of five letters: half the lines are short, as under a drink's name.
+    for (let y = 90; y < height! - 90; y += 34) {
+      for (let x = 80; x < (y % 4 ? width! - 90 : width! * 0.55); x += x % 6 === 2 ? 26 : 14) {
+        for (let v = 0; v < 12; v++) for (let u = 0; u < 9; u++) {
+          const [px, py] = place(x + u, y + v).map(Math.round) as [number, number];
+          if (px >= 0 && py >= 0 && px < width! && py < height!) data[py * width! + px] = 10;
+        }
+      }
+    }
+    return { data, width: width!, height: height! };
+  };
+  const turned = (angle: number) => (x: number, y: number): [number, number] => [350 + (x - 350) * Math.cos(angle) - (y - 450) * Math.sin(angle), 450 + (y - 450) * Math.cos(angle) + (x - 350) * Math.sin(angle)];
+  it.each([-0.2, -0.05, 0, 0.03, 0.12, 0.24])('measures how far a page is tilted: %f', (angle) => expect(findShape(inkOf(printed(turned(angle)))).turn).toBeCloseTo(angle, 1.7));
+  it('draws a tilted page level', () => expect(findShape(inkOf(redraw(printed(turned(0.15)), findShape(inkOf(printed(turned(0.15))))))).turn).toBeCloseTo(0, 1.7));
+  it('levels lines that fan out, as in a photo taken at an angle', () => {
+    const fan = printed((x, y) => [x, y + (x - 350) * (y - 450) * 0.0004]);
+    const { bend } = findShape(inkOf(fan));
+    expect(bend[2]).toBeGreaterThan(0.1); // steeper further down
+    const after = findShape(inkOf(redraw(fan, findShape(inkOf(fan)))));
+    expect(Math.abs(after.bend[2])).toBeLessThan(0.03);
+  });
+  it('knows a page that lies on its side', () => {
+    expect(isSideways(inkOf(printed((x, y) => [x, y])))).toBe(false);
+    expect(isSideways(inkOf(rotate(printed((x, y) => [x, y]), 90)))).toBe(true);
+  });
+  it('turns a page upside down and back', () => {
+    const page = printed(turned(0.1));
+    expect(rotate(rotate(page, 180), 180).data).toEqual(page.data);
+  });
+  it('takes away dotted lines and grain, and keeps the letters', () => {
+    const page = printed((x, y) => [x, y]);
+    const dark = (from: number, to: number, row: number) => Array.from({ length: to - from }, (_, k) => page.data[row * 700 + from + k]!).filter((v) => v < 100).length;
+    const before = dark(80, 380, 96);
+    // A dotted line across the empty right-hand side, and a speck in a corner.
+    for (let x = 420; x < 600; x += 12) for (let v = 0; v < 3; v++) page.data.fill(10, (110 + v) * 700 + x, (110 + v) * 700 + x + 3);
+    page.data.fill(10, 20 * 700 + 20, 20 * 700 + 23);
+    page.data.fill(10, 21 * 700 + 20, 21 * 700 + 23);
+    const { data } = onlyPrint(page);
+    expect(data.slice(110 * 700 + 420, 110 * 700 + 600).every((v) => v > 200)).toBe(true);
+    expect(data[20 * 700 + 21]).toBeGreaterThan(200);
+    expect(Array.from(data.slice(96 * 700 + 80, 96 * 700 + 380)).filter((v) => v < 100).length).toBe(before);
+  });
+});
+
+// --- Fonts and signs ----------------------------------------------------------------
+describe('odd letters and layouts', () => {
+  it.each([
+    ['Jalapefio Kiss   14', 'Jalapeño Kiss   14'], ['Jalapeiio', 'Jalapeño'], ['tequila, jalaperio, lime', 'tequila, jalapeño, lime'], ['JALAPEFIO', 'JALAPEÑO'], ['Pifia & Smoke', 'Piña & Smoke'], ['Pifla', 'Piña'], ['afiejo tequila', 'añejo tequila'],
+    ['Café Ol¢', 'Café Olé'], ['01d Harbor', 'Old Harbor'], ['CopperCanyon', 'Copper Canyon'], ['(Good Neighbor', 'Good Neighbor'], ['Cold Br3w', 'Cold Br3w'],
+  ])('mends "%s"', (read, right) => expect(mend(read)).toBe(right));
+  it.each(['42nd Street', '1st Class', '10yr rum', 'McCall’s Mule', 'MacKenzie', 'Fifi (dry)', 'Final Word', 'pine', 'fine wine', 'Piri Piri', 'lime, mint', 'No. 9 & Co.', '50¢ off', '100% agave', 'infinite', 'Pinot', 'senior'])('leaves "%s" alone', (right) => expect(mend(right)).toBe(right));
+
+  it('reads one ingredient on each line', () => {
+    const drinks = read('Copper Canyon   16\nreposado tequila\npineapple\nlime\nhoney\n\nLAST TRAIN\ngin\ndry vermouth\norange bitters\n$15\nFig + Thyme   15\nbourbon\nfig\nthyme\nlemon');
+    expect(drinks.map((d) => d.name)).toEqual(['Copper Canyon', 'Last Train', 'Fig + Thyme']);
+    expect(drinks[0]!.ids).toEqual(['reposado', 'pineapple-juice', 'lime-juice', 'honey-syrup']);
+    expect(drinks[1]!.ids).toEqual(['gin', 'dry-vermouth', 'orange-bitters']);
+  });
+  it('does not make a drink of a list of spirits', () => expect(read('SPIRITS\nbourbon\ngin\nvodka\nmezcal')).toEqual([]));
+  it.each([', ', ' + ', ' / ', ' • ', ' | ', ' · ', ' & '])('reads lists parted by "%s"', (mark) => {
+    const [drink] = read(`Fig + Thyme   15\n${['bourbon', 'lemon', 'honey', 'bitters'].join(mark)}`);
+    expect(drink!.name).toBe('Fig + Thyme');
+    expect(drink!.ids).toEqual(['bourbon', 'lemon-juice', 'honey-syrup', 'aromatic-bitters']);
+  });
+  it.each(['$16', '14.50', '£12', '€13', '14 / 45', '15-', '15.', '| 16', '$14.00', '14,-'])('takes the price "%s" off a name', (price) => expect(clean(`Low Tide   ${price}`)).toBe('Low Tide'));
+});
+
+// --- Two photos of one menu -----------------------------------------------------------
+describe('a second photo', () => {
+  const page = (text: string, sure = 0.95): ReadLine[] => text.split('\n').map((line) => {
+    const [words, own] = line.split(' @');
+    return { text: words!, sure: own ? Number(own) : sure };
+  });
+  const text = (lines: ReadLine[]) => lines.map((l) => l.text).join('\n');
+  const MENU = 'Smoke Signal   15\nmezcal, grapefruit, lime, agave\nVelvet Hour   14\nbourbon, amaro, sweet vermouth, orange bitters\nGarden Party   13\ngin, elderflower, cucumber, lemon, soda';
+
+  it('keeps the clearer reading of each line', () => {
+    const first = page('Smoke Signal   15\nmezca, grapefru @0.4\nVelnet Howr   14 @0.3\nbourbon, amaro, sweet vermouth, orange bitters\nGarden Party   13\ngin, elderflower, cucumber, lemon, soda');
+    const second = page('Smoke Sig @0.5\nmezcal, grapefruit, lime, agave\nVelvet Hour   14\nbourbon, amar @0.5\nGarden Porty   13 @0.6\ngin, elderflower, cucumber, lemon, soda');
+    expect(text(combine(first, second))).toBe(MENU);
+    expect(text(combine(second, first))).toBe(MENU);
+  });
+  it('replaces a line that was cut off and misread', () => {
+    const cut = MENU.replace('gin, elderflower, cucumber, lemon, soda', 'gin, eldertlower,').replace('Garden Party   13', 'Garden   13 @0.1');
+    expect(text(combine(page(cut), page(MENU)))).toBe(MENU);
+    expect(text(combine(page(MENU), page(cut)))).toBe(MENU);
+  });
+  it('puts what the first photo missed where it belongs', () => {
+    const lines = MENU.split('\n');
+    const without = (...gone: number[]) => page(lines.filter((_, i) => !gone.includes(i)).join('\n'));
+    for (const gone of [[0], [1], [2], [2, 3], [0, 1], [4, 5], [5]]) expect(text(combine(without(...gone), page(MENU))), String(gone)).toBe(MENU);
+  });
+  it('replaces a line that could not be read at all', () => expect(text(combine(page(MENU.replace('Velvet Hour   14', 'a~1 nn oe @0.2')), page(MENU)))).toBe(MENU));
+  it('takes a close photo of only a part', () => expect(text(combine(page(MENU.replace('Garden Party', 'Gorden Porty').replace('13', '13 @0.4')), page(MENU.split('\n').slice(4).join('\n'))))).toBe(MENU));
+  it('adds another page at the end', () => {
+    const other = 'Low Tide   13\nwhite rum, coconut, pineapple, lime\nLucky Penny   14\nrye whiskey, honey, lemon, ginger';
+    expect(text(combine(page(MENU), page(other)))).toBe(`${MENU}\n\n${other}`);
+  });
+  it('is not confused by columns read in another order', () => {
+    const lines = MENU.split('\n');
+    const swapped = [...lines.slice(4), ...lines.slice(0, 4)].join('\n');
+    expect(text(combine(page(MENU), page(swapped)))).toBe(MENU);
+  });
+  it('never changes what a person has typed', () => expect(text(combine(page('My Signal   15 @1\nmezcal, lime @1\nVelvet Hour   14\nbourbon, amaro @1'), page(MENU))).split('\n').slice(0, 2)).toEqual(['My Signal   15', 'mezcal, lime']));
+  it('changes nothing when the photo shows nothing new', () => {
+    expect(combine(page(MENU), page(MENU))).toEqual(page(MENU));
+    expect(combine(page(MENU), [])).toEqual(page(MENU));
+    expect(combine([], page(MENU))).toEqual(page(MENU));
+  });
+
+  const gaps = (lines: ReadLine[]) => gapsIn(readMenu(text(lines), RECIPES), lines);
+  it('is not asked for when everything was clear', () => expect(gaps(page(MENU))).toEqual([]));
+  it('is asked for when a line was doubtful, cut off or lost', () => {
+    expect(gaps(page(MENU.replace('Velvet Hour   14', 'Velnet Howr   14 @0.3')))).toEqual(['Velnet Howr']);
+    expect(gaps(page(MENU.replace('lemon, soda', 'lemon,')))).toEqual(['Garden Party']);
+    expect(gaps(page(MENU.replace('mezcal, grapefruit, lime, agave', 'mezc fru @0.4')))).toEqual(['Smoke Signal']);
+  });
+  it('is not asked for after typing', () => expect(gaps(page(MENU.replace('lemon, soda', 'lemon,'), 1))).toEqual([]));
+});
+
+// --- PDFs ---------------------------------------------------------------------------
+describe('pdf', () => {
+  const piece = (text: string, x: number, y: number, height = 12): Piece => ({ text, x, y, height, width: text.length * height * 0.5 });
+  it('puts pieces of text back into lines', () => {
+    const page = [piece('mezcal, lime, agave', 40, 116, 9), piece('15', 400, 100), piece('Smoke Signal', 40, 100.5), piece('Velvet Hour', 40, 150)];
+    expect(arrange(linesOf(page))).toBe('Smoke Signal   15\nmezcal, lime, agave\nVelvet Hour');
+  });
+  it('joins letters that are printed far apart', () => {
+    const spaced = [...'SMOKE SIGNAL'].flatMap((letter, i) => (letter === ' ' ? [] : [piece(letter, 40 + i * 14, 100)]));
+    expect(arrange(linesOf(spaced))).toBe('SMOKE SIGNAL');
+  });
+  it('reads bold print that is printed twice only once', () => expect(arrange(linesOf([piece('Low Tide', 40, 100), piece('Low Tide', 40.4, 100)]))).toBe('Low Tide'));
 });
 
 // --- The camera in the phone apps ---------------------------------------------------

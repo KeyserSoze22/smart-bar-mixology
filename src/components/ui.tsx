@@ -2,7 +2,7 @@
 // SHARED INTERFACE PIECES
 // Small building blocks used by several screens.
 // ============================================================================
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ROLE_LABELS, TASTE_LABELS } from '../data/labels';
 import type { Recipe } from '../data/types';
 import { glow } from '../lib/color';
@@ -153,6 +153,29 @@ export function useSheet(): { open: boolean; show: () => void; close: () => void
   };
 }
 
+/** Lets a finger pull a sheet down by its top edge, to close it. */
+function usePull(onClose: () => void) {
+  const from = useRef<{ y: number; time: number } | null>(null);
+  const sheet = (e: ReactPointerEvent): HTMLElement => e.currentTarget.closest('dialog')!;
+  const down = (e: ReactPointerEvent) => {
+    if (e.pointerType === 'mouse' || !e.isPrimary || (e.target as Element).closest('button')) return;
+    from.current = { y: e.clientY, time: e.timeStamp };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: ReactPointerEvent) => {
+    if (from.current) sheet(e).style.translate = `0 ${Math.max(0, e.clientY - from.current.y)}px`;
+  };
+  const up = (e: ReactPointerEvent) => {
+    if (!from.current) return;
+    const far = e.clientY - from.current.y;
+    const fast = far / Math.max(8, e.timeStamp - from.current.time);
+    from.current = null;
+    if (e.type === 'pointerup' && (far > 110 || (far > 30 && fast > 0.5))) onClose();
+    else sheet(e).style.translate = '';
+  };
+  return { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up };
+}
+
 export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -160,11 +183,12 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
     element?.showModal();
     return () => element?.close();
   }, []);
+  const pull = usePull(onClose);
   return (
     // The browser keeps focus inside and closes on Escape; tapping outside closes too.
     <dialog ref={dialog} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === dialog.current) onClose(); }}>
       <div className="sheet-body">
-        <header className="page-head"><h2>{title}</h2><IconButton icon="close" label="Close" onClick={onClose} /></header>
+        <header className="page-head" {...pull}><h2>{title}</h2><IconButton icon="close" label="Close" onClick={onClose} /></header>
         <div className="sheet-content">{children}</div>
         <footer className="sheet-footer">{footer}</footer>
       </div>
@@ -291,11 +315,12 @@ export const inShort = (recipe: Recipe, zero: boolean): string =>
   (zero && recipe.taste.slice(0, 2).map((t, i) => (i ? TASTE_LABELS[t].toLowerCase() : TASTE_LABELS[t])).join(', ')) || STRENGTH_LABELS[strengthBand(analyseRecipe(recipe).alcoholGrams)];
 
 export function DrinkCard({ recipe, note, ready }: { recipe: Recipe; note?: string; ready?: boolean }) {
-  const { favourites, settings } = useSaved();
+  const { favourites, settings, custom } = useSaved();
+  const stacked = recipe.from || custom.some((r) => r.from === recipe.id);
   const analysis = analyseRecipe(recipe);
   const favourite = favourites.includes(recipe.id);
   return (
-    <article className="card" style={tint(recipe)}>
+    <article className={stacked ? 'card stacked' : 'card'} style={tint(recipe)}>
       <a href={`#/drink/${recipe.id}`}>
         {ready && <span className="card-ready" title="You have everything for this"><Icon name="check" /><span className="hidden">Ready to make: </span></span>}
         <DrinkArt {...recipe} />

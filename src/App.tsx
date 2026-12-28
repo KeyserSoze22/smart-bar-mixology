@@ -2,7 +2,7 @@
 // APP SHELL
 // Navigation, theme, the first-run age question, and choosing the screen.
 // ============================================================================
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { useDice } from './components/Dice';
 import { DrinkArt } from './components/DrinkArt';
 import { APP_NAME, ZERO_EDITION } from './lib/edition';
@@ -11,29 +11,44 @@ import { keepScreenOn, matchStatusBar, onNewVersion } from './lib/device';
 import { prefersLessMotion } from './lib/motion';
 import { skyAt } from './lib/sky';
 import { Drinks } from './screens/Drinks';
-import { Editor } from './screens/Editor';
 import { Lab } from './screens/Lab';
 import { Learn } from './screens/Learn';
 import { List } from './screens/List';
 import { MenuPage } from './screens/MenuPage';
 import { MyBar } from './screens/MyBar';
-import { PartyPage } from './screens/PartyPage';
 import { RecipePage } from './screens/RecipePage';
 import { SettingsPage } from './screens/SettingsPage';
-import { SkyPage } from './screens/SkyPage';
-import { useRoute, useScrollMemory, type Route, swap } from './state/router';
+import { canGoBack, useRoute, useScrollMemory, type Route, swap } from './state/router';
 import { actions, useSaved } from './state/store';
 
-/** Loaded when it is opened. Smart Bar Zero does not have it: menus are mostly alcohol. */
+/** Loaded when opened, so the app starts faster. Smart Bar Zero cannot read menus: they are mostly alcohol. */
+const Editor = lazy(() => import('./screens/Editor'));
+const PartyPage = lazy(() => import('./screens/PartyPage'));
+const SkyPage = lazy(() => import('./screens/SkyPage'));
 const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage'));
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
   { screen: '', label: 'Home', icon: 'home' },
+  { screen: 'random', label: 'Random', icon: 'dice' },
   { screen: 'bar', label: 'My bar', icon: 'bar' },
   { screen: 'lab', label: 'Lab', icon: 'lab' },
   { screen: 'list', label: 'List', icon: 'list' },
   { screen: 'learn', label: 'Learn', icon: 'learn' },
 ];
+
+// Fetched while nothing else is going on, so opening them later is instant.
+setTimeout(() => {
+  for (const load of [() => import('./screens/Editor'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage')]) load().catch(() => {});
+}, 4000);
+
+/** The placeholder had the focus and is gone now, so screen readers go on from the real screen. */
+function Arrived({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    if (canGoBack() && document.activeElement === document.body) document.getElementById('main')?.focus({ preventScroll: true });
+  }, []);
+  return children;
+}
+const later = (title: string, screen: ReactNode) => <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">{title}</h1></main>}><Arrived>{screen}</Arrived></Suspense>;
 
 function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: boolean }) {
   switch (screen) {
@@ -50,13 +65,13 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'learn':
       return <Learn topic={param} />;
     case 'edit':
-      return <Editor key={param} id={param} />;
+      return later('Recipe', <Editor key={param} id={param} />);
     case 'sky':
-      return <SkyPage />;
+      return later('Your sky', <SkyPage />);
     case 'scan':
-      return ScanPage && !zero ? <Suspense fallback={<main id="main" className="page" aria-busy="true"><h1 className="hidden">Read a menu</h1></main>}><ScanPage /></Suspense> : <Drinks home />;
+      return ScanPage && !zero ? later('Read a menu', <ScanPage />) : <Drinks home />;
     case 'party':
-      return <PartyPage />;
+      return later('Party menu', <PartyPage />);
     case 'menu':
       return <MenuPage key={raw} code={raw} />;
     case 'random':
@@ -131,15 +146,23 @@ export function App() {
   if (settings.show === null) return <AgeQuestion invited={route.screen === 'menu'} />;
 
   const zero = settings.show === 'zero';
+  /** Tapping the tab you are on: the next random card, or back to the top. */
+  const again = (e: MouseEvent, screen: string) => {
+    if (route.screen !== screen) return;
+    if (screen === 'random') {
+      e.preventDefault();
+      document.querySelector<HTMLElement>('main .dice button')?.click();
+    } else if (!route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+  };
   // A recipe belongs to the Home tab, so that tab stays lit.
-  const active = ['all', 'drink', 'random', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
+  const active = ['all', 'drink', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <nav className="tabs" aria-label="Main">
         <a className="wordmark" href="#/">Smart Bar<span>{ZERO_EDITION ? 'Zero' : 'Mixology'}</span></a>
         {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
-          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={() => { if (route.screen === screen && !route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' }); }}>
+          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={(e) => again(e, screen)}>
             <Icon name={icon} />
             <span>{label}</span>
             {screen === 'list' && menu.length > 0 && <b className="badge" key={menu.length} aria-label={menu.length === 1 ? "1 drink" : `${menu.length} drinks`}>{menu.length}</b>}

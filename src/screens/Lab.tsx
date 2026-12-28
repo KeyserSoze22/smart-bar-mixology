@@ -13,7 +13,7 @@ import { analyse, balance, type Analysis } from '../lib/strength';
 import { formatVolume, fraction } from '../lib/units';
 import { go } from '../state/router';
 import { useSettings } from '../state/store';
-import { startDraft } from './Editor';
+import { startDraft } from '../state/draft';
 
 /** One plain suggestion, based on the numbers. */
 function advice(formula: Formula, a: Analysis): string {
@@ -57,7 +57,7 @@ export function Lab() {
   return (
     <Page title="Ratio lab" actions={<DiceButton />}>
       <p className="lead">Most cocktails follow one of a few ratios. Pick one, swap the parts and make it yours.</p>
-      <a className="panel scan-link" href="#/scan"><Icon name="camera" /><span><b>Seen a drink on a menu?</b><small>Take a photo and get a best guess at the recipe.</small></span><Icon name="next" /></a>
+      <a className="panel scan-link" href="#/scan"><Icon name="camera" /><span><b>Seen a drink on a menu?</b><small>Take a photo or open its PDF, and get a best guess at the recipe.</small></span><Icon name="next" /></a>
       <div className="scroller" role="group" aria-label="Formula">
         {FORMULAS.map((f) => <button key={f.id} type="button" className="chip" aria-pressed={f.id === formula.id} onClick={() => choose(f)}>{f.name}</button>)}
       </div>

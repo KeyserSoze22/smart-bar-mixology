@@ -6,7 +6,7 @@ import { BASE_LABELS } from '../data/labels';
 import { RECIPES } from '../data/recipes';
 import { Choice, ConfirmButton, Icon, Page, Switch, toast } from '../components/ui';
 import { CURRENCIES, type Currency } from '../lib/cost';
-import { install, installMethod, isNative, saveFile, siteUrl } from '../lib/device';
+import { install, useInstallMethod, isNative, saveFile, siteUrl } from '../lib/device';
 import { WEB_URL, ZERO_EDITION } from '../lib/edition';
 import { REGIONS, type Region } from '../lib/strength';
 import { actions, useSaved } from '../state/store';
@@ -16,7 +16,7 @@ const ZERO_COUNT = RECIPES.filter((r) => r.base === 'none').length;
 
 export function SettingsPage() {
   const { settings } = useSaved();
-  const how = installMethod();
+  const how = useInstallMethod();
   const file = useRef<HTMLInputElement>(null);
 
   const restore = async (picked: File | undefined) => {

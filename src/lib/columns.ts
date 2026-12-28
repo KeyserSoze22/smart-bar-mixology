@@ -19,7 +19,7 @@ const middle = (list: number[]): number => [...list].sort((a, b) => a - b)[Math.
 const height = (w: Word): number => w.y1 - w.y0;
 
 /** Turns the positions so that lines of text run level, however the phone was held. */
-function straighten(lines: Word[][]): Word[][] {
+function straighten<W extends Word>(lines: W[][]): W[][] {
   const slopes = lines.filter((l) => l.length > 2).map((l) => {
     const [first, last] = [l[0]!, l.at(-1)!];
     return (last.y1 - first.y1) / Math.max(1, last.x0 - first.x0);
@@ -53,23 +53,39 @@ function gutter(lines: Word[][]): number | null {
   return beyond >= words.length * 0.2 && beyond <= words.length * 0.8 ? x : null;
 }
 
-function inOrder(lines: Word[][]): Word[][] {
+function inOrder<W extends Word>(lines: W[][]): W[][] {
   const x = gutter(lines);
   const top = (l: Word[]) => middle(l.map((w) => (w.y0 + w.y1) / 2));
   if (x === null) return [...lines].sort((a, b) => top(a) - top(b));
-  const side = (keep: (w: Word) => boolean) => lines.map((l) => l.filter(keep)).filter((l) => l.length);
+  const side = (keep: (w: W) => boolean) => lines.map((l) => l.filter(keep)).filter((l) => l.length);
   return [...inOrder(side((w) => (w.x0 + w.x1) / 2 < x)), ...inOrder(side((w) => (w.x0 + w.x1) / 2 >= x))];
 }
 
-/** The page as text, one line per printed line. */
-export function arrange(lines: Word[][]): string {
-  return inOrder(straighten(lines.filter((l) => l.length)))
-    .map((line) => line.reduce((text, w, i) => {
-      const gap = i ? w.x0 - line[i - 1]!.x1 : 0;
+/** A gap that separates two things on one line, such as a name and its price. */
+const isWide = (left: Word | undefined, right: Word | undefined): boolean => !left || !right || right.x0 - left.x1 > height(right) * 1.6;
+
+/** Leaves out what is not print: specks, and bits of a frame at either end of a line. */
+export function tidy<W extends Word>(line: W[]): W[] {
+  const stray = (w: W, i: number): boolean => {
+    const [before, after] = [isWide(line[i - 1], w), isWide(w, line[i + 1])];
+    if (!/[\p{L}\p{N}]/u.test(w.text)) return (before && after) || (i === 0 || i === line.length - 1 ? !/[,&]/.test(w.text) : false);
+    return w.text.length === 1 && !/\d/.test(w.text) && before && after;
+  };
+  const left = line.filter((w, i) => !stray(w, i));
+  return left.length < line.length ? tidy(left) : left;
+}
+
+/** The printed lines in the order a person reads them, as text and as words. */
+export function inReadingOrder<W extends Word>(lines: W[][]): { text: string; words: W[] }[] {
+  return inOrder(straighten(lines.map(tidy).filter((l) => l.length)))
+    .map((words) => ({ words, text: words.reduce((text, w, i) => {
+      const gap = i ? w.x0 - words[i - 1]!.x1 : 0;
       // A hair's breadth between two "words" is one word that was cut in half. A wide gap
       // separates a name from its description on the same line.
       const space = !i || gap < height(w) * 0.1 ? '' : gap > height(w) * 2.5 ? '   ' : ' ';
       return text + space + w.text;
-    }, ''))
-    .join('\n');
+    }, '') }));
 }
+
+/** The page as text, one line per printed line. */
+export const arrange = (lines: Word[][]): string => inReadingOrder(lines).map((line) => line.text).join('\n');

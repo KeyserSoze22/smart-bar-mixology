@@ -1,28 +1,18 @@
 // ============================================================================
 // RECIPE EDITOR: write your own drink, or finish one started in the lab
 // ============================================================================
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
 import { BalanceMeter, Icon, Page, RatioBar, toast, tintOf } from '../components/ui';
 import { AISLE_LABELS, INGREDIENTS, ingredient } from '../data/ingredients';
 import { GLASSES } from '../data/glassware';
 import { METHOD_LABELS, STYLE_LABELS } from '../data/labels';
 import type { Aisle, GlassId, Ice, IngredientId, Line, Method, Recipe, Style, Unit } from '../data/types';
+import { makeMain } from '../components/Versions';
 import { finishRecipe } from '../lib/own';
 import { analyse, standardDrinks } from '../lib/strength';
+import { currentDraft, finishDraft, unfinished } from '../state/draft';
 import { actions, nameTaken, useSaved } from '../state/store';
-
-/** Handed over from the lab or a menu, to be finished here. */
-let draft: Partial<Recipe> | null = null;
-/** Told the new recipe's address, so the screen a draft came from knows it was saved. */
-let whenSaved: ((id: string) => void) | undefined;
-export const startDraft = (recipe: Partial<Recipe>, onSaved?: (id: string) => void): void => {
-  draft = recipe;
-  whenSaved = onSaved;
-  unfinished.delete('new');
-};
-/** Forms left without saving, so an accidental Back loses nothing. */
-const unfinished = new Map<string, Partial<Recipe>>();
 
 const BLANK: Partial<Recipe> = { name: '', method: 'shake', style: 'sour', glass: 'coupe', ice: 'none', colors: ['#e2a63c'], garnish: '', blurb: '', lines: [{ id: 'gin', amount: 2, unit: 'oz' }, { id: 'lemon-juice', amount: 0.75, unit: 'oz' }, { id: 'simple-syrup', amount: 0.75, unit: 'oz' }] };
 /** Volumes are stored in ounces but typed in the person's own units. */
@@ -69,11 +59,11 @@ const INGREDIENT_GROUPS = (Object.entries(AISLE_LABELS) as [Aisle, string][]).ma
   ids: Object.keys(INGREDIENTS).filter((id) => ingredient(id).aisle === aisle).sort((a, b) => ingredient(a).name.localeCompare(ingredient(b).name)),
 }));
 
-export function Editor({ id }: { id: string }) {
+export default function Editor({ id }: { id: string }) {
   const { custom, settings } = useSaved();
   const existing = custom.find((r) => r.id === id);
   // Take the lab's draft once; opening the editor later starts blank.
-  const start = (): Partial<Recipe> => structuredClone(existing ?? (id === 'new' ? draft : null) ?? (settings.show === 'zero' ? { ...BLANK, glass: 'highball' as const, ice: 'cubes' as const, lines: BLANK_ZERO } : BLANK));
+  const start = (): Partial<Recipe> => structuredClone(existing ?? (id === 'new' ? currentDraft() : null) ?? (settings.show === 'zero' ? { ...BLANK, glass: 'highball' as const, ice: 'cubes' as const, lines: BLANK_ZERO } : BLANK));
   const [recipe, setRecipe] = useState<Partial<Recipe>>(() => unfinished.get(id) ?? start());
   const [touched, setTouched] = useState(() => unfinished.has(id));
   useEffect(() => {
@@ -81,6 +71,11 @@ export function Editor({ id }: { id: string }) {
     else unfinished.delete(id);
   }, [id, recipe, touched]);
   const [problem, setProblem] = useState('');
+  // A new drink starts with its name, selected so that typing replaces it.
+  const nameBox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (id === 'new') nameBox.current?.select();
+  }, [id]);
   const lines = recipe.lines ?? [];
   const change = (patch: Partial<Recipe>) => {
     setRecipe({ ...recipe, ...patch });
@@ -99,21 +94,19 @@ export function Editor({ id }: { id: string }) {
     const checked = finishRecipe(recipe, usable, existing?.id);
     if (!checked) return setProblem('Something in this recipe could not be saved. Check the amounts.');
     actions.saveRecipe(checked);
-    if (id === 'new') whenSaved?.(checked.id);
-    whenSaved = undefined;
-    draft = null;
-    unfinished.delete(id);
+    finishDraft(id, checked.id);
     setTouched(false);
-    toast('Recipe saved');
+    if (checked.from && !existing) toast(`${checked.name} saved`, { label: 'Make it the main one', run: () => makeMain(checked) });
+    else toast('Recipe saved');
     // Replace this address so Back does not return to the form.
     window.location.replace(`#/drink/${checked.id}`);
   };
 
   return (
-    <Page title={existing ? 'Edit recipe' : 'New recipe'} back actions={touched && <button type="button" className="button quiet" onClick={() => { setRecipe(start()); setTouched(false); setProblem(''); }}>Start over</button>}>
+    <Page title={existing ? 'Edit recipe' : recipe.from ? 'New version' : 'New recipe'} back actions={touched && <button type="button" className="button quiet" onClick={() => { setRecipe(start()); setTouched(false); setProblem(''); }}>Start over</button>}>
       <form className="columns editor" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <section>
-          <label className="field"><span>Name</span><input value={recipe.name ?? ''} maxLength={60} onChange={(e) => { change({ name: e.target.value }); setProblem(''); }} autoComplete="off" /></label>
+          <label className="field"><span>Name</span><input ref={nameBox} value={recipe.name ?? ''} maxLength={60} onChange={(e) => { change({ name: e.target.value }); setProblem(''); }} autoComplete="off" /></label>
           <label className="field"><span>Description</span><textarea rows={2} maxLength={400} value={recipe.blurb ?? ''} onChange={(e) => change({ blurb: e.target.value })} /></label>
 
           <h2>Ingredients</h2>

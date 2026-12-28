@@ -175,7 +175,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
       await expect(title(page)).toHaveText(HOME);
     });
 
-    test('reaches drinks from earlier visits, and Back still leaves', async ({ page }) => {
+    test('reaches drinks from earlier visits, then the screen before them', async ({ page }) => {
       await open(page, '', START);
       await page.evaluate(() => { location.hash = '#/random/negroni'; });
       await expect(title(page)).toHaveText('Negroni');
@@ -184,11 +184,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
         await expect(title(page)).toHaveText(name);
         await expect(page.locator('.under-card')).toHaveCount(0);
       }
-      await swipe(page, 220); // nothing older: the card stays
-      await page.waitForTimeout(400);
-      await expect(title(page)).toHaveText('Mojito');
-      await expect(page.locator('.lifted')).toHaveCount(0);
-      await page.goBack();
+      await swipe(page, 220); // nothing older: back to where the first drink was opened
       await expect(title(page)).toHaveText(HOME);
     });
   });
@@ -216,6 +212,28 @@ test('the drink that shows under the card is the one that opens', async ({ page 
   await expect(title(page)).toHaveText(promised!);
 });
 
+test('a phone too busy to draw still swaps the card', async ({ page }) => {
+  // Frames come after 20 seconds and animations never end, which is how a very slow device looks to the app.
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (next) => window.setTimeout(() => next(performance.now()), 20_000);
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, frames, options) {
+      const animation = animate.call(this, frames, options);
+      animation.pause();
+      return animation;
+    };
+  });
+  await open(page, 'random/negroni', START);
+  await page.keyboard.press('ArrowLeft');
+  await expect(title(page)).toHaveText('Mai Tai');
+  await expect(page.locator('.under-card, .lifted')).toHaveCount(0);
+  await swipe(page, 40, { pause: 60 }); // too short: it springs back
+  await expect(page.locator('.under-card, .lifted')).toHaveCount(0);
+  await expect(title(page)).toHaveText('Mai Tai');
+  await dice(page).click();
+  await expect(title(page)).not.toHaveText('Mai Tai');
+});
+
 test('the arrow keys deal cards too, but not while typing', async ({ page }) => {
   await open(page, 'random/negroni', START);
   await page.keyboard.press('ArrowLeft');
@@ -226,13 +244,6 @@ test('the arrow keys deal cards too, but not while typing', async ({ page }) => 
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(400);
   await expect(title(page)).toHaveText('Negroni');
-});
-
-test('a drink opened from the list does not swipe', async ({ page }) => {
-  await open(page, 'drink/negroni', START);
-  await swipe(page, -220);
-  await page.waitForTimeout(400);
-  await expect(page).toHaveURL(/#\/drink\/negroni$/);
 });
 
 test('real touches: sideways swaps the card, up and down scrolls, rows still slide', async ({ page, browserName, isMobile }) => {
@@ -251,6 +262,24 @@ test('real touches: sideways swaps the card, up and down scrolls, rows still sli
   await touch(300, 400, -240, 6);
   await expect(title(page)).not.toHaveText('Negroni');
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('the Random tab opens the deck, and deals the next card when tapped again', async ({ page }) => {
+  await open(page, 'bar', START);
+  await tab(page, 'Random').click();
+  await expect(page.getByText('Random pick')).toBeVisible();
+  await expect(tab(page, 'Random')).toHaveAttribute('aria-current', 'page');
+  const first = await title(page).textContent();
+  await tab(page, 'Random').click();
+  await expect(title(page)).not.toHaveText(first!);
+  await expect(page.locator('.under-card')).toHaveCount(0);
+  await swipe(page, 220);
+  await expect(title(page)).toHaveText(first!);
+  await expect(page.locator('.under-card')).toHaveCount(0);
+  await swipe(page, 220);
+  await expect(title(page)).toHaveText('Negroni'); // from the visit before
+  await page.goBack();
+  await expect(title(page)).toHaveText('My bar');
 });
 
 test('quick taps leave nothing behind', async ({ page }) => {

@@ -113,7 +113,7 @@ test('a menu drink with a name the app has gets its own', async ({ page }) => {
   await open(page, 'scan');
   await page.getByRole('button', { name: 'Type it in' }).click();
   await page.getByLabel('The menu, one drink after another').fill('Mojito\nmezcal, pineapple, lime, agave');
-  const result = page.locator('.results li');
+  const result = page.locator('.results > li');
   await result.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Saved as My Mojito')).toBeVisible();
   await expect(result).toContainText('Saved');

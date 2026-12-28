@@ -46,8 +46,8 @@ DATA=$(sim 60 get_app_container "$DEVICE" "$APP_ID" data) || fail "the app has n
 for _ in $(seq 60); do
   sleep 2
   plutil -convert xml1 -o smoke/saved.xml "$DATA/Library/Preferences/$APP_ID.plist" 2>/dev/null || continue
-  if grep -q "Smoke Signal" smoke/saved.xml; then READ=yes; break; fi
+  if grep -q "Smoke Signal" smoke/saved.xml && grep -q "Garden Party" smoke/saved.xml; then READ=yes; break; fi
 done
-[ "${READ:-}" = yes ] || fail "the app did not read the sample menu"
+[ "${READ:-}" = yes ] || fail "the app did not read the sample photo and PDF"
 sim 60 io "$DEVICE" screenshot smoke/ios-menu.png || true
 echo "iOS app reads menus"

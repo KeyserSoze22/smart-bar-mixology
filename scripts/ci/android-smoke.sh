@@ -101,9 +101,9 @@ keytool -genkeypair -keystore "$WORK/check.jks" -storepass throwaway -alias chec
 "$ADB" uninstall "$APP_ID" >/dev/null
 "$ADB" install "$WORK/check.apk"
 "$ADB" shell am start -W -n "$APP_ID/.MainActivity" >/dev/null
-wait_for "Smoke Signal" 60
+wait_for "Both menus read" 60
 photo android-5-menu
-echo "Reading a menu works"
+echo "Reading a photo and a PDF of a menu works"
 
 # --- "Take a photo" must open the camera and not the file picker, which is what happens
 # without an error when the app may not share the file the camera has to fill.
