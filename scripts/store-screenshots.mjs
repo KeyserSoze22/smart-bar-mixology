@@ -37,6 +37,8 @@ const EXAMPLE = {
   favourites: ['bramble', 'negroni'],
   menu: [{ id: 'paloma', servings: 4 }, { id: 'mojito', servings: 6 }, { id: 'mint-lime-cooler', servings: 4 }],
   party: 'Friday at ours',
+  guests: 7,
+  each: 2,
   extras: ['Ice'],
   tried: Object.fromEntries(['negroni', 'dry-martini', 'manhattan', 'old-fashioned', 'boulevardier', 'rob-roy', 'daiquiri', 'gimlet', 'bramble', 'whiskey-sour', 'sidecar', 'margarita', 'paloma', 'tom-collins', 'mojito', 'mint-julep', 'mai-tai', 'jungle-bird', 'pina-colada', 'bellini', 'french-75', 'espresso-martini', 'irish-coffee'].map((id) => [id, 'good'])),
 };
@@ -54,7 +56,8 @@ async function photograph({ width, height, scale }, hash, theme, paths) {
   await page.addInitScript((data) => localStorage.setItem('smart-bar-v5', data), JSON.stringify({ ...EXAMPLE, settings: { show: 'all', theme } }));
   await page.addInitScript(() => { Date.prototype.getHours = () => 23; }); // always the night sky
   await page.goto(`${base}#/${hash}`);
-  await page.locator('h1').waitFor();
+  // A screen that is fetched when it opens is busy at first, so wait for the real one.
+  await page.locator('.page:not([aria-busy]) > :not(header)').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   for (const path of paths) await page.screenshot({ path });
   await context.close();
