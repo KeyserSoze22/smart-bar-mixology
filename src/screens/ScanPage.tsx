@@ -294,7 +294,7 @@ export default function ScanPage() {
   );
 
   return (
-    <Page title="Read a menu" back actions={text && !progress ? <button type="button" className="button quiet" onClick={restart}>Start over</button> : undefined}>
+    <Page title="Read a menu" actions={text && !progress ? <button type="button" className="button quiet" onClick={restart}>Start over</button> : undefined}>
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo of a menu" onChange={(e) => choose(e.target)} />
       <input ref={album} type="file" accept="image/*,application/pdf,.pdf" multiple hidden aria-label="Choose photos or a PDF of a menu" onChange={(e) => choose(e.target)} />
 

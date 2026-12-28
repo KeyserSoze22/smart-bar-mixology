@@ -142,7 +142,7 @@ test('Cosmic Zero has no age question and no alcohol', async ({ page }) => {
   await page.goto('./zero/');
   await expect(page).toHaveTitle('Cosmic Zero');
   await expect(page.getByRole('link', { name: 'See all 40 drinks, A to Z' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Lab' })).toHaveCount(0);
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Scan' })).toHaveCount(0);
   // Only filters that lead somewhere.
   await page.getByRole('link', { name: 'See all 40 drinks, A to Z' }).click();
   await page.getByRole('button', { name: 'Filters', exact: true }).click();

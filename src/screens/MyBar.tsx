@@ -3,13 +3,15 @@
 // ============================================================================
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { PriceSheet } from '../components/Cost';
+import { BarHalves } from '../components/Halves';
 import { StockSheet } from '../components/Stock';
-import { Choice, DrinkGrid, Empty, Icon, Page, toast, useSheet } from '../components/ui';
+import { DrinkGrid, Empty, Icon, Page, toast, useSheet } from '../components/ui';
 import { AISLE_LABELS, ingredient, inSentence } from '../data/ingredients';
 import { LEVEL_LABELS } from '../data/labels';
 import type { Aisle, OwnItem, Recipe } from '../data/types';
 import { packOf } from '../lib/cost';
 import { tap } from '../lib/device';
+import { lastBarView, rememberBarView, type BarView } from '../lib/barView';
 import { bestNextBuys, matchRecipe, shelfId, STOCKABLE, type Match } from '../lib/match';
 import { normalize } from '../lib/search';
 import { actions, levelOf, undoPoint, useDrinks, useSaved, useSetOf } from '../state/store';
@@ -21,19 +23,15 @@ const STARTER = ['vodka', 'gin', 'white-rum', 'tequila', 'bourbon', 'soda-water'
 const ZERO_STARTER = ['soda-water', 'cola', 'lime', 'lemon', 'orange', 'apple-cider', 'black-tea', 'honey-syrup', 'milk', 'hot-coffee'];
 
 type Tab = 'ready' | 'swap' | 'one';
-type View = 'drinks' | 'shelf';
-/** Remembered while the app is open, so a recipe returns you to the same view. */
-let lastView: View = 'drinks';
-
 export function MyBar() {
   const recipes = useDrinks();
   const saved = useSaved();
   const have = useSetOf(saved.have);
   const [query, setQuery] = useState('');
   const [chosen, setTab] = useState<Tab | null>(null);
-  const [view, setViewState] = useState<View>(lastView);
-  const setView = (next: View) => {
-    lastView = next;
+  const [view, setViewState] = useState(lastBarView);
+  const setView = (next: BarView) => {
+    rememberBarView(next);
     setViewState(next);
   };
   const zero = saved.settings.show === 'zero';
@@ -113,7 +111,7 @@ export function MyBar() {
   return (
     <Page title="My bar" actions={<>{!empty && view === 'shelf' && <>{priced.length > 0 && <button type="button" className="text-button" onClick={prices.show}><Icon name="tag" />Prices</button>}<button type="button" className="button quiet" onClick={clear}>Clear</button></>}</>}>
       {prices.open && <PriceSheet ids={priced} onClose={prices.close} />}
-      {!empty && <Choice<View> label="View" value={view} options={[['drinks', `Can make (${groups.ready.length})`], ['shelf', `My shelf (${saved.have.length})`]]} onChange={setView} />}
+      <BarHalves value={empty ? 'shelf' : view} onView={setView} />
       {empty && (
         <Empty title="What is on your shelf?" action={<button type="button" className="button primary" onClick={startShelf}>Start with the basics</button>}>
           Tick what you have below and every drink you can make appears here. Sugar, salt and water are assumed.

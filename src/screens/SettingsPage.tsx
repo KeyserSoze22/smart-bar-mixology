@@ -87,7 +87,7 @@ export default function SettingsPage() {
           <p>Move, rename or remove what is on it, and add widgets of your own.</p>
           <div><a className="button" href="#/arrange"><Icon name="edit" />Change the home page</a></div>
           <label className="setting"><span>Open the app with</span>
-            <select value={settings.start} onChange={(e) => actions.set({ start: e.target.value as Start })}>{Object.entries(STARTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+            <select value={settings.start} onChange={(e) => actions.set({ start: e.target.value as Start })}>{Object.entries(STARTS).filter(([id]) => id !== 'scan' || settings.show !== 'zero').map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
           </label>
         </section>
 

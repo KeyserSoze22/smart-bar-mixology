@@ -222,7 +222,7 @@ body { position: relative; overflow-x: clip; } /* a screen sliding in must not m
 .stepper .icon { width: 19px; height: 19px; stroke-width: 2.2; }
 .stepper output { min-width: 3.1em; text-align: center; font-weight: 640; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.choice { display: inline-flex; padding: 3px; border-radius: 13px; background: var(--sunken); }
+.choice { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 13px; background: var(--sunken); }
 .choice button { white-space: nowrap; min-width: 54px; min-height: 40px; padding: 0 13px; border: 0; border-radius: 10px; background: none; font-weight: 560; color: var(--ink-2); }
 .choice button[aria-pressed='true'] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.16); }
 
@@ -645,9 +645,6 @@ a.chip { color: inherit; text-decoration: none; }
 .result-head h3 { font: 700 1.15rem/1.2 var(--display); }
 .result-head .tag { color: var(--ink-tinted); }
 .amounts { display: flex; flex-wrap: wrap; gap: 3px 14px; }
-.scan-link { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
-.scan-link span { flex: 1; }
-.scan-link small { display: block; }
 
 /* Four answers must fit a 320 px screen. */
 .tried .choice { display: flex; width: 100%; max-width: 420px; }

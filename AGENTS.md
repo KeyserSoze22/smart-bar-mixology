@@ -28,6 +28,7 @@
 | Your taste | `src/lib/liking.ts` learns from ratings; `tests/unit/liking.test.ts` measures it with made-up people |
 | Low or used up | `src/components/Stock.tsx`, saved as `low` and `out` |
 | Bar tips | `src/data/tips.ts`: tips for named drinks first, then those that fit by ice, method and ingredients. `src/lib/barTips.ts` chooses |
+| Tabs | `TABS` in `src/App.tsx`, five at most. `src/components/Halves.tsx` joins the screens that share one |
 | Themes | `src/looks/`: Pixel paints its own drinks in `pixel.tsx`, Neon Noir is styles only. `src/lib/look.ts` fetches one when it is chosen. A new one needs an entry in `LOOKS` (`src/state/saved.ts`), one in `look.ts`, a small picture in `.looks` (`app.css`), and a line in `tests/unit/contrast.test.ts` |
 | Text size, stars, less animation | `src/lib/look.ts`. Use rem for text, and `prefersLessMotion()` before animating from a script |
 | Drinks left out in Settings | `src/lib/leaveOut.ts`, applied by `useDrinks()` |

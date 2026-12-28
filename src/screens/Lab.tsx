@@ -4,6 +4,7 @@
 import { blend } from '../lib/blend';
 import { useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
+import { LearnHalves } from '../components/Halves';
 import { BalanceMeter, Icon, Page, RatioBar, Stats, Stepper, tintOf } from '../components/ui';
 import { ingredient } from '../data/ingredients';
 import type { Recipe } from '../data/types';
@@ -25,7 +26,7 @@ function advice(formula: Formula, a: Analysis): string {
   return 'Taste before you serve. A couple of dashes of bitters can pull the parts together.';
 }
 
-export function Lab() {
+export default function Lab() {
   const { units } = useSettings();
   const [formula, setFormula] = useState(FORMULAS[0]!);
   const [picks, setPicks] = useState<string[]>([]);
@@ -55,8 +56,8 @@ export function Lab() {
 
   return (
     <Page title="Ratio lab">
+      <LearnHalves value="lab" />
       <p className="lead">Most cocktails follow one of a few ratios. Pick one, swap the parts and make it yours.</p>
-      <a className="panel scan-link" href="#/scan"><Icon name="camera" /><span><b>Seen a drink on a menu?</b><small>Take a photo or open its PDF, and get a best guess at the recipe.</small></span><Icon name="next" /></a>
       <div className="scroller" role="group" aria-label="Formula">
         {FORMULAS.map((f) => <button key={f.id} type="button" className="chip" aria-pressed={f.id === formula.id} onClick={() => choose(f)}>{f.name}</button>)}
       </div>

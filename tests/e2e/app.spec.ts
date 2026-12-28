@@ -11,7 +11,7 @@ test('asks about age once, and "no" opens zero-proof mode', async ({ page }) => 
   // The list shows the taste, because "Alcohol-free" would be true of every one.
   await expect(page.locator('.index-rows a')).toHaveCount(40);
   await expect(page.locator('.index-rows small').filter({ hasText: /Alcohol-free|Light|Medium|Strong/ })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Lab' })).toHaveCount(0);
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Scan' })).toHaveCount(0);
   // A direct link to an alcoholic drink stays hidden too.
   await page.goto('./#/drink/negroni');
   await expect(page.getByRole('heading', { name: 'Drink not found' })).toBeVisible();
