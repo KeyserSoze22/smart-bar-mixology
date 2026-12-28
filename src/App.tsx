@@ -16,16 +16,17 @@ import { List } from './screens/List';
 import { MenuPage } from './screens/MenuPage';
 import { MyBar } from './screens/MyBar';
 import { RecipePage } from './screens/RecipePage';
-import { SettingsPage } from './screens/SettingsPage';
 import { canGoBack, useRoute, useScrollMemory, type Route, swap } from './state/router';
 import { actions, useSaved } from './state/store';
 
-/** Loaded when opened, so the app starts faster. Smart Bar Zero cannot read menus: they are mostly alcohol. */
+/** Loaded when opened, so the app starts faster. Cosmic Zero cannot read menus: they are mostly alcohol. */
 const Learn = lazy(() => import('./screens/Learn'));
 const Editor = lazy(() => import('./screens/Editor'));
 const PartyPage = lazy(() => import('./screens/PartyPage'));
 const SkyPage = lazy(() => import('./screens/SkyPage'));
 const TastePage = lazy(() => import('./screens/TastePage'));
+const HomeEditor = lazy(() => import('./screens/HomeEditor'));
+const SettingsPage = lazy(() => import('./screens/SettingsPage'));
 const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage'));
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
@@ -39,7 +40,7 @@ const TABS: { screen: string; label: string; icon: IconName }[] = [
 
 // Fetched while nothing else is going on, so opening them later is instant.
 setTimeout(() => {
-  for (const load of [() => import('./screens/Learn'), () => import('./screens/Editor'), () => import('./screens/TastePage'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage')]) load().catch(() => {});
+  for (const load of [() => import('./screens/Learn'), () => import('./screens/Editor'), () => import('./screens/TastePage'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage'), () => import('./screens/HomeEditor'), () => import('./screens/SettingsPage')]) load().catch(() => {});
 }, 4000);
 
 /** The placeholder had the focus and is gone now, so screen readers go on from the real screen. */
@@ -71,6 +72,8 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
       return later('Your sky', <SkyPage />);
     case 'taste':
       return later('Your taste', <TastePage />);
+    case 'arrange':
+      return later('Your home page', <HomeEditor />);
     case 'scan':
       return ScanPage && !zero ? later('Read a menu', <ScanPage />) : <Drinks home />;
     case 'party':
@@ -80,7 +83,7 @@ function Screen({ route: { screen, param, raw }, zero }: { route: Route; zero: b
     case 'random':
       return param ? <RecipePage key={param} id={param} random /> : <RandomDrink />;
     case 'settings':
-      return <SettingsPage />;
+      return later('Settings', <SettingsPage />);
     default:
       return <Drinks home />;
   }
@@ -165,12 +168,12 @@ export function App() {
     else if (!route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' });
   };
   // A recipe belongs to the Home tab, so that tab stays lit.
-  const active = ['all', 'drink', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
+  const active = ['all', 'drink', 'edit', 'arrange'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <nav className="tabs" aria-label="Main">
-        <a className="wordmark" href="#/">Smart Bar<span>{ZERO_EDITION ? 'Zero' : 'Mixology'}</span></a>
+        <a className="wordmark" href="#/">Cosmic<span>{ZERO_EDITION ? 'Zero' : 'Mixology'}</span></a>
         {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
           <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={(e) => tapped(e, screen)}>
             <Icon name={icon} />

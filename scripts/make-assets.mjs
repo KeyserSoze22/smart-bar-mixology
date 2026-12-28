@@ -43,7 +43,7 @@ await Promise.all([
   png(square(0.9, SKY), 180, 'public/icons/apple-touch-icon.png', { opaque: true }),
 ]);
 
-// --- Smart Bar Zero ---------------------------------------------------------
+// --- Cosmic Zero ---------------------------------------------------------
 // The same art under a green sky, with fruit in place of the spirit's amber, so the
 // two apps are easy to tell apart on a home screen.
 const ZERO_SKY = '<radialGradient id="sky" cx=".78" cy=".1" r="1.1"><stop offset="0" stop-color="#0f7a6c"/><stop offset=".5" stop-color="#0b3a4a"/><stop offset="1" stop-color="#061426"/></radialGradient>';

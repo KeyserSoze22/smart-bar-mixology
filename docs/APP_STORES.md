@@ -3,7 +3,7 @@
 The app is ready to build for both stores. What is left needs your accounts, your identity and your signing keys, so only you can do it. Rules and prices below were read in December 2026; check them again before you submit.
 
 ## Decide first
-1. **Name.** "Smart Bar Mixology" was not found as an existing cocktail app, but no trademark search was done. Search the [USPTO database](https://tmsearch.uspto.gov/) and both stores.
+1. **Name.** "Cosmic Mixology" was not found in either store in December 2026. "Cosmic Cocktails" is taken by [another cocktail app](https://apps.apple.com/us/app/cosmic-cocktails/id6476014466). Search the [USPTO database](https://tmsearch.uspto.gov/) yourself before the upload; that was not done.
 2. **App ID.** `io.github.keysersoze22.smartbarmixology` can never change after the first upload. If you own a domain, use it instead: change `appId` in `capacitor.config.ts`, the ID in `ios/App/App.xcodeproj` and `android/app/build.gradle`, and the Android package folder and strings.
 3. **Developer name.** Personal accounts show your legal name in the stores.
 
@@ -81,7 +81,7 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 **Why it should pass review.** Apple rejects apps that encourage heavy drinking (rule 1.4.3). This one makes single, normal-size drinks, shows the alcohol in each, asks about age, and has a zero-proof mode. Apple also rejects apps that are only a website (rule 4.2). This one is fully contained in the app, works offline, and uses vibration, sharing and the keep-awake feature. Mention both in the review notes.
 
 ## Listing text
-**Name:** Smart Bar Mixology
+**Name:** Cosmic Mixology
 
 **Subtitle (Apple, 30 characters):** Cocktails from your own shelf
 

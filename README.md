@@ -1,4 +1,4 @@
-# Smart Bar Mixology
+# Cosmic Mixology
 
 Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-proof, no brands, no ads, no account. Works offline.
 
@@ -12,13 +12,13 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 
 ## What it does
 
-- **Home:** the drink of the day, what you can make now, your favorites and your own recipes, and ideas by mood or spirit.
+- **Home:** the drink of the day from your own bar, what you can make now, your favorites, and ideas by mood or spirit. Every part is a widget you can move, change or remove, and you can add your own.
 - **All drinks:** an index from A to Z. Search by name or ingredient, typing mistakes included. Filter by spirit, style, taste, strength, or what suits a crowd. A green tick marks what you can make now.
-- **Recipes:** oz, ml or cl; 1 to 24 servings; pitcher instructions with the right amount of water; timers; estimated strength and standard drinks.
+- **Recipes:** oz, ml or cl; 1 to 24 servings; pitcher instructions with the right amount of water; timers; estimated strength, standard drinks and calories.
 - **Stories and swaps:** where 94 of the drinks came from, and which classics are one swapped bottle apart.
-- **Start mixing:** one step at a time in large letters, with amounts and timers, while the screen stays on.
-- **Make it like a bar:** a few tips that fit each drink, from clear ice to a fresh bottle of vermouth.
-- **Surprise me:** a Random tab, and the dice on every main screen. Swipe any drink left for another, right to go back through your history. No drink returns until you have seen the others.
+- **Start mixing:** one step at a time in large letters, with amounts and timers, while the screen stays on. Swipe from step to step.
+- **Make it like a bar:** tips made for each drink, from two glasses for a Sazerac to a fresh bottle of vermouth.
+- **Surprise me:** a Random tab with a dice. Swipe any drink left for another, right to go back through your history. No drink returns until you have seen the others.
 - **Your own ingredients:** add what is missing, with its strength, and use it on your shelf and in your recipes.
 - **Your taste:** rate a few drinks you know, and it points out others you would probably like, on any menu you photograph too. Worked out on your device.
 - **Your sky:** each recipe you try lights a star in a constellation. It counts recipes, never drinks.
@@ -30,8 +30,9 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Party menu:** guests scan a code and see your menu on their own phone, with ingredients and common allergens. The menu travels inside the code, so nothing is uploaded.
 - **Read a menu:** photograph a drinks menu, or choose pictures or a PDF, and get a best guess at how to make each drink. If part of it is hard to read, a second photo fills the gaps. Save the drinks one by one or all at once, and edit any of them. Everything is read on your device and nothing is uploaded.
 - **Cost:** type what you paid and see what a drink, or the whole party, costs.
-- **Smart Bar Zero:** the same app with only the 40 alcohol-free drinks and no age question.
-- **Learn:** ratios, techniques, syrups, glasses and how to fix a drink that tastes wrong.
+- **Cosmic Zero:** the same app with only the 40 alcohol-free drinks and no age question.
+- **Learn:** 14 guides with one search: first bottles, techniques with timers, ratios, syrups, how long things keep, hosting a party and more.
+- **Leave out:** hide drinks with egg, milk, nuts, coconut, fish or gluten from lists and random picks.
 
 Every ingredient is a style, such as "London dry gin" or "orange liqueur". A test fails if a brand name appears.
 
@@ -40,7 +41,7 @@ Every ingredient is a style, such as "London dry gin" or "orange liqueur". A tes
 | Phone | How |
 | --- | --- |
 | iPhone, iPad | Open the website in Safari, tap **Share**, then **Add to Home Screen**. It runs full screen and offline. |
-| Android | Download `smart-bar-mixology.apk` from [Releases](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest), open it, and allow the install when asked. From version 5.6 it updates itself. Or open the website in Chrome and choose **Install app**. |
+| Android | Download `cosmic-mixology.apk` from [Releases](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest), open it, and allow the install when asked. From version 5.6 it updates itself. Or open the website in Chrome and choose **Install app**. |
 | Computer | Open the website in Chrome or Edge and choose **Install**. |
 
 iPhones have no APK. The iPhone file on the Releases page is unsigned, so it needs an Apple ID and a computer to install: see [docs/APP_STORES.md](docs/APP_STORES.md#install-the-iphone-file-yourself), which also covers publishing.

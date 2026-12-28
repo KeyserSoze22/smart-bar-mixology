@@ -5,14 +5,16 @@
 // right there and the keyboard stays open.
 // ============================================================================
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { DiceButton, type Source } from '../components/Dice';
+import { useDice, type Source } from '../components/Dice';
 import { DrinkIndex } from '../components/DrinkIndex';
 import { DrinkGrid, Empty, Icon, IconButton, Page, Sheet, useSheet } from '../components/ui';
+import { ALLERGEN_LABELS } from '../data/allergens';
 import { BASE_LABELS, NEED_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from '../data/labels';
 import type { Base, Recipe, Style, Taste } from '../data/types';
 import { closest, filterRecipes, NO_FILTERS, SORT_LABELS, startWith, type Filters, type Sort } from '../lib/search';
 import { STRENGTH_LABELS, type StrengthBand } from '../lib/strength';
 import { go, place } from '../state/router';
+import { listWords } from '../lib/steps';
 import { actions, useDrinks, useReady, useRecipes, useSaved, useSetOf } from '../state/store';
 import { useTaste } from '../state/taste';
 import { greeting, Home } from './Home';
@@ -96,11 +98,13 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
   const cards = saved.settings.view === 'cards';
   /** The main version of a Negroni is listed under N, whatever its own name. */
   const nameOf = (r: Recipe) => (!every && r.from && recipes.find((x) => x.id === r.from)?.name) || r.name;
+  const left = saved.settings.avoid;
   const count = `${found.length} ${found.length === 1 ? 'drink' : 'drinks'}`;
 
   /** With filters on, random drinks come from what they show. */
   const words = [filters.text.trim() && `“${filters.text.trim()}”`, filters.ready && 'can make', filters.favourites && 'favorites', filters.mine && 'my recipes', filters.base && BASE_LABELS[filters.base], ...chosen.filter(([, off]) => !('sort' in off)).map(([label]) => label)].filter(Boolean).join(', ');
   const listed: Source | undefined = words && found.length ? { ids: new Set(found.map((r) => r.id)), label: words } : undefined;
+  const rollHere = useDice({ from: listed });
 
   // Only offer choices that have something to show: zero-proof mode has one base and nothing smoky.
   const bases = Object.fromEntries((Object.entries(BASE_LABELS) as [Base, string][]).filter(([id]) => recipes.some((r) => r.base === id))) as Partial<Record<Base, string>>;
@@ -114,10 +118,7 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
       back={!home}
       actions={
         listing ? (
-          <>
-            <IconButton icon={cards ? 'list' : 'grid'} label={cards ? 'Show as a list' : 'Show as cards'} onClick={() => actions.set({ view: cards ? 'list' : 'cards' })} />
-            <DiceButton from={listed} />
-          </>
+          <IconButton icon={cards ? 'list' : 'grid'} label={cards ? 'Show as a list' : 'Show as cards'} onClick={() => actions.set({ view: cards ? 'list' : 'cards' })} />
         ) : (
           <>
             <IconButton icon="spark" label="Your sky" onClick={() => go('/sky')} />
@@ -161,18 +162,19 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
             <button type="button" className="button primary" onClick={sheet.close}>{exact.length ? `Show ${count}` : 'Nothing matches'}</button>
           </>}
         >
-          <Chips<Need> label="Good for" labels={NEED_LABELS} value={filters.need} onChange={(need) => change({ need })} />
+          <Chips<Need> label="Good for" labels={saved.settings.show === 'zero' ? { ...NEED_LABELS, original: undefined } : NEED_LABELS} value={filters.need} onChange={(need) => change({ need })} />
           <Chips<Style> label="Style" labels={styles} value={filters.style} onChange={(style) => change({ style })} />
           <Chips<Taste> label="Taste" labels={tastes} value={filters.taste} onChange={(taste) => change({ taste })} />
           {saved.settings.show !== 'zero' && <Chips<StrengthBand> label="Alcohol per drink" labels={STRENGTH_LABELS} value={filters.strength} onChange={(strength) => change({ strength })} />}
-          <Chips<Sort> label="Order" labels={personal ? SORT_LABELS : { ...SORT_LABELS, taste: undefined }} value={filters.sort} onChange={(sort) => change({ sort: sort ?? 'name' })} />
+          <Chips<Sort> label="Order" labels={{ ...SORT_LABELS, ...(personal ? {} : { taste: undefined }), ...(saved.settings.calories ? {} : { lean: undefined }) }} value={filters.sort} onChange={(sort) => change({ sort: sort ?? 'name' })} />
         </Sheet>
       )}
 
       <div className="section-head">
         <h2 aria-live="polite">{near.length ? `Closest to “${filters.text.trim()}”` : count}</h2>
-        {filtering ? <button type="button" className="text-button" onClick={() => change(NO_FILTERS)}>Clear</button> : <a className="text-button" href="#/edit"><Icon name="plus" />Add your own</a>}
+        {filtering ? <div className="inline">{found.length > 1 && <button type="button" className="text-button" onClick={() => rollHere()}>Pick one for me</button>}<button type="button" className="text-button" onClick={() => change(NO_FILTERS)}>Clear</button></div> : <a className="text-button" href="#/edit"><Icon name="plus" />Add your own</a>}
       </div>
+      {left.length > 0 && !every && <p className="small">Without {listWords(left.map((a) => ALLERGEN_LABELS[a].toLowerCase()))}. <a href="#/settings">Change</a></p>}
       {found.length ? (
         cards ? <DrinkGrid recipes={found} mark /> : <DrinkIndex recipes={found} nameOf={filters.sort === 'name' && !filters.text.trim() && found.length > 12 ? nameOf : undefined} />
       ) : filters.favourites && !favourites.size ? (

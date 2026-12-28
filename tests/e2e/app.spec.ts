@@ -136,7 +136,7 @@ test('saves a backup and restores it', async ({ page }) => {
   expect(JSON.parse(backup).favourites).toEqual(['negroni']);
   const chooser = page.locator('input[type=file]');
   await chooser.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('not a backup') });
-  await expect(page.getByText('That file is not a Smart Bar backup')).toBeVisible();
+  await expect(page.getByText('That file is not a Cosmic Mixology backup')).toBeVisible();
   await chooser.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(backup.replace('negroni', 'daiquiri')) });
   await expect(page.getByText('Backup restored')).toBeVisible();
   await page.goto('./#/all');

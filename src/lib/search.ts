@@ -7,6 +7,7 @@
 // ============================================================================
 import { ingredient } from '../data/ingredients';
 import { BASE_LABELS, NEED_LABELS, STYLE_LABELS, TASTE_LABELS, type Need } from '../data/labels';
+import { since } from '../data/originals';
 import type { Base, Recipe, Style, Taste } from '../data/types';
 import { canBatch } from './batch';
 import { analyseRecipe, STRENGTH_LABELS, strengthBand, type StrengthBand } from './strength';
@@ -67,8 +68,8 @@ export interface Filters {
   sort: Sort;
 }
 
-export type Sort = 'name' | 'taste' | 'few' | 'light' | 'strong';
-export const SORT_LABELS: Record<Sort, string> = { name: 'A to Z', taste: 'Your taste first', few: 'Fewest ingredients', light: 'Lightest first', strong: 'Strongest first' };
+export type Sort = 'name' | 'taste' | 'few' | 'light' | 'strong' | 'lean';
+export const SORT_LABELS: Record<Sort, string> = { name: 'A to Z', taste: 'Your taste first', few: 'Fewest ingredients', light: 'Lightest first', strong: 'Strongest first', lean: 'Fewest calories' };
 
 export const NO_FILTERS: Filters = { text: '', base: null, style: null, taste: null, strength: null, need: null, favourites: false, ready: false, mine: false, sort: 'name' };
 
@@ -88,6 +89,7 @@ export function startWith(word: string): Filters {
 }
 
 const NEEDS: Record<Need, (recipe: Recipe) => boolean> = {
+  original: (r) => since(r.id) !== undefined,
   // Sugar, water and optional extras do not count.
   few: (r) => r.lines.filter((l) => !l.optional && !['sugar', 'salt', 'water'].includes(l.id)).length <= 3,
   // Party drinks that can wait in a jug, with nothing fiddly per glass.
@@ -102,6 +104,7 @@ const ORDER: Record<Sort, ((a: Recipe, b: Recipe) => number) | null> = {
   few: (a, b) => a.lines.length - b.lines.length,
   light: (a, b) => alcohol(a) - alcohol(b),
   strong: (a, b) => alcohol(b) - alcohol(a),
+  lean: (a, b) => analyseRecipe(a).kcal - analyseRecipe(b).kcal,
 };
 
 const wordsIn = (text: string): string[] => normalize(text).split(' ').filter(Boolean);

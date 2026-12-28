@@ -10,6 +10,8 @@ updates:
     ignore:
       # Capacitor and TypeScript major versions need changes by hand.
       - { dependency-name: '@capacitor*', update-types: ['version-update:semver-major'] }
+      # The Node types must match the Node version the builds use (24). Raise both together.
+      - { dependency-name: '@types/node', update-types: ['version-update:semver-major'] }
       - { dependency-name: typescript, update-types: ['version-update:semver-major', 'version-update:semver-minor'] }
   - package-ecosystem: github-actions
     directory: /

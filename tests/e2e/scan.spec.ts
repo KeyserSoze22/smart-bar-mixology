@@ -70,7 +70,7 @@ test('gives bar tips that fit the drink, and how to match the original', async (
   await expect(page.locator('.recipe .bar-tips')).toContainText('Match the original');
   await page.goto('./#/drink/negroni');
   await page.getByText('Make it like a bar').click();
-  await expect(page.locator('.recipe .bar-tips li')).toHaveText([/^A clear cube/, /^A fresh bottle/, /^Oil from the peel/, /^Cold tools/]);
+  await expect(page.locator('.recipe .bar-tips li')).toHaveText([/^Do not build it in the glass/, /^Peel beats slice/, /^Equal means equal/, /^A clear cube/, /^A fresh bottle/]);
 });
 
 test('stops asking once a person says it is right', async ({ page }) => {

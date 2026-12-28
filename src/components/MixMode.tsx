@@ -30,7 +30,9 @@ export function MixMode({ recipe, steps, servings, verdict, onRate, onClose }: P
   const [at, setAt] = useState(0);
   const [way, setWay] = useState<'on' | 'back'>('on');
   const dialog = useRef<HTMLDialogElement>(null);
-  const from = useRef<{ x: number; y: number } | null>(null);
+  const from = useRef<{ x: number; y: number; on?: boolean } | null>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const glow = useRef<HTMLDivElement>(null);
   const last = steps.length + 1; // 0 is what to set out, the last page is the drink
 
   useEffect(() => {
@@ -51,11 +53,31 @@ export function MixMode({ recipe, steps, servings, verdict, onRate, onClose }: P
     setWay(by > 0 ? 'on' : 'back');
     setAt(at + by);
   };
-  const lift = (e: PointerEvent) => {
+  /** The page follows the finger, and the edge the next one comes from glows. At either end it only gives a little. */
+  const follow = (dx: number, held: boolean) => {
+    const end = dx > 0 ? at === 0 : at === last;
+    if (page.current) page.current.style.translate = `${end ? dx / 5 : dx}px 0`;
+    page.current?.toggleAttribute('data-held', held);
+    glow.current?.setAttribute('data-side', dx > 0 ? 'back' : 'next');
+    glow.current?.style.setProperty('--shine', String(end ? 0 : Math.min(1, Math.abs(dx) / 120)));
+  };
+  const drag = (e: PointerEvent) => {
     if (!from.current) return;
     const [dx, dy] = [e.clientX - from.current.x, e.clientY - from.current.y];
+    if (!from.current.on && Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) from.current = null; // scrolling
+    else if (from.current.on || Math.abs(dx) > 10) {
+      from.current.on = true;
+      follow(dx, true);
+    }
+  };
+  const lift = (e: PointerEvent) => {
+    if (!from.current) return;
+    const { x, on } = from.current;
+    const dx = e.clientX - x;
     from.current = null;
-    if (e.type === 'pointerup' && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1);
+    if (!on) return;
+    follow(0, false);
+    if (e.type === 'pointerup' && Math.abs(dx) > 45) move(dx < 0 ? 1 : -1);
   };
   const step = steps[at - 1];
   /** What this step pours, so nobody has to go back for an amount. */
@@ -67,8 +89,9 @@ export function MixMode({ recipe, steps, servings, verdict, onRate, onClose }: P
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onKeyDown={(e) => { if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); }}
       onPointerDown={(e) => { from.current = e.isPrimary && e.pointerType !== 'mouse' ? { x: e.clientX, y: e.clientY } : null; }}
-      onPointerUp={lift} onPointerCancel={lift}
+      onPointerMove={drag} onPointerUp={lift} onPointerCancel={lift}
     >
+      <div ref={glow} className="edge-glow" aria-hidden="true" />
       <header className="page-head">
         <IconButton icon="close" label="Close" onClick={onClose} />
         <h2>{recipe.name}</h2>
@@ -76,11 +99,12 @@ export function MixMode({ recipe, steps, servings, verdict, onRate, onClose }: P
       <div className="mix-bar" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={last} aria-valuenow={at}>
         {Array.from({ length: last + 1 }, (_, i) => <i key={i} data-done={i <= at} />)}
       </div>
-      <div className="mix-page" key={at} data-way={way} aria-live="polite">
+      <div ref={page} className="mix-page" key={at} data-way={way} aria-live="polite">
         {at === 0 ? (
           <>
             <p className="kicker">Set out{servings > 1 && ` for ${servings} drinks`}</p>
             <ul>{recipe.lines.map((l, i) => <li key={i}><b>{formatLine(l, settings.units, servings)}</b> {ingredient(l.id).name}{l.optional && <small> optional</small>}</li>)}</ul>
+            <p className="small mix-hint">Swipe left for each next step</p>
           </>
         ) : step ? (
           <>

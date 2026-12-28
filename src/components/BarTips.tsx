@@ -7,8 +7,8 @@ import type { Recipe } from '../data/types';
 import { barTips, MATCH_IT } from '../lib/barTips';
 import { Icon } from './ui';
 
-export function BarTips({ recipe, fromMenu = false }: { recipe: Recipe; fromMenu?: boolean }) {
-  const tips = fromMenu ? [...barTips(recipe, 3), MATCH_IT] : barTips(recipe, 4);
+export default function BarTips({ recipe, fromMenu = false }: { recipe: Recipe; fromMenu?: boolean }) {
+  const tips = fromMenu ? [...barTips(recipe, 4), MATCH_IT] : barTips(recipe, 5);
   if (!tips.length) return null;
   return (
     <details className="bar-tips">

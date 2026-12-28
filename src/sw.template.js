@@ -10,7 +10,7 @@
 // app. The first use keeps them in a cache of their own, which survives updates until
 // the reader itself changes.
 //
-// Smart Bar Zero lives inside this site's folder and shares its cache storage, so
+// Cosmic Zero lives inside this site's folder and shares its cache storage, so
 // each edition has its own prefix and leaves the other's cache and pages alone.
 // ============================================================================
 const PREFIX = '__PREFIX__';

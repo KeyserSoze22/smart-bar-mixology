@@ -11,7 +11,7 @@
 - One recipe is one normal drink. A test limits it to 2.2 US standard drinks.
 - Never encourage heavy drinking. The app stores reject it, and so do we.
 - The app contacts no other site and collects nothing. The one exception is the phone app, which reads the app's own website to update itself. The content security policy in `vite.config.ts` and a browser test enforce this.
-- Smart Bar Zero (`…/zero/`) is for all ages: no alcoholic recipes, no link to the other app, no way to switch alcohol on. Browser tests enforce this.
+- Cosmic Zero (`…/zero/`) is for all ages: no alcoholic recipes, no link to the other app, no way to switch alcohol on. Browser tests enforce this.
 - The app never guesses a price. Costs come only from what the person typed, and name what is missing.
 - Amounts guessed from a menu are always called a guess, never the bar's recipe. Photos and PDFs are read on the device and never saved or sent.
 - Removing something offers Undo (`undoPoint`) instead of asking first. Only "Erase everything" asks.
@@ -21,15 +21,19 @@
 ## Where things are
 | To change | Edit |
 | --- | --- |
+| The name of the app | `src/lib/edition.ts`, `src/App.tsx` (the wordmark), `index.html`, both `manifest.webmanifest`, `public/privacy.html`, `capacitor.config.ts`, `strings.xml`, `Info.plist`, `vite.config.ts` (the page head of the zero edition). Leave the old name in the storage keys, the app ID, the cache names, `smartbar://` and the website address: saved data and updates depend on them |
 | A recipe | `src/data/recipes/<base>.ts`; the `pour` format is explained in `src/data/pour.ts` |
 | An ingredient, its swaps or strength | `src/data/ingredients.ts` |
 | Method wording | `src/lib/steps.ts` (steps are generated, not typed per recipe). `src/components/MixMode.tsx` shows them one at a time |
 | Your taste | `src/lib/liking.ts` learns from ratings; `tests/unit/liking.test.ts` measures it with made-up people |
 | Low or used up | `src/components/Stock.tsx`, saved as `low` and `out` |
-| Bar tips | `src/lib/barTips.ts`: rules by ice, method and ingredients, best first |
+| Bar tips | `src/data/tips.ts`: tips for named drinks first, then those that fit by ice, method and ingredients. `src/lib/barTips.ts` chooses |
+| Calories | `src/lib/energy.ts` holds the figures, `src/components/Counter.tsx` the counter |
+| The gold frame of the classics | `src/data/originals.ts` |
+| Guides in Learn | `src/data/guides.ts`: text, plus timers, drinks to try and what an entry makes. Mark entries about alcohol `adults` |
 | Strength, dilution or balance | `src/lib/strength.ts` |
 | Where a drink came from | `src/data/stories.ts`: own words, a source for every fact, people and cities but no bars or brands |
-| The home page | `src/screens/Home.tsx`. `src/screens/Drinks.tsx` holds the search box around it, and the list of all drinks |
+| The home page | `src/lib/widgets.ts` says which widgets exist and picks the drink of the day, `src/state/home.ts` fills them, `src/screens/Home.tsx` draws them, `src/screens/HomeEditor.tsx` arranges them. `src/screens/Drinks.tsx` holds the search box around it, and the list of all drinks |
 | The index from A to Z | `src/components/DrinkIndex.tsx` |
 | Two drinks may not share a name | `src/lib/names.ts`, applied in `src/state/store.ts` whenever a recipe is saved, loaded or restored |
 | Card depth | "Depth" tokens at the top of `src/styles/app.css`; `src/lib/tilt.ts` follows the mouse |
@@ -38,7 +42,7 @@
 | Constellations in "Your sky" | `src/data/constellations.ts` |
 | The share pictures | `src/lib/card.ts` |
 | Party menu: what is in the code | `src/lib/party.ts`. Old codes may be printed, so new versions must still read them |
-| Allergens on the guests' menu | `src/data/allergens.ts` |
+| Allergens on the guests' menu, and drinks left out in Settings | `src/data/allergens.ts`. `useDrinks()` applies the choice |
 | Cost per drink | `src/lib/cost.ts`, `src/components/Cost.tsx` |
 | Reading a menu: photo to text | `src/lib/page.ts` cleans the photo (in `src/lib/page.worker.ts`), `src/lib/reader.ts` reads it, `src/lib/columns.ts` puts the lines in order, `src/lib/mend.ts` repairs common mistakes. The reader's files are added to the build by `textReader()` in `vite.config.ts` |
 | Reading a menu: PDFs | `src/lib/pdf.ts`. Pages with text are read as text, scanned pages as photos |
@@ -46,7 +50,7 @@
 | Reading a menu: text to drinks | `src/lib/menuText.ts`, with its words in `src/data/menuWords.ts` |
 | Own ingredients | `OwnItem` in `src/data/types.ts`, looked up by `ingredient()` like any other; names in `src/lib/items.ts`, the sheet in `src/components/ItemSheet.tsx`. Rules about an ingredient ask `kindOf(id)`, not the id |
 | Guessing the amounts | `src/lib/guess.ts`. A test measures it against our own recipes; do not lower its limits |
-| Smart Bar Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
+| Cosmic Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
 | Updates of the phone app | `src/lib/updates.ts` holds the rules, `src/lib/phoneUpdates.ts` the phone's side. `update.json`, made by `vite.config.ts`, lists the files. A merge to `main` reaches every phone, so raise the version only for something people should get. If the web files start to use a phone feature that older installed apps lack, raise `needs` in `shell.json` |
 | App icon shortcuts | `src/lib/shortcuts.ts`, plus `shortcuts.xml` and `Info.plist`; a test keeps them equal |
 | Drink pictures | `src/components/DrinkArt.tsx` |

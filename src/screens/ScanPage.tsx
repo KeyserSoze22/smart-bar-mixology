@@ -5,18 +5,17 @@
 // starts as fast as before.
 // ============================================================================
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BarTips } from '../components/BarTips';
+import BarTips from '../components/BarTips';
 import { DrinkArt } from '../components/DrinkArt';
 import { Empty, Icon, Page, tintOf, toast } from '../components/ui';
 import { inSentence } from '../data/ingredients';
 import { RECIPES } from '../data/recipes';
 import type { GarnishArt, IngredientId, Line, Recipe } from '../data/types';
-import { FROM_MENU } from '../lib/barTips';
 import { dropCameraPhotos, isNative, tap } from '../lib/device';
 import { guess, type Guess } from '../lib/guess';
 import { readMenu, type MenuDrink } from '../lib/menuText';
 import { combine, gapsIn, isDoubtful, type ReadLine } from '../lib/merge';
-import { finishRecipe } from '../lib/own';
+import { finishRecipe, FROM_MENU } from '../lib/own';
 import { LockedPdf } from '../lib/pdf';
 import { NotAPicture, readMenuFiles, type Progress, type Tip } from '../lib/reader';
 import { listWords } from '../lib/steps';

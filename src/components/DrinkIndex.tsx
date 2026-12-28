@@ -27,7 +27,7 @@ const Row = memo(function Row({ recipe: r, zero, favourite, ready }: { recipe: R
   );
 });
 
-function Rows({ recipes }: { recipes: Recipe[] }) {
+export function Rows({ recipes }: { recipes: Recipe[] }) {
   const ready = useReady();
   const { favourites, settings } = useSaved();
   return (

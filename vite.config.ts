@@ -2,7 +2,7 @@
 // BUILD CONFIGURATION
 //
 //   vite build                 the web app for GitHub Pages, with an offline worker
-//   vite build --mode zero     Smart Bar Zero, into dist/zero (run it second)
+//   vite build --mode zero     Cosmic Zero, into dist/zero (run it second)
 //   vite build --mode native   the web app for iOS and Android, no worker
 //
 // `npm run build` does the first two.
@@ -127,7 +127,7 @@ function contentSecurityPolicy(zero: boolean): Plugin {
   };
 }
 
-// --- Smart Bar Zero ---------------------------------------------------------
+// --- Cosmic Zero ---------------------------------------------------------
 /** The alcohol-free edition's own name and description in the page's head. */
 function zeroHead(): Plugin {
   const summary = 'Balanced alcohol-free drinks for whatever is in your kitchen.';
@@ -135,8 +135,8 @@ function zeroHead(): Plugin {
     name: 'zero-head',
     transformIndexHtml: (html) =>
       html
-        .replaceAll('Smart Bar Mixology', 'Smart Bar Zero')
-        .replaceAll('content="Smart Bar"', 'content="Bar Zero"')
+        .replaceAll('Cosmic Mixology', 'Cosmic Zero')
+        .replaceAll('content="Cosmic"', 'content="Cosmic Zero"')
         .replaceAll(/Balanced cocktail and zero-proof recipes for whatever is on your shelf\./g, summary),
   };
 }
