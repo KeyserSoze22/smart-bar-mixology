@@ -24,9 +24,9 @@ describe('ingredients', () => {
     }
   });
 
-  it('has no ingredient that no recipe uses, other than whole fruit', () => {
+  it('has no ingredient that no recipe uses, other than whole fruit and what menus often name', () => {
     const used = new Set(RECIPES.flatMap((r) => r.lines.map((l) => l.id as string)));
-    const spare = Object.keys(INGREDIENTS).filter((id) => !used.has(id) && !['lemon', 'grapefruit', 'chili-lime-salt', 'chocolate-sauce', 'lemon-lime-soda'].includes(id));
+    const spare = Object.keys(INGREDIENTS).filter((id) => !used.has(id) && !['lemon', 'grapefruit', 'chili-lime-salt', 'chocolate-sauce', 'lemon-lime-soda', 'vanilla-syrup', 'guava-nectar', 'port', 'walnut-liqueur'].includes(id));
     expect(spare).toEqual([]);
   });
 });

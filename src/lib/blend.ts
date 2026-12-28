@@ -9,7 +9,7 @@ import type { IngredientId, Line, Role } from '../data/types';
 /** Typical color of each ingredient. Clear ones are left out. */
 const COLORS: Partial<Record<IngredientId, string>> = {
   bourbon: '#c9772c', rye: '#bf6a26', 'irish-whiskey': '#d39a48', 'blended-scotch': '#cf8f3e', cognac: '#bd6a28', 'gold-rum': '#c98436', 'dark-rum': '#74381a', reposado: '#dcb563', 'apple-brandy': '#cf8b3c',
-  'red-aperitivo': '#c4252a', 'orange-aperitivo': '#ee6a22', 'gentian-aperitif': '#e6cf52', amaro: '#8f4420', 'dark-amaro': '#4a2010', 'sweet-vermouth': '#8e3322', grenadine: '#cf2740', 'raspberry-syrup': '#d63a5c', cassis: '#6d1540', 'cherry-liqueur': '#8e1a2c',
+  'red-aperitivo': '#c4252a', 'orange-aperitivo': '#ee6a22', 'gentian-aperitif': '#e6cf52', amaro: '#8f4420', 'dark-amaro': '#4a2010', 'sweet-vermouth': '#8e3322', grenadine: '#cf2740', 'raspberry-syrup': '#d63a5c', cassis: '#6d1540', port: '#7a1a2c', 'walnut-liqueur': '#4a2614', 'guava-nectar': '#f08a7c', 'cherry-liqueur': '#8e1a2c',
   cola: '#5c2d15', 'grapefruit-soda': '#f3b29a', 'green-herbal': '#b9cf5a', 'yellow-herbal': '#e6cf5a', 'honey-syrup': '#e8b84a', 'demerara-syrup': '#b5702c', amaretto: '#c07832',
   'coffee-liqueur': '#3a1c0e', espresso: '#2b160c', 'cold-brew': '#2b160c', 'hot-coffee': '#2b160c', 'blue-curacao': '#2a7fd0', 'blackberry-liqueur': '#6a1a44', 'raspberry-liqueur': '#8a1c48', 'violet-liqueur': '#9a86c8',
   'orange-juice': '#f6a628', 'grapefruit-juice': '#f3a08c', 'pineapple-juice': '#f4d35a', 'watermelon-juice': '#ea5560', 'cranberry-juice': '#c21f3c', 'tomato-juice': '#c8321f', 'apple-cider': '#d9a24a', 'pomegranate-juice': '#9c1c3a', 'black-tea': '#a85a22', 'green-tea': '#c9d683', 'hibiscus-tea': '#b3173f',

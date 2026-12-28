@@ -126,7 +126,7 @@ const CITRUS = new Set<string>(['lemon-juice', 'lime-juice']);
 const COFFEE = new Set<string>(['espresso', 'cold-brew', 'hot-coffee']);
 /** Weak things that fill the glass when nothing fizzy does. */
 const LONG = new Set<string>(['black-tea', 'green-tea', 'hibiscus-tea', 'water', 'tomato-juice', 'watermelon-juice', 'apple-cider', 'white-grape-juice']);
-const FORTIFIED = new Set<string>(['dry-vermouth', 'sweet-vermouth', 'blanc-vermouth', 'blanc-aperitif', 'fino-sherry', 'amontillado-sherry']);
+const FORTIFIED = new Set<string>(['port', 'dry-vermouth', 'sweet-vermouth', 'blanc-vermouth', 'blanc-aperitif', 'fino-sherry', 'amontillado-sherry']);
 /** Strong flavors that take over at a full measure. */
 const LOUD: Partial<Record<IngredientId, number>> = { 'violet-liqueur': 0.25, 'allspice-liqueur': 0.25, 'creme-de-menthe': 0.75, fernet: 0.25, 'maraschino-liqueur': 0.5, 'smoky-scotch': 0.25, 'overproof-rum': 0.5, 'cider-vinegar': 0.5 };
 /** Grams of sugar per gram of acid in a sour that tastes balanced; see balance(). */
@@ -318,10 +318,12 @@ export interface Clues {
   listed: boolean;
   /** The recipe whose name the drink has, if any. */
   named: Recipe | null;
+  frozen?: true;
 }
 /** Guesses the amounts, or gives up when there is too little to go on. */
-export function guess({ ids, listed, named }: Clues, recipes: Recipe[]): Guess | null {
+export function guess({ ids, listed, named, frozen }: Clues, recipes: Recipe[]): Guess | null {
   if (!listed) return named && byName(ids, named);
   if (ids.length < 2) return null;
-  return nearest(ids, named, recipes) ?? build(ids, named);
+  const found = nearest(ids, named, recipes) ?? build(ids, named);
+  return frozen ? { ...found, method: 'blend', ice: 'blended' } : found;
 }

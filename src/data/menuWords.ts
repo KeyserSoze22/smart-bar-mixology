@@ -18,8 +18,9 @@ type Words = Partial<Record<IngredientId, string>>;
 export const COMMON: Words = {
   gin: 'gin|dry gin|old tom gin|plymouth gin|navy strength gin|botanical gin',
   vodka: 'vodka',
-  'white-rum': 'rum|light rum|silver rum|blanco rum|cuban rum',
-  'gold-rum': 'aged rum|spiced rum|amber rum|anejo rum|anejo rum|jamaican rum|demerara rum|barbados rum|rum blend',
+  'citrus-vodka': 'lemon vodka|lime vodka|orange vodka|citron vodka',
+  'white-rum': 'rum|rums|light rum|silver rum|blanco rum|cuban rum',
+  'gold-rum': 'aged rum|spiced rum|amber rum|anejo rum|anejo rum|jamaican rum|demerara rum|barbados rum|rum blend|blended rum|blended rums|blend of rums',
   'dark-rum': 'black rum|blackstrap rum|navy rum',
   'agricole-rum': 'rhum agricole|rhum',
   cachaca: 'cachaca',
@@ -48,6 +49,7 @@ export const COMMON: Words = {
   cassis: 'cassis|blackcurrant|black currant',
   'elderflower-liqueur': 'elderflower|elderflower cordial|elderflower syrup',
   'maraschino-liqueur': 'maraschino',
+  'walnut-liqueur': 'walnut|black walnut|nocino|green walnut',
   'cherry-liqueur': 'cherry|cherry brandy|black cherry|cherry heering',
   'violet-liqueur': 'violet|creme de violette|violette',
   'coconut-rum': 'coconut rum',
@@ -64,6 +66,7 @@ export const COMMON: Words = {
   'dry-vermouth': 'dry vermouth|french vermouth|extra dry vermouth',
   'blanc-vermouth': 'bianco vermouth|vermouth bianco|vermouth blanc|white vermouth',
   'blanc-aperitif': 'blanc aperitif|quinquina',
+  port: 'port|tawny port|ruby port|port wine|white port',
   'fino-sherry': 'sherry|fino|manzanilla',
   'amontillado-sherry': 'amontillado|oloroso',
   'sparkling-wine': 'sparkling wine|champagne|prosecco|cava|bubbles|bubbly|brut|cremant|sparkling rose|sparkling',
@@ -71,7 +74,7 @@ export const COMMON: Words = {
   'white-wine': 'white wine|sauvignon blanc|pinot grigio|chardonnay',
   lager: 'lager|beer|pilsner|mexican beer|light beer',
   stout: 'stout|porter',
-  'aromatic-bitters': 'bitters|aromatic bitters|chocolate bitters|mole bitters|walnut bitters|cardamom bitters|celery bitters|house bitters|black walnut bitters',
+  'aromatic-bitters': 'bitters|aromatic bitters|chocolate bitters|mole bitters|walnut bitters|cardamom bitters|celery bitters|house bitters|black walnut bitters|cherry bark|cherry bark bitters|cherry bark vanilla bitters|cherry bitters|vanilla bitters|lavender bitters',
   'creole-bitters': 'creole bitters',
   'lime-juice': 'lime|lime juice|limes|key lime|lime cordial',
   'lemon-juice': 'lemon|lemon juice|citrus|lemons|yuzu|meyer lemon',
@@ -79,6 +82,7 @@ export const COMMON: Words = {
   orange: 'orange',
   'grapefruit-juice': 'grapefruit|grapefruit juice|pink grapefruit|ruby grapefruit|pomelo',
   'pineapple-juice': 'pineapple|pineapple juice|grilled pineapple',
+  'guava-nectar': 'guava|guava nectar|guava juice|pink guava',
   'watermelon-juice': 'watermelon',
   mint: 'mint|mint leaves|fresh mint|spearmint|muddled mint',
   basil: 'basil|thai basil',
@@ -116,7 +120,8 @@ export const COMMON: Words = {
   orgeat: 'orgeat|almond|almond syrup|toasted almond',
   'maple-syrup': 'maple|maple syrup',
   'ginger-syrup': 'ginger|ginger syrup|fresh ginger',
-  'cinnamon-syrup': 'cinnamon|cinnamon syrup',
+  'cinnamon-syrup': 'cinnamon|cinnamon syrup|warm spices|warm spice|warming spices|baking spices|winter spices|holiday spices|mulling spices|christmas spices|pumpkin spice',
+  'vanilla-syrup': 'vanilla|vanilla bean|madagascar vanilla',
   'raspberry-syrup': 'raspberry|raspberries|raspberry syrup',
   'cream-of-coconut': 'coconut|coconut cream|coconut milk|cream of coconut|coco',
   cream: 'cream|heavy cream|half and half',
@@ -158,6 +163,7 @@ export const PRODUCTS: Words = {
   'raspberry-liqueur': 'chambord',
   'elderflower-liqueur': 'st germain|saint germain|st-germain',
   'maraschino-liqueur': 'luxardo|luxardo maraschino|maraska',
+  'walnut-liqueur': 'nux alpina',
   'cherry-liqueur': 'heering',
   'passionfruit-liqueur': 'passoa|chinola',
   'coconut-rum': 'malibu',
@@ -196,6 +202,9 @@ export const PRODUCTS: Words = {
   'hot-sauce': 'tabasco|cholula',
 };
 
+/** Makers' names that stand before a bottle: "<maker> spiced rum". They say nothing about the taste. */
+export const MAKERS = new Set('koval cathead planteray plantery plantation campisano blackpool few corsair stranahans westward breckenridge leopold tattersall copperworks conniption hangar deep eddy crop chase citadelle nolet nolets malfy bluecoat greenhook dorothy uncle vals drumshanbo gunpowder brugal santa teresa bumbu rhum barbancourt papas pilar denizen privateer owney owneys clement neisson leblanc avua novo fogo arette siete leguas tapatio ocho cimarron pueblo viejo cascahuin codigo avion banhez vago bozal rey campero michters larceny weller heaven hill henry mckenna uncle nearest willett peerless bardstown green spot teeling powers glendalough compass box giffard bols dekuyper tempus fugit marie brizard rothman winter bittermens bittercube scrappys fee brothers liber monin torani'.split(' '));
+
 /** One word on the menu that means two things in the glass. */
 export const PAIRS: [string, IngredientId[]][] = [
   ['lemonade', ['lemon-juice', 'simple-syrup']],
@@ -211,4 +220,4 @@ export const PAIRS: [string, IngredientId[]][] = [
 export const GARNISH = new Set('twist peel wheel wedge zest garnish garnished oil oils rim rimmed ribbon crisp chip dehydrated leather dust smoke skewer candied brandied'.split(' '));
 
 /** Words that say nothing about what is in the glass. */
-export const FILLER = new Set('fresh freshly squeezed house housemade homemade made in our own organic local seasonal muddled infused pressed hand crafted craft with and a an the of on over ice rocks up served topped top splash dash touch hint float finished choice your premium call well double single barrel aged small batch style de la le el al juice nectar puree cordial shrub liqueur reduction water wash washed fat foam air mist espuma smoked toasted roasted charred pickled spiced spicy sweet dry bitter cold hot chilled frozen sparkling oz cl ml bar glass add for or x blend mix white red green yellow black pink natural pure real signature extra sprig sprigs leaf leaves flower flowers slice slices piece pieces'.split(' '));
+export const FILLER = new Set('fresh freshly squeezed house housemade homemade made in our own organic local seasonal muddled infused pressed hand crafted craft with and a an the of on over ice rocks up served topped top splash dash touch hint float finished choice your premium call well double single barrel aged small batch style de la le el al juice nectar puree cordial shrub liqueur reduction water wash washed fat foam air mist espuma smoked toasted roasted charred pickled spiced spicy sweet dry bitter cold hot chilled frozen sparkling oz cl ml bar glass add for or x blend mix white red green yellow black pink natural pure real signature extra punch blended clarified washed acid adjusted corrected tropical floater enough people serves shareable aromatic sprig sprigs leaf leaves flower flowers slice slices piece pieces'.split(' '));
