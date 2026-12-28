@@ -6,7 +6,7 @@ import { BASE_LABELS } from '../data/labels';
 import { RECIPES } from '../data/recipes';
 import { Choice, ConfirmButton, Icon, Page, Switch, toast } from '../components/ui';
 import { CURRENCIES, type Currency } from '../lib/cost';
-import { install, useInstallMethod, isNative, saveFile, siteUrl } from '../lib/device';
+import { install, useInstallMethod, isNative, saveFile, siteUrl, updatesItself } from '../lib/device';
 import { WEB_URL, ZERO_EDITION } from '../lib/edition';
 import { REGIONS, type Region } from '../lib/strength';
 import { actions, useSaved } from '../state/store';
@@ -50,7 +50,7 @@ export function SettingsPage() {
           {!ZERO_EDITION && <Switch label="Zero-proof only" hint="Hide every drink that contains alcohol" checked={settings.show === 'zero'} onChange={(on) => actions.set({ show: on ? 'zero' : null })} />}
         </section>
 
-        {isNative && <Suspense><UpdateSettings /></Suspense>}
+        {updatesItself && <Suspense><UpdateSettings /></Suspense>}
 
         {(how === 'button' || how === 'ios') && (
           <section>

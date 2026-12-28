@@ -8,14 +8,14 @@ import '@fontsource-variable/hanken-grotesk/index.css';
 import './styles/app.css';
 import { App } from './App';
 import { Rescue } from './components/Rescue';
-import { isNative, setUpDevice } from './lib/device';
+import { setUpDevice, updatesItself } from './lib/device';
 import { followMouse } from './lib/tilt';
 import { loadState } from './state/store';
 
 setUpDevice();
 followMouse();
 // The phone apps update themselves. A new version may be waiting to open.
-const updates = isNative ? import('./lib/phoneUpdates') : null;
+const updates = updatesItself ? import('./lib/phoneUpdates') : null;
 void loadState().then(async () => {
   if (await (await updates)?.openIfReady().catch(() => false)) return;
   createRoot(document.getElementById('root')!).render(

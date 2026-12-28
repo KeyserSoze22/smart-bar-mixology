@@ -6,7 +6,7 @@
 #
 # Starts an emulator, installs the app, opens it, and waits for the first screen. Then
 # answers the age question, reopens the app, opens it from an icon shortcut, and has a
-# copy of the app read a picture of a menu and open the camera.
+# copy of the app read a picture of a menu and open the camera, and another copy update itself.
 # Fails if the app crashes or draws nothing. Saves screenshots in smoke/.
 # ============================================================================
 set -euo pipefail
@@ -91,16 +91,22 @@ echo "Icon shortcuts work"
 # The copy is signed with a key made here and thrown away with the build server.
 WORK=$(mktemp -d)
 BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
-cp "$APK" "$WORK/changed.apk"
-unzip -q "$APK" assets/public/index.html -d "$WORK/files"
-node scripts/ci/add-reader-check.mjs "$WORK/files/assets/public"
-(cd "$WORK/files" && zip -qr "$WORK/changed.apk" assets)
-"$BUILD_TOOLS/zipalign" -p -f 4 "$WORK/changed.apk" "$WORK/check.apk"
 keytool -genkeypair -keystore "$WORK/check.jks" -storepass throwaway -alias check -keyalg RSA -validity 2 -dname CN=check 2>/dev/null
-"$BUILD_TOOLS/apksigner" sign --ks "$WORK/check.jks" --ks-pass pass:throwaway "$WORK/check.apk"
-"$ADB" uninstall "$APP_ID" >/dev/null
-"$ADB" install "$WORK/check.apk"
-"$ADB" shell am start -W -n "$APP_ID/.MainActivity" >/dev/null
+open_app() { "$ADB" shell am force-stop "$APP_ID"; "$ADB" shell am start -W -n "$APP_ID/.MainActivity" >/dev/null; }
+# Installs a copy of the app that one of the scripts here has changed, and opens it.
+open_copy() {
+  rm -rf "$WORK/files" "$WORK/check.apk"
+  cp "$APK" "$WORK/changed.apk"
+  unzip -q "$APK" 'assets/public/*' -d "$WORK/files"
+  node "$1" "$WORK/files/assets/public"
+  (cd "$WORK/files" && zip -qr "$WORK/changed.apk" assets)
+  "$BUILD_TOOLS/zipalign" -p -f 4 "$WORK/changed.apk" "$WORK/check.apk"
+  "$BUILD_TOOLS/apksigner" sign --ks "$WORK/check.jks" --ks-pass pass:throwaway "$WORK/check.apk"
+  "$ADB" uninstall "$APP_ID" >/dev/null
+  "$ADB" install "$WORK/check.apk"
+  open_app
+}
+open_copy scripts/ci/add-reader-check.mjs
 wait_for "Both menus read" 60
 photo android-5-menu
 echo "Reading a photo and a PDF of a menu works"
@@ -118,6 +124,16 @@ done
 photo android-6-camera
 [ "${CAMERA:-}" = yes ] || fail "the camera did not open"
 echo "The camera opens"
+
+# --- Updating itself: the copy finds a newer version, opens it at the next start, and keeps it.
+open_copy scripts/ci/add-update-check.mjs
+wait_for "Update is ready" 60
+for start in 1 2; do
+  open_app
+  wait_for "Updated copy, start $start"
+done
+photo android-7-updated
+echo "The app updates itself"
 
 "$ADB" logcat -d > smoke/logcat.txt
 # Only this app's own lines count. Android's services log errors of their own.

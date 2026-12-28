@@ -5,38 +5,21 @@
 // website is a stand-in too, one version ahead. The real thing is tested on an emulator,
 // see scripts/ci.
 // ============================================================================
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import pkg from '../../package.json' with { type: 'json' };
+import { NEXT, nextVersion } from '../../scripts/ci/next-version.mjs';
 import { expect, KEY, test as base } from './helpers';
 
-const NEXT = '99.0.0';
 const SITE = 'https://keysersoze22.github.io/smart-bar-mixology/';
 const TYPES: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', png: 'image/png' };
 type Call = { callbackId: string; pluginId: string; methodName: string; options: Record<string, string> };
-
-/** The website, with the next version on it. */
-function nextVersion(change: (path: string, data: Buffer) => Buffer = (_, data) => data): Map<string, Buffer> {
-  const { files, needs } = JSON.parse(readFileSync('dist/update.json', 'utf8')) as { files: [string][]; needs: string };
-  // As in a real build, a script that changed has a new name, and everything that mentions it changes too.
-  const scripts = files.flatMap(([path]) => /^assets\/(.+)\.js$/.exec(path)?.[1] ?? []);
-  const renew = (text: string) => scripts.reduce((all, name) => all.replaceAll(`${name}.js`, `${name}-next.js`), text);
-  const site = new Map(files.map(([path]) => {
-    const data = readFileSync(`dist/${path}`);
-    const next = /^(index\.html|assets\/.+\.js)$/.test(path) ? Buffer.from(renew(data.toString()).replaceAll(pkg.version, NEXT)) : data;
-    return [renew(path), change(path, next)];
-  }));
-  const list = [...site].map(([path, data]) => [path, createHash('sha256').update(data).digest('hex'), data.length]);
-  return site.set('update.json', Buffer.from(JSON.stringify({ version: NEXT, needs, files: list })));
-}
 
 const test = base.extend<{ phone: { site: Map<string, Buffer>; fetched: string[]; start: (page: Page) => Promise<void> } }>({
   phone: async ({ page }, provide) => {
     const disk = new Map<string, Buffer>();
     const notes = new Map<string, string>([[KEY, JSON.stringify({ version: 1, settings: { show: 'all' } })]]);
     let [open, kept] = ['', ''];
-    const phone = { site: nextVersion(), fetched: [] as string[], start: async (p: Page) => { open = kept; await p.goto('./'); } };
+    const phone = { site: nextVersion('dist'), fetched: [] as string[], start: async (p: Page) => { open = kept; await p.goto('./'); } };
     const FILES = '/data/files/';
     const answers: Record<string, (o: Record<string, string>) => unknown> = {
       'Preferences.get': ({ key }) => ({ value: notes.get(key!) ?? null }),
@@ -113,7 +96,7 @@ test('"Update now" switches at once and comes back to the same screen', async ({
 });
 
 test('goes back by itself when a new version does not start', async ({ page, phone, problems }) => {
-  phone.site = nextVersion((path, data) => (path.startsWith('assets/index') && path.endsWith('.js') ? Buffer.from('throw new Error("broken")') : data));
+  phone.site = nextVersion('dist', (path, data) => (path.startsWith('assets/index') && path.endsWith('.js') ? Buffer.from('throw new Error("broken")') : data));
   await phone.start(page);
   await expect(page.getByRole('status').filter({ hasText: 'A new version opens next time' })).toBeVisible();
   for (let i = 0; i < 2; i++) {
@@ -139,7 +122,7 @@ test('with automatic updates off, it asks nothing until you tap', async ({ page,
   await page.goto('./#/settings');
   await page.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page.getByText('could not be reached')).toBeVisible();
-  phone.site = nextVersion();
+  phone.site = nextVersion('dist');
   await page.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page.getByText('A new version is ready.')).toBeVisible();
   problems.length = 0; // the browser notes each failed request

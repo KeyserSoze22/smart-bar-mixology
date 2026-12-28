@@ -145,7 +145,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   publicDir: mode === 'zero' ? 'public-zero' : 'public',
   plugins: [react(), contentSecurityPolicy(mode === 'zero'), ...(mode === 'zero' ? [zeroHead()] : [textReader(), updateList()]), ...(mode === 'native' ? [] : [offlineWorker(mode === 'zero')])],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version), __READER_PATH__: JSON.stringify(READER), __PDF_PATH__: JSON.stringify(READER + PDF), __ZERO_EDITION__: JSON.stringify(mode === 'zero') },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __READER_PATH__: JSON.stringify(READER), __PDF_PATH__: JSON.stringify(READER + PDF), __ZERO_EDITION__: JSON.stringify(mode === 'zero'), __SELF_UPDATE__: JSON.stringify(process.env.STORE_BUILD !== '1') },
   build: { target: 'es2022', assetsInlineLimit: 0, outDir: mode === 'zero' ? 'dist/zero' : 'dist' },
   test: { include: ['tests/unit/**/*.test.{ts,tsx}'] },
 }));

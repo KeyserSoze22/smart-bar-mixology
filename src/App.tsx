@@ -7,7 +7,7 @@ import { useDice } from './components/Dice';
 import { DrinkArt } from './components/DrinkArt';
 import { APP_NAME, ZERO_EDITION } from './lib/edition';
 import { Icon, Toast, toast, type IconName } from './components/ui';
-import { isNative, keepScreenOn, matchStatusBar, onNewVersion } from './lib/device';
+import { keepScreenOn, matchStatusBar, onNewVersion, updatesItself } from './lib/device';
 import { prefersLessMotion } from './lib/motion';
 import { skyAt } from './lib/sky';
 import { Drinks } from './screens/Drinks';
@@ -141,7 +141,7 @@ export function App() {
   useEffect(() => {
     onNewVersion(() => toast('A new version is ready', { label: 'Reload', run: () => window.location.reload() }));
     // The phone apps fetch theirs. That this runs at all is the proof that a new version works.
-    if (isNative) void import('./lib/phoneUpdates').then(({ watch, openNow }) => watch(() => toast('A new version opens next time', { label: 'Update now', run: () => void openNow() }), () => toast(`Updated to version ${__APP_VERSION__}`)));
+    if (updatesItself) void import('./lib/phoneUpdates').then(({ watch, openNow }) => watch(() => toast('A new version opens next time', { label: 'Update now', run: () => void openNow() }), () => toast(`Updated to version ${__APP_VERSION__}`)));
   }, []);
 
   // The screen only stays on while a recipe is open.

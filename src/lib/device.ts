@@ -17,6 +17,8 @@ import { WEB_URL, ZERO_EDITION } from './edition';
 import { shortcutScreen } from './shortcuts';
 
 export const isNative = Capacitor.isNativePlatform();
+/** Installed from a file and not from a store: see updates.ts. */
+export const updatesItself = isNative && __SELF_UPDATE__;
 
 /**
  * Where a guest's phone should open a menu. On the web that is this very site, so test
@@ -218,7 +220,7 @@ export function matchStatusBar(theme: 'auto' | 'light' | 'dark'): void {
   void SystemBars.setStyle({ style }).catch(() => {});
 }
 
-// --- New versions (web only; the stores update the phone apps) --------------
+// --- New versions of the website (the phone apps have phoneUpdates.ts) --------
 const CHECK_EVERY = 60 * 60 * 1000;
 let tellNewVersion = (): void => {};
 /** Calls back when a newer version has been downloaded and a reload would show it. */
