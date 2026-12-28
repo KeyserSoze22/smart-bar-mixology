@@ -308,6 +308,11 @@ describe('a second photo', () => {
     expect(text(combine(first, second))).toBe(MENU);
     expect(text(combine(second, first))).toBe(MENU);
   });
+  it('replaces a line that was cut off and misread', () => {
+    const cut = MENU.replace('gin, elderflower, cucumber, lemon, soda', 'gin, eldertlower,').replace('Garden Party   13', 'Garden   13 @0.1');
+    expect(text(combine(page(cut), page(MENU)))).toBe(MENU);
+    expect(text(combine(page(MENU), page(cut)))).toBe(MENU);
+  });
   it('puts what the first photo missed where it belongs', () => {
     const lines = MENU.split('\n');
     const without = (...gone: number[]) => page(lines.filter((_, i) => !gone.includes(i)).join('\n'));

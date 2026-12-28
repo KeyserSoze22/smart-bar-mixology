@@ -28,10 +28,10 @@ export interface Card {
 const OWN_DRAG = '.scroller, input, textarea, select, dialog';
 /** Pixels before a drag counts as one, and before a quick flick counts. */
 const START = 10;
-const FLICK = 30;
-/** A flick is judged by its last moment (ms), at this speed (pixels per ms). */
+const FLICK = 36;
+/** A flick is judged by its last moment (ms), at this speed (pixels per ms). A gentle swipe is about 0.3. */
 const RECENT = 90;
-const FAST = 0.35;
+const FAST = 0.2;
 
 const root = document.documentElement;
 const lean = (x: number): string => {
@@ -137,7 +137,8 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
       // While a screen change is animated, the browser hands every touch to the whole page.
       if (target === root) endScreenChange();
       else if (!main.contains(target)) return;
-      drag.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, trail: [], moved: 0, side: null, card: undefined };
+      // The trail starts where the finger lands: a busy phone may report a fast flick as a single move.
+      drag.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, trail: [{ x: e.clientX, time: e.timeStamp }], moved: 0, side: null, card: undefined };
     };
     const move = (e: PointerEvent) => {
       const d = drag.current;
@@ -175,7 +176,7 @@ export function useDeck(on: boolean, version: string, look: (side: Side) => Card
       const [first, last] = [d.trail[0], d.trail.at(-1)];
       const speed = first && last && e.timeStamp - last.time < RECENT ? (last.x - first.x) / Math.max(8, last.time - first.time) : 0;
       const onward = d.side === 'next' ? -speed : speed; // below zero when the finger was on its way back
-      if (e.type === 'pointerup' && d.card && onward > -FAST && ((far > FLICK && onward > FAST) || far > Math.min(main.clientWidth, 480) * 0.3)) return flyOff(main, d.moved, d.side, d.card);
+      if (e.type === 'pointerup' && d.card && onward > -FAST && ((far > FLICK && onward > FAST) || far > Math.min(main.clientWidth, 480) * 0.25)) return flyOff(main, d.moved, d.side, d.card);
       raise(0, true);
       lag(main, 0);
       const rest = () => {

@@ -63,6 +63,12 @@ test('a flick is enough, a scroll is not a swipe, and a change of mind counts', 
   await expect(title(page)).toHaveText(before!);
 });
 
+test('a short, gentle swipe counts too', async ({ page }) => {
+  await open(page, 'drink/negroni');
+  await finger(page, [300, 500], [-114, 3], 400);
+  await expect(title(page)).not.toHaveText('Negroni');
+});
+
 test('opened from a link, there is nothing to go back to', async ({ page }) => {
   await open(page, 'drink/negroni');
   await finger(page, [80, 500], [260, 4]);

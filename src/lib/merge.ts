@@ -31,6 +31,8 @@ function likeness(a: string, b: string): number {
   if (a === b) return 1;
   const [short, long] = a.length < b.length ? [a, b] : [b, a];
   if (short.length >= 4 && long.includes(short)) return Math.max(0.6, short.length / long.length);
+  // Glare or the edge of the photo cut one of them off, and it may be misread as well.
+  if (short.length >= 6 && Math.min(distance(short, long.slice(0, short.length)), distance(short, long.slice(-short.length))) <= short.length * 0.25) return 0.6;
   return short.length < long.length * 0.5 ? 0 : 1 - distance(a, b) / long.length;
 }
 
