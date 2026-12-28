@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
 import { Empty, Icon, Page, tintOf, toast } from '../components/ui';
 import { inSentence } from '../data/ingredients';
-import type { GarnishArt, IngredientId, Recipe } from '../data/types';
+import type { GarnishArt, IngredientId, Line, Recipe } from '../data/types';
 import { dropCameraPhotos, isNative, tap } from '../lib/device';
 import { guess, type Guess } from '../lib/guess';
 import { readMenu, type MenuDrink } from '../lib/menuText';
@@ -22,8 +22,11 @@ import { startDraft } from './Editor';
 
 /** The last menu stays while the app is open, so Back from a recipe returns to it. */
 let lastText = '';
-/** Name on the menu -> own recipe made from it, even if it got another name since. */
+/** Drink on a menu -> own recipe made from it, even if that was changed since. */
 const kept = new Map<string, string>();
+const parts = (lines: Line[]): string => lines.map((l) => l.id).sort().join();
+/** Two bars may use one name for different drinks, so the ingredients count too. */
+const keyOf = (drink: MenuDrink, result: Guess): string => `${drink.name}: ${parts(result.lines)}`;
 
 // --- Wording --------------------------------------------------------------------
 type Sure = 'Likely' | 'Good guess' | 'Rough guess';
@@ -71,7 +74,7 @@ function keep(found: { drink: MenuDrink; result: Guess }[]): void {
   const made = found.flatMap(({ drink, result }) => {
     const recipe = finishRecipe(draftOf(drink, result), result.lines);
     if (!recipe) return [];
-    kept.set(drink.name, recipe.id);
+    kept.set(keyOf(drink, result), recipe.id);
     return [actions.saveRecipe(recipe)];
   });
   if (!made.length) return toast('Could not save this drink');
@@ -85,7 +88,7 @@ function Result({ drink, result, mine }: { drink: MenuDrink; result: Guess; mine
   const open = mine ?? known(result);
   const edit = () => {
     if (mine) return go(`/edit/${mine.id}`);
-    startDraft({ ...draft, name: newName(drink.name) }, (id) => kept.set(drink.name, id));
+    startDraft({ ...draft, name: newName(drink.name) }, (id) => kept.set(keyOf(drink, result), id));
     go('/edit/new');
   };
   const sure = sureOf(result, drink.unknown.length);
@@ -128,8 +131,9 @@ export default function ScanPage() {
   }), [text, recipes]);
 
   /** The own recipe made from a drink on this menu, now or on an earlier visit. */
-  const mineOf = ({ name }: MenuDrink) => recipes.find((r) => r.custom && r.id === kept.get(name)) ?? recipes.find((r) => r.custom && [name, `My ${name}`].includes(r.name));
-  const fresh = results.filter(({ drink, result }) => !mineOf(drink) && !known(result));
+  const mineOf = (drink: MenuDrink, result: Guess) =>
+    recipes.find((r) => r.custom && r.id === kept.get(keyOf(drink, result))) ?? recipes.find((r) => r.custom && [drink.name, `My ${drink.name}`].includes(r.name) && parts(r.lines) === parts(result.lines));
+  const fresh = results.filter(({ drink, result }) => !mineOf(drink, result) && !known(result));
 
   const restart = () => {
     setText('');
@@ -209,7 +213,7 @@ export default function ScanPage() {
             <section>
               <div className="section-head"><h2>{results.length === 1 ? '1 drink' : `${results.length} drinks`}</h2>{fresh.length > 1 && <button type="button" className="text-button" onClick={() => keep(fresh)}><Icon name="plus" />Save all{fresh.length < results.length && ` ${fresh.length} new`}</button>}</div>
               <p className="small">Menus rarely say how much of anything goes in, so these are starting points, not the bar’s own recipes. Save one to keep it, or edit any amount.</p>
-              <ul className="results">{results.map(({ drink, result }, i) => <Result key={`${i}-${drink.name}`} drink={drink} result={result} mine={mineOf(drink)} />)}</ul>
+              <ul className="results">{results.map(({ drink, result }, i) => <Result key={`${i}-${drink.name}`} drink={drink} result={result} mine={mineOf(drink, result)} />)}</ul>
             </section>
           )}
           {text && !results.length && <Empty title="No drinks found yet">{typing ? 'Write each drink’s name, then its ingredients on the next line.' : 'Check the text below. Each drink needs its name on one line and its ingredients on the next.'}</Empty>}

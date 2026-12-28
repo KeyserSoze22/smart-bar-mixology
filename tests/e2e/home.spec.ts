@@ -118,4 +118,12 @@ test('a menu drink with a name the app has gets its own', async ({ page }) => {
   await expect(page.getByText('Saved as My Mojito')).toBeVisible();
   await expect(result).toContainText('Saved');
   expect(await names(page)).toEqual(['My Mojito']);
+  // The same name with other ingredients is another drink, and can be saved as well.
+  await page.getByLabel('The menu, one drink after another').fill('Mojito\nmezcal, grapefruit, lime, agave');
+  await result.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved as My Mojito 2')).toBeVisible();
+  expect(await names(page)).toEqual(['My Mojito', 'My Mojito 2']);
+  // The first one is still recognized, also after the app was closed.
+  await page.getByLabel('The menu, one drink after another').fill('Mojito\nmezcal, pineapple, lime, agave');
+  await expect(result).toContainText('Saved');
 });
