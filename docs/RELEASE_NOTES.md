@@ -10,6 +10,11 @@
 - "Update now" in Settings if you do not want to wait, and a switch to turn automatic updates off
 - If a new version does not start, the app goes back to the one that worked
 - To get this, install this version once by hand. Coming from an older one, save a backup in Settings first, uninstall, install, and restore
+- It learns your taste. Rate three drinks you know, and it points out others you would probably like, on the home page, in the full list and on any menu you photograph, and says which of your drinks they are like. It is worked out on your phone and stays there
+- Mark a bottle low or used up, on your shelf or right after mixing. It goes on your shopping list, and back on the shelf once you bought it
+- Menus are read better, most of all those saved from a bar's website: names with a comma, flavored spirits, frozen and clarified drinks, and web addresses in between. New on the shelf: vanilla syrup, guava nectar, port and walnut liqueur
+- The Random tab shows the drink at once. Before, an empty screen and a second of stars came first
+- The tab bar no longer jumps while you swipe a card to the right
 
 ## New in 5.5
 

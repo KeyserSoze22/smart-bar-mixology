@@ -24,6 +24,8 @@
 | A recipe | `src/data/recipes/<base>.ts`; the `pour` format is explained in `src/data/pour.ts` |
 | An ingredient, its swaps or strength | `src/data/ingredients.ts` |
 | Method wording | `src/lib/steps.ts` (steps are generated, not typed per recipe). `src/components/MixMode.tsx` shows them one at a time |
+| Your taste | `src/lib/liking.ts` learns from ratings; `tests/unit/liking.test.ts` measures it with made-up people |
+| Low or used up | `src/components/Stock.tsx`, saved as `low` and `out` |
 | Bar tips | `src/lib/barTips.ts`: rules by ice, method and ingredients, best first |
 | Strength, dilution or balance | `src/lib/strength.ts` |
 | Where a drink came from | `src/data/stories.ts`: own words, a source for every fact, people and cities but no bars or brands |
