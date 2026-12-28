@@ -56,6 +56,35 @@ test('without alcohol there is no lab and no Scan tab', async ({ page }) => {
   await expect(tab(page, 'Scan')).toHaveCount(0);
 });
 
+test('the shelf shows what most drinks need, and the rest on demand', async ({ page }) => {
+  await open(page, 'bar', { have: ['gin', 'absinthe'] });
+  await page.getByRole('button', { name: /^My shelf/ }).click();
+  const spirits = page.getByRole('group', { name: /^Spirits/ });
+  await expect(spirits).toContainText(/2 of \d+/);
+  // What is owned always shows, however rare.
+  await expect(spirits.getByRole('button', { name: 'Absinthe' })).toHaveAttribute('aria-pressed', 'true');
+  const few = await spirits.getByRole('button').count();
+  await spirits.getByRole('button', { name: 'Absinthe' }).click();
+  await expect(spirits.getByRole('button', { name: 'Absinthe' })).toHaveAttribute('aria-pressed', 'false');
+  await spirits.getByRole('button', { name: /^\d+ more$/ }).click();
+  expect(await spirits.getByRole('button').count()).toBeGreaterThan(few);
+  await spirits.getByRole('button', { name: 'Fewer' }).click();
+  await expect(spirits.getByRole('button')).toHaveCount(few);
+  // Enter ticks the first match, for people who type their whole shelf.
+  await page.getByLabel('Find an ingredient').fill('campfire');
+  await page.getByLabel('Find an ingredient').fill('mezc');
+  await page.getByLabel('Find an ingredient').press('Enter');
+  await expect(spirits.getByRole('button', { name: 'Mezcal' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Find an ingredient')).toHaveValue('');
+});
+
+test('settings lead to each of their parts', async ({ page }) => {
+  await open(page, 'settings');
+  await page.getByRole('navigation', { name: 'Jump to' }).getByRole('button', { name: 'Your data' }).click();
+  await expect(page.getByRole('heading', { name: 'Your data' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Your data' })).toBeInViewport();
+});
+
 test('coming back from a recipe shows the view you left', async ({ page }) => {
   await open(page, 'list', { have: ['gin', 'lime', 'simple-syrup'] });
   await page.getByRole('button', { name: /^My shelf/ }).click();

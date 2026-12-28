@@ -4,6 +4,13 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.12
+
+- My shelf is short now: each kind shows what most drinks need and what you have. The rest is one tap away
+- Type a name and press Enter to tick it, so a whole shelf goes in quickly
+- An Old Fashioned counts as ready when you have whiskey and bitters. Plain syrup is fine for brown sugar syrup
+- Settings has buttons at the top that lead to each part
+
 ## New in 5.11
 
 - Plan a party does the work now. Say how many come, and it suggests a drink with bubbles, a sour one and one without alcohol, starting with what is on your shelf. Tap the dice for another

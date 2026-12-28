@@ -48,6 +48,7 @@
 | Constellations in "Your sky" | `src/data/constellations.ts` |
 | The share pictures | `src/lib/card.ts` |
 | Planning a party | `src/lib/host.ts` picks the drinks, shares them out and sorts the work; `src/screens/PartyPage.tsx` shows it. The plan is the shopping list (`menu`), never a second copy |
+| What the shelf shows first | `fold()` in `src/screens/MyBar.tsx`: the things in the most drinks, what is owned, and what was just tapped |
 | Choosing an ingredient | `src/components/IngredientPicker.tsx`; `src/components/products.ts` understands product names |
 | Party menu: what is in the code | `src/lib/party.ts`. Old codes may be printed, so new versions must still read them |
 | Allergens on the guests' menu | `src/data/allergens.ts` |
