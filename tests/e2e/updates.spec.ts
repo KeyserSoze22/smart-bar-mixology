@@ -14,12 +14,12 @@ const SITE = 'https://keysersoze22.github.io/smart-bar-mixology/';
 const TYPES: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', png: 'image/png' };
 type Call = { callbackId: string; pluginId: string; methodName: string; options: Record<string, string> };
 
-const test = base.extend<{ phone: { site: Map<string, Buffer>; fetched: string[]; start: (page: Page) => Promise<void> } }>({
+const test = base.extend<{ phone: { site: Map<string, Buffer>; fetched: string[]; restart: number; start: (page: Page) => Promise<void> } }>({
   phone: async ({ page }, provide) => {
     const disk = new Map<string, Buffer>();
     const notes = new Map<string, string>([[KEY, JSON.stringify({ version: 1, settings: { show: 'all' } })]]);
     let [open, kept] = ['', ''];
-    const phone = { site: nextVersion('dist'), fetched: [] as string[], start: async (p: Page) => { open = kept; await p.goto('./'); } };
+    const phone = { site: nextVersion('dist'), fetched: [] as string[], restart: 20, start: async (p: Page) => { open = kept; await p.goto('./'); } };
     const FILES = '/data/files/';
     const answers: Record<string, (o: Record<string, string>) => unknown> = {
       'Preferences.get': ({ key }) => ({ value: notes.get(key!) ?? null }),
@@ -31,7 +31,7 @@ const test = base.extend<{ phone: { site: Map<string, Buffer>; fetched: string[]
       'Filesystem.readdir': ({ path }) => ({ files: [...new Set([...disk.keys()].filter((f) => f.startsWith(`${FILES}${path}/`)).map((f) => f.slice(`${FILES}${path}/`.length).split('/')[0]))].map((name) => ({ name })) }),
       'Filesystem.rmdir': ({ path }) => void [...disk.keys()].filter((f) => f.startsWith(`${FILES}${path}/`)).forEach((f) => disk.delete(f)),
       'Filesystem.getUri': ({ path }) => ({ uri: `file://${FILES}${path}` }),
-      'WebView.setServerBasePath': ({ path }) => { open = path!; setTimeout(() => void page.goto('./').catch(() => {}), 20); },
+      'WebView.setServerBasePath': ({ path }) => { open = path!; setTimeout(() => void page.goto('./').catch(() => {}), phone.restart); },
       'WebView.persistServerBasePath': () => { kept = open; },
     };
     await page.exposeFunction('phoneCall', ({ pluginId, methodName, options }: Call) => answers[`${pluginId}.${methodName}`]?.(options) ?? {});
@@ -95,6 +95,15 @@ test('"Update now" switches at once and comes back to the same screen', async ({
   await expect(page.getByText(`Updated to version ${NEXT}`)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
   await expect(version(page)).toContainText(NEXT);
+});
+
+// Four seconds after its start the app fetches the other screens. By then the old ones are gone.
+test('on a slow phone, the old version asks for nothing while the new one opens', async ({ page, phone }) => {
+  phone.restart = 5000;
+  await phone.start(page);
+  await page.goto('./#/settings');
+  await page.getByRole('button', { name: 'Update now' }).last().click();
+  await expect(version(page)).toContainText(NEXT, { timeout: 20_000 });
 });
 
 test('goes back by itself when a new version does not start', async ({ page, phone, problems }) => {

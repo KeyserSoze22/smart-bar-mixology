@@ -51,6 +51,7 @@ const phone: Phone = {
   },
   open: async (version) => {
     const { uri } = await Filesystem.getUri({ directory, path: `${FOLDER}/${version}` });
+    document.documentElement.dataset.leaving = ''; // this page's own files are out of reach from here on
     await WebView.setServerBasePath({ path: decodeURI(uri.replace(/^file:\/\//, '')) });
   },
   keep: () => WebView.persistServerBasePath(),

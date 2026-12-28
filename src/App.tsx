@@ -42,6 +42,7 @@ const TABS: { screen: string; label: string; icon: IconName }[] = [
 
 // Fetched while nothing else is going on, so opening them later is instant.
 setTimeout(() => {
+  if ('leaving' in document.documentElement.dataset) return; // a new version is about to open
   for (const load of [...(__ZERO_EDITION__ ? [] : [() => import('./screens/ScanPage'), () => import('./screens/Lab')]), () => import('./screens/Learn'), () => import('./screens/Editor'), () => import('./screens/TastePage'), () => import('./screens/PartyPage'), () => import('./screens/SkyPage'), () => import('./screens/HomeEditor'), () => import('./screens/SettingsPage')]) load().catch(() => {});
 }, 4000);
 
