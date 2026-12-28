@@ -33,7 +33,15 @@ for _ in $(seq 150); do
 done
 
 # --- Helpers
-fail() { echo "FAILED: $1"; "$ADB" logcat -d > smoke/logcat.txt; "$ADB" exec-out screencap -p > smoke/android-failed.png; exit 1; }
+# Says what was on the screen and what the app itself complained about, so the log explains it.
+fail() {
+  echo "FAILED: $1"
+  "$ADB" logcat -d > smoke/logcat.txt
+  "$ADB" exec-out screencap -p > smoke/android-failed.png
+  echo "On the screen:"; grep -oE 'text="[^"]+"' smoke/ui.xml | head -20 || true
+  echo "From the app:"; grep -E "Capacitor/Console|FATAL|chromium" smoke/logcat.txt | tail -15 || true
+  exit 1
+}
 # Reads the screen until the words appear. The emulator is slow, and a screen that
 # is still loading reads as empty, so a fixed wait would give false alarms.
 wait_for() {

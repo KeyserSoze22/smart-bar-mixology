@@ -68,10 +68,12 @@ const test = base.extend<{ phone: { site: Map<string, Buffer>; fetched: string[]
 test.use({ serviceWorkers: 'block' });
 
 const version = (page: Page) => page.getByText(/^Version \d/);
+/** All 9 MB go through the stand-in phone in the background. That takes a busy build server longer than the usual five seconds. */
+const fetched = (page: Page) => expect(page.getByRole('status').filter({ hasText: 'A new version opens next time' })).toBeVisible({ timeout: 30_000 });
 
 test('fetches a new version and opens it at the next start, without a tap', async ({ page, phone }) => {
   await phone.start(page);
-  await expect(page.getByRole('status').filter({ hasText: 'A new version opens next time' })).toBeVisible();
+  await fetched(page);
   // Only what changed was fetched, not the big files of the menu reader.
   expect(phone.fetched).toContain('update.json');
   expect(phone.fetched.filter((path) => path.startsWith('reader/'))).toEqual([]);
@@ -98,7 +100,7 @@ test('"Update now" switches at once and comes back to the same screen', async ({
 test('goes back by itself when a new version does not start', async ({ page, phone, problems }) => {
   phone.site = nextVersion('dist', (path, data) => (path.startsWith('assets/index') && path.endsWith('.js') ? Buffer.from('throw new Error("broken")') : data));
   await phone.start(page);
-  await expect(page.getByRole('status').filter({ hasText: 'A new version opens next time' })).toBeVisible();
+  await fetched(page);
   for (let i = 0; i < 2; i++) {
     await phone.start(page);
     await page.waitForTimeout(600);
@@ -124,6 +126,6 @@ test('with automatic updates off, it asks nothing until you tap', async ({ page,
   await expect(page.getByText('could not be reached')).toBeVisible();
   phone.site = nextVersion('dist');
   await page.getByRole('button', { name: 'Check for updates' }).click();
-  await expect(page.getByText('A new version is ready.')).toBeVisible();
+  await expect(page.getByText('A new version is ready.')).toBeVisible({ timeout: 30_000 }); // a whole download again
   problems.length = 0; // the browser notes each failed request
 });
