@@ -2,7 +2,7 @@
 // APP SHELL
 // Navigation, theme, the first-run age question, and choosing the screen.
 // ============================================================================
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { useDice } from './components/Dice';
 import { DrinkArt } from './components/DrinkArt';
 import { APP_NAME, ZERO_EDITION } from './lib/edition';
@@ -29,6 +29,7 @@ const ScanPage = __ZERO_EDITION__ ? null : lazy(() => import('./screens/ScanPage
 
 const TABS: { screen: string; label: string; icon: IconName }[] = [
   { screen: '', label: 'Home', icon: 'home' },
+  { screen: 'random', label: 'Random', icon: 'dice' },
   { screen: 'bar', label: 'My bar', icon: 'bar' },
   { screen: 'lab', label: 'Lab', icon: 'lab' },
   { screen: 'list', label: 'List', icon: 'list' },
@@ -145,15 +146,23 @@ export function App() {
   if (settings.show === null) return <AgeQuestion invited={route.screen === 'menu'} />;
 
   const zero = settings.show === 'zero';
+  /** Tapping the tab you are on: the next random card, or back to the top. */
+  const again = (e: MouseEvent, screen: string) => {
+    if (route.screen !== screen) return;
+    if (screen === 'random') {
+      e.preventDefault();
+      document.querySelector<HTMLElement>('main .dice button')?.click();
+    } else if (!route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+  };
   // A recipe belongs to the Home tab, so that tab stays lit.
-  const active = ['all', 'drink', 'random', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
+  const active = ['all', 'drink', 'edit'].includes(route.screen) ? '' : route.screen === 'party' ? 'list' : route.screen === 'scan' ? 'lab' : route.screen;
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <nav className="tabs" aria-label="Main">
         <a className="wordmark" href="#/">Smart Bar<span>{ZERO_EDITION ? 'Zero' : 'Mixology'}</span></a>
         {TABS.filter((t) => !(zero && t.screen === 'lab')).map(({ screen, label, icon }) => (
-          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={() => { if (route.screen === screen && !route.param) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' }); }}>
+          <a key={screen} href={`#/${screen}`} aria-current={active === screen ? 'page' : undefined} onClick={(e) => again(e, screen)}>
             <Icon name={icon} />
             <span>{label}</span>
             {screen === 'list' && menu.length > 0 && <b className="badge" key={menu.length} aria-label={menu.length === 1 ? "1 drink" : `${menu.length} drinks`}>{menu.length}</b>}

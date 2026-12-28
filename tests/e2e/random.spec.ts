@@ -242,6 +242,24 @@ test('real touches: sideways swaps the card, up and down scrolls, rows still sli
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 });
 
+test('the Random tab opens the deck, and deals the next card when tapped again', async ({ page }) => {
+  await open(page, 'bar', START);
+  await tab(page, 'Random').click();
+  await expect(page.getByText('Random pick')).toBeVisible();
+  await expect(tab(page, 'Random')).toHaveAttribute('aria-current', 'page');
+  const first = await title(page).textContent();
+  await tab(page, 'Random').click();
+  await expect(title(page)).not.toHaveText(first!);
+  await expect(page.locator('.under-card')).toHaveCount(0);
+  await swipe(page, 220);
+  await expect(title(page)).toHaveText(first!);
+  await expect(page.locator('.under-card')).toHaveCount(0);
+  await swipe(page, 220);
+  await expect(title(page)).toHaveText('Negroni'); // from the visit before
+  await page.goBack();
+  await expect(title(page)).toHaveText('My bar');
+});
+
 test('quick taps leave nothing behind', async ({ page }) => {
   await open(page);
   for (let i = 0; i < 6; i++) {

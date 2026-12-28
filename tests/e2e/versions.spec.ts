@@ -16,7 +16,7 @@ const settled = (page: Page) => expect(page.locator('.under-card, .lifted')).toH
 test('making your own version starts at its name, ready to type over', async ({ page }) => {
   await open(page, 'drink/negroni');
   await expect(cards(page)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Make my own version' }).click();
+  await page.getByRole('button', { name: 'My own version' }).click();
   await expect(page.getByRole('heading', { name: 'New version', level: 1 })).toBeVisible();
   const name = page.getByLabel('Name');
   await expect(name).toHaveValue('My Negroni');
@@ -43,9 +43,9 @@ test('the main one takes the place of the original in lists, with Undo', async (
   await expect(n.filter({ hasText: 'Negroni' })).toHaveText(['Negroni']);
   await expect(page.getByRole('heading', { name: '204 drinks' })).toBeVisible();
   await page.goto('./#/drink/my-b');
-  await page.getByRole('button', { name: 'Make this the main one' }).click();
+  await page.getByRole('button', { name: 'Make it the main one' }).click();
   await expect(cards(page).nth(2)).toContainText('main one');
-  await expect(page.getByRole('button', { name: 'Make this the main one' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Make it the main one' })).toHaveCount(0);
   await page.goto('./#/all');
   await expect(n.filter({ hasText: 'Negroni' })).toHaveText(['Winter Negroni']); // still under N
   await expect(page.getByRole('heading', { name: '204 drinks' })).toBeVisible();

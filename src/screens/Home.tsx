@@ -111,7 +111,7 @@ export function Home() {
       <InstallCard />
 
       {can.length > 0 && <Row title="Ready to make" more={all('ready')}>{turned(can, day * 5).slice(0, 10).map((r) => <DrinkCard key={r.id} recipe={r} />)}</Row>}
-      {mine.length > 0 && <Row title="Your recipes" more={all('mine')}>{mine.slice(0, 10).map((r) => <DrinkCard key={r.id} recipe={r} />)}</Row>}
+      {mine.length > 0 && <Row title="Your recipes" more={all('mine')}>{mine.slice(0, 10).map((r) => <DrinkCard key={r.id} recipe={r} />)}<a className="add-card" href="#/edit"><Icon name="plus" />New recipe</a></Row>}
       {favourites.length > 0 && <Row title="Favorites" more={all('favorites')}>{favourites.slice(0, 10).map((r) => <DrinkCard key={r.id} recipe={r} />)}</Row>}
 
       {recent.length > 1 && (

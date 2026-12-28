@@ -198,7 +198,7 @@ test('undo brings things back', async ({ page }) => {
 
 test('makes your own version, and keeps it if you leave halfway', async ({ page }) => {
   await open(page, 'drink/margarita');
-  await page.getByRole('button', { name: 'Make my own version' }).click();
+  await page.getByRole('button', { name: 'My own version' }).click();
   await expect(page.getByLabel('Name')).toHaveValue('My Margarita');
   await page.getByLabel('Name').fill('Tuesday Margarita');
   await page.getByRole('button', { name: 'Back', exact: true }).click();

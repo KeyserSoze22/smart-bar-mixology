@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
 import { CostLine } from '../components/Cost';
 import { RandomBar, RandomHistory, SwipeHint, useRandomDeck } from '../components/Dice';
+import { MixMode } from '../components/MixMode';
 import { RecipeHero } from '../components/RecipeHero';
 import { PictureSheet } from '../components/ShareSheet';
 import { Versions } from '../components/Versions';
@@ -80,6 +81,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
 
   const sharing = useSheet();
   const history = useSheet();
+  const mixing = useSheet();
   const deck = useRandomDeck(id, random);
   const [finished, setFinished] = useState(0); // counts, so finishing again sends another comet
 
@@ -161,7 +163,8 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
       {finished > 0 && <i className="comet" key={finished} aria-hidden="true" />}
       <RecipeHero recipe={recipe} />
       {!random && <SwipeHint />}
-      <Versions recipe={recipe} deal={deck.deal} />
+      <Versions recipe={recipe} deal={deck.deal}><button type="button" className="button primary" aria-haspopup="dialog" onClick={mixing.show}><Icon name="shake" />Start mixing</button></Versions>
+      {mixing.open && <MixMode recipe={recipe} steps={steps} servings={servings} verdict={verdict} onRate={rate} onClose={mixing.close} />}
 
       <div className="columns">
         <section aria-labelledby="ingredients">

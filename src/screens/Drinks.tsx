@@ -4,7 +4,7 @@
 // room for the home page (Home.tsx) until something is typed, so searching starts
 // right there and the keyboard stays open.
 // ============================================================================
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { DiceButton, type Source } from '../components/Dice';
 import { DrinkIndex } from '../components/DrinkIndex';
 import { DrinkGrid, Empty, Icon, IconButton, Page, Sheet, useSheet } from '../components/ui';
@@ -39,7 +39,10 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
   const saved = useSaved();
   const favourites = useSetOf(saved.favourites);
   const [visit] = useState(place);
-  const [filters, setFilters] = useState(() => kept.get(visit) ?? startWith(start));
+  const [typed, setFilters] = useState(() => kept.get(visit) ?? startWith(start));
+  // The box answers each key at once, the list a moment later. Buttons never wait: the dice counts on them.
+  const text = useDeferredValue(typed.text);
+  const filters = useMemo(() => ({ ...typed, text }), [typed, text]);
   const ready = useReady();
   const sheet = useSheet();
   const box = useRef<HTMLInputElement>(null);
@@ -56,8 +59,14 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // A filter chosen on the home page may lie outside the row.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const chip = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (chip) row.current!.scrollLeft = chip.offsetLeft - (row.current!.clientWidth - chip.offsetWidth) / 2;
+  }, []);
   const change = (patch: Partial<Filters>) => {
-    const next = { ...filters, ...patch };
+    const next = { ...typed, ...patch };
     kept.set(visit, next);
     setFilters(next);
   };
@@ -112,7 +121,7 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
     >
       <div className="search">
         <Icon name="search" />
-        <input ref={box} type="search" value={filters.text} onChange={(e) => change({ text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} placeholder="Drink or ingredient" aria-label="Search drinks or ingredients" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
+        <input ref={box} type="search" value={typed.text} onChange={(e) => change({ text: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} placeholder="Drink or ingredient" aria-label="Search drinks or ingredients" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
         {listing ? (
           <button type="button" className="filter-button" aria-haspopup="dialog" onClick={sheet.show}>
             <Icon name="filter" />Filters{chosen.length > 0 && <b className="badge" key={chosen.length}>{chosen.length}</b>}
@@ -121,7 +130,7 @@ export function Drinks({ home = false, start = '' }: { home?: boolean; start?: s
       </div>
 
       {listing ? <>
-      <div className="scroller" role="group" aria-label="Base">
+      <div className="scroller" role="group" aria-label="Base" ref={row}>
         {ready.size > 0 && <button type="button" className="chip" aria-pressed={filters.ready} onClick={() => change({ ready: !filters.ready })}><Icon name="check" />Can make</button>}
         <button type="button" className="chip" aria-pressed={filters.favourites} onClick={() => change({ favourites: !filters.favourites })}><Icon name="star" filled={filters.favourites} />Favorites</button>
         {recipes.some((r) => r.custom) && <button type="button" className="chip" aria-pressed={filters.mine} onClick={() => change({ mine: !filters.mine })}><Icon name="edit" />Mine</button>}

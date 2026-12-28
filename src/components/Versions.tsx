@@ -3,6 +3,7 @@
 // A stack of cards under the picture: the original and everything made from it. Tap one
 // to swap to it, and choose the main one.
 // ============================================================================
+import type { ReactNode } from 'react';
 import type { Recipe } from '../data/types';
 import { tap } from '../lib/device';
 import { ownName, stackOf, topOf, versionsOf } from '../lib/versions';
@@ -22,7 +23,7 @@ export function makeMain(recipe: Recipe): void {
 }
 
 /** `deal` plays the card swap of the page this is on. */
-export function Versions({ recipe, deal }: { recipe: Recipe; deal: (side: Side, card: Card) => void }) {
+export function Versions({ recipe, deal, children }: { recipe: Recipe; deal: (side: Side, card: Card) => void; children: ReactNode }) {
   const recipes = useRecipes();
   const { main } = useSaved();
   const versions = versionsOf(recipe, recipes);
@@ -36,7 +37,7 @@ export function Versions({ recipe, deal }: { recipe: Recipe; deal: (side: Side, 
     go('/edit/new');
   };
   const isTop = top.id === recipe.id;
-  if (versions.length < 2) return <button type="button" className="button own" onClick={make}><Icon name="copy" />Make my own version</button>;
+  if (versions.length < 2) return <div className="start">{children}<button type="button" className="button" onClick={make}><Icon name="copy" />My own version</button></div>;
   return (
     <section className="versions" aria-labelledby="versions">
       <div className="section-head">
@@ -51,7 +52,7 @@ export function Versions({ recipe, deal }: { recipe: Recipe; deal: (side: Side, 
           </button>
         ))}
       </div>
-      {isTop ? <p className="small">This is the main one. Your lists and the dice show it.</p> : <button type="button" className="button" onClick={() => makeMain(recipe)}><Icon name="check" />Make this the main one</button>}
+      <div className="start">{children}{!isTop && <button type="button" className="button" onClick={() => makeMain(recipe)}><Icon name="check" />Make it the main one</button>}</div>
     </section>
   );
 }
