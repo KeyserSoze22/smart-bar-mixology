@@ -2,6 +2,7 @@
 // MY BAR: tick what you own, see what you can make, and what to buy next
 // ============================================================================
 import { lazy, Suspense, useMemo, useState } from 'react';
+import { Examples } from '../components/brands';
 import { PriceSheet } from '../components/Cost';
 import { BarHalves } from '../components/Halves';
 import { StockSheet } from '../components/Stock';
@@ -165,7 +166,7 @@ export function MyBar() {
               <ul className="buys">
                 {nextBuys.map(({ id, unlocks }) => (
                   <li key={id}>
-                    <div><b>{ingredient(id).name}</b><small>Unlocks {unlocks.length} {unlocks.length === 1 ? 'drink' : 'drinks'}: {unlocks.slice(0, 3).map((r) => r.name).join(', ')}{unlocks.length > 3 ? ' and more' : ''}</small></div>
+                    <div><b>{ingredient(id).name}</b><small>Unlocks {unlocks.length} {unlocks.length === 1 ? 'drink' : 'drinks'}: {unlocks.slice(0, 3).map((r) => r.name).join(', ')}{unlocks.length > 3 ? ' and more' : ''}</small><Examples of={id} /></div>
                     <button type="button" className="button" onClick={() => toggle(id)}>I have it</button>
                   </li>
                 ))}

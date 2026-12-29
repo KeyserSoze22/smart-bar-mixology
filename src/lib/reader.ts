@@ -60,7 +60,7 @@ const notTooBig = (file: Blob): void => {
   if (file.size > MOST_BYTES) throw new NotAPicture();
 };
 
-async function open(photo: Blob): Promise<Picture> {
+async function open(photo: Blob, again = true): Promise<Picture> {
   notTooBig(photo);
   const address = URL.createObjectURL(photo);
   const img = new Image();
@@ -69,7 +69,10 @@ async function open(photo: Blob): Promise<Picture> {
     await img.decode(); // also turns the photo the way it was taken
   } catch {
     URL.revokeObjectURL(address);
-    throw new NotAPicture();
+    if (!again) throw new NotAPicture();
+    // A phone may hand over a photo before all of it is there, for example from the cloud.
+    await new Promise((next) => setTimeout(next, 700));
+    return open(photo, false);
   }
   return { picture: img, width: img.naturalWidth, height: img.naturalHeight, close: () => URL.revokeObjectURL(address) };
 }

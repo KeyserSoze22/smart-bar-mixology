@@ -2,8 +2,8 @@
 // WORDS ON MENUS
 // What bars print, and which ingredient here it means. Used only to read a menu.
 //
-// Menus name products, so this file has to know them too. It is the only file that
-// may, and nothing in it is ever shown: the app always answers with the style. That
+// Menus name products, so this file has to know them too. Nothing in it is
+// ever shown: the app answers with the style. (The examples people see are in brands.ts.) That
 // is why tests/unit/brands.test.ts skips this file, and tests/unit/menu.test.ts
 // checks that no word from it can reach the screen.
 //

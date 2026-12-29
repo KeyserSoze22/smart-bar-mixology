@@ -4,6 +4,14 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.14
+
+- "About the ingredients" on every recipe: what to look for on the label, a brand or two as an example, and what you can use instead
+- Your shopping list and "Best things to buy next" name an example too. Turn it off with "Show example brands" in Settings
+- Recipes still name the style, so any bottle of it works, and no company pays to be named
+- Typing a product with small words in it, such as "de" or "&", finds it now
+- A photo that the phone hands over too early gets a second try
+
 ## New in 5.13
 
 - Scanning your bottles works far better: a new reader made for photos finds print that is dark, curved, sideways or upside down

@@ -70,6 +70,8 @@ export interface Settings {
   autoUpdate: boolean;
   /** Whether drinks show their calories. */
   calories: boolean;
+  /** Whether ingredients name a product or two as an example. */
+  brands: boolean;
   /** Drinks that need one of these are left out of lists and random picks. */
   avoid: Allergen[];
   /** The screen the app opens with. */
@@ -144,7 +146,7 @@ export const EMPTY: Saved = {
   guests: 6,
   each: 3,
   home: null,
-  settings: { language: 'en', units: 'oz', region: 'us', currency: 'USD', look: 'cosmic', theme: 'dark', textSize: 'normal', lessMotion: false, sky: true, swipe: true, goOn: true, remember: true, strongest: null, servings: 1, keepAwake: false, haptics: true, sound: true, autoUpdate: true, calories: true, avoid: [], start: '', view: 'list', offer: true, show: null },
+  settings: { language: 'en', units: 'oz', region: 'us', currency: 'USD', look: 'cosmic', theme: 'dark', textSize: 'normal', lessMotion: false, sky: true, swipe: true, goOn: true, remember: true, strongest: null, servings: 1, keepAwake: false, haptics: true, sound: true, autoUpdate: true, calories: true, brands: true, avoid: [], start: '', view: 'list', offer: true, show: null },
 };
 
 export const MAX_RECENT = 8;
@@ -330,6 +332,7 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
       sound: s.sound !== false,
       autoUpdate: s.autoUpdate !== false,
       calories: s.calories !== false,
+      brands: s.brands !== false,
       avoid: strings(s.avoid, 20).filter((a): a is Allergen => Object.hasOwn(ALLERGEN_LABELS, a)),
       start: oneOf(s.start, keys(STARTS), ''),
       offer: s.offer !== false,

@@ -1,6 +1,6 @@
 # Cosmic Mixology
 
-Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-proof, no brands, no ads, no account. Works offline.
+Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-proof, no ads, no account. Works offline.
 
 **Open it: https://keysersoze22.github.io/smart-bar-mixology/**
 
@@ -38,7 +38,7 @@ Balanced cocktail recipes for whatever is on your shelf. 204 recipes, 40 zero-pr
 - **Leave out:** hide drinks with egg, milk, nuts, coconut, fish or gluten, or above a strength you choose, from lists and random picks.
 - **Settings:** three themes (Classic Cosmic, Pixel and Neon Noir), text size, less animation, a plain background, how many drinks a recipe starts with, and more.
 
-Every ingredient is a style, such as "London dry gin" or "orange liqueur". A test fails if a brand name appears.
+Every ingredient is a style, such as "London dry gin" or "orange liqueur". A product or two is given as an example, from one list (`src/data/brands.ts`), and no company pays for that. A test fails if a brand name appears anywhere else. All names belong to their owners.
 
 ## Install it
 

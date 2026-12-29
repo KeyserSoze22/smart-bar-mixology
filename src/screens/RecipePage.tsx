@@ -5,6 +5,7 @@
 // ============================================================================
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { DrinkArt } from '../components/DrinkArt';
+import { Examples } from '../components/brands';
 import { CostLine } from '../components/Cost';
 import { RandomBar, RandomHistory, SwipeHint, useRandomDeck } from '../components/Dice';
 import { MixMode } from '../components/MixMode';
@@ -33,6 +34,7 @@ import { actions, undoPoint, useDrinks, useRecipes, useSaved, useSetOf } from '.
 import type { Verdict } from '../state/saved';
 import { useTaste } from '../state/taste';
 
+const AboutIngredients = lazy(() => import('../components/AboutIngredients'));
 const BarTips = lazy(() => import('../components/BarTips'));
 
 /** Ticks for one kind of row. They reset when you leave the recipe. */
@@ -86,6 +88,7 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
   const sharing = useSheet();
   const history = useSheet();
   const mixing = useSheet();
+  const explaining = useSheet();
   const deck = useRandomDeck(id, random);
   const [finished, setFinished] = useState(0); // counts, so finishing again sends another comet
 
@@ -195,12 +198,15 @@ export function RecipePage({ id, random = false }: { id: string; random?: boolea
                       {item.name}{notes && <em>, {notes}</em>}
                       {swap && <small className="swap">You could use {inSentence(swap)}</small>}
                       {missing && <small className="missing">Not in your bar{item.subs?.length ? `; try ${inSentence(item.subs[0]!)}` : ''}</small>}
+                      {missing && <Examples of={shelfId(line.id)} />}
                     </span>
                   </button>
                 </li>
               );
             })}
           </ul>
+          <button type="button" className="text-button" aria-haspopup="dialog" onClick={explaining.show}><Icon name="bar" />About the ingredients</button>
+          {explaining.open && <Suspense fallback={null}><AboutIngredients recipe={recipe} onClose={explaining.close} /></Suspense>}
           <BalanceMeter analysis={analysis} />
           <CostLine entries={[{ recipe, servings }]} />
 

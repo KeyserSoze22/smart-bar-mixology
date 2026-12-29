@@ -18,7 +18,7 @@ import ts from 'typescript';
 
 const files = (folder) => readdirSync(folder, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(folder, e.name)) : [join(folder, e.name)]));
 /** No text for people in these, or text that must stay as it is. */
-const SKIP = /menuWords|shapes\.ts|[\\/]languages[\\/]|worker\.ts|labels?\.ts$|reader\.ts|pdf\.ts|page\.ts|constellations|sources/;
+const SKIP = /menuWords|brands\.ts$|shapes\.ts|[\\/]languages[\\/]|worker\.ts|labels?\.ts$|reader\.ts|pdf\.ts|page\.ts|constellations|sources/;
 const KEEP_LABELS = /data[\\/]labels\.ts$/;
 /** Attributes that hold text. Everything else on an element is code. */
 const TEXT_PROPS = new Set(['aria-label', 'placeholder', 'title', 'alt', 'label', 'hint', 'note', 'text', 'use', 'children', 'name', 'action', 'lead']);

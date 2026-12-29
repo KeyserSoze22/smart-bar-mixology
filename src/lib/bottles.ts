@@ -38,6 +38,8 @@ export interface Bottle {
 export const CLEAR = 0.7;
 export const MAYBE = 0.42;
 
+/** "And", "de" and "no" are printed too small to count on. A number is part of the name. */
+const counts = (word: string): boolean => word !== 'and' && (word.length > 2 || /^\d\d$/.test(word));
 const plain = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 // --- What is printed on bottles -------------------------------------------------
@@ -51,8 +53,7 @@ interface Entry {
 }
 const entries = (list: Partial<Record<IngredientId, string>>, rank: Entry['rank'] | null): Entry[] =>
   (Object.entries(list) as [IngredientId, string][]).flatMap(([id, names]) => names.split('|').flatMap((name): Entry[] => {
-    // "And", "de" and "no" are printed too small to count on. A number is part of the name.
-    const long = name.split(' ').map(plain).filter((w) => w !== 'and' && (w.length > 2 || /^\d\d$/.test(w)));
+    const long = name.split(' ').map(plain).filter(counts);
     const words = long.join('').length > 4 ? long : [plain(name)];
     const one: Entry = { words, id, rank: rank ?? (words.length > 1 ? 2 : 1) };
     // Labels often set two words without a gap: "DonJulio".
@@ -167,8 +168,8 @@ export function findBottles(read: LabelWord[]): Bottle[] {
 export const surer = (a: number, b: number): number => Math.max(a, b) + (1 - Math.max(a, b)) * Math.min(a, b) * 0.5;
 
 // --- Typed instead of photographed --------------------------------------------------
-/** The words of a typed name stand next to each other, as on a label. */
+/** The words of a typed name stand next to each other, as on a label. Small ones would leave a gap: "x de y". */
 export const typedBottles = (text: string): IngredientId[] =>
-  findBottles(text.split(/\s+/).map((word, i) => ({ text: word, confidence: 100, x0: i * 0.1, y0: 0, x1: i * 0.1 + 0.09, y1: 0.04 })))
+  findBottles(text.split(/\s+/).filter((word) => counts(plain(word))).map((word, i) => ({ text: word, confidence: 100, x0: i * 0.1, y0: 0, x1: i * 0.1 + 0.09, y1: 0.04 })))
     .filter((b) => b.score >= CLEAR)
     .map((b) => b.id);
