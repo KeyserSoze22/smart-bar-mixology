@@ -54,6 +54,9 @@ jobs:
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - run: ./gradlew assembleRelease --console=plain
         working-directory: android
+      # Nothing after this needs the key, so nothing after this can read it.
+      - if: always()
+        run: rm -f android/upload.jks android/key.properties
       - run: mkdir -p out && cp android/app/build/outputs/apk/release/app-release.apk out/cosmic-mixology.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: cosmic-android, path: out/, retention-days: 30 }
@@ -103,6 +106,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write # to create the release, and only in this job and the next
+      id-token: write # these two are for the proof of origin
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -114,6 +119,10 @@ jobs:
           gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Cosmic Mixology ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE_NOTES.md
         env:
           GH_TOKEN: ${{ github.token }}
+      # Anyone can check that the file was built here, from this code: see SECURITY.md.
+      # After the release, so that a hiccup here does not hold it back.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with: { subject-path: files/cosmic-mixology.apk }
 
   release-ios:
     # Joins the same release later, and only if the app started on a simulator.

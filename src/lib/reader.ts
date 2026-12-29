@@ -9,8 +9,8 @@
 // because they hold about 100 MB while they run. A PDF that contains its text needs
 // neither (pdf.ts).
 //
-// Bottles on a shelf are read in another way: their print is found first (labels.ts), and
-// the engine gets one line of it at a time.
+// Bottles on a shelf are read by another engine, made for print on things and not on paper:
+// see photoText.ts.
 // ============================================================================
 import type { LabelWord } from './bottles';
 import { inReadingOrder, type Word } from './columns';
@@ -20,6 +20,8 @@ import type { ReadLine } from './merge';
 import { GRAINY, type Gray } from './page';
 import type { Jobs } from './page.worker';
 import { openPdf, type Pdf } from './pdf';
+import type { Photo, ReadLine as PhotoLine } from './photoText';
+import type { Answer, Order } from './photoText.worker';
 
 /** Longest side given to the engine. More is slower without reading better. */
 const LONG_SIDE = 2400;
@@ -52,7 +54,14 @@ interface Picture {
 /** The file could not be opened as a picture or PDF. */
 export class NotAPicture extends Error {}
 
+/** Photos are a few megabytes and menus rarely more. Opening a giant file would only crash the app. */
+const MOST_BYTES = 100_000_000;
+const notTooBig = (file: Blob): void => {
+  if (file.size > MOST_BYTES) throw new NotAPicture();
+};
+
 async function open(photo: Blob): Promise<Picture> {
+  notTooBig(photo);
   const address = URL.createObjectURL(photo);
   const img = new Image();
   img.src = address;
@@ -282,6 +291,7 @@ export async function readMenuFiles(files: Blob[], onPicture: (preview: HTMLCanv
         await read(await open(file));
         continue;
       }
+      notTooBig(file);
       const opening = openPdf(file, LONG_SIDE);
       pdf = await Promise.race([opening, stopped]).catch((error: unknown) => {
         void opening.then((late) => late.close()).catch(() => {});
@@ -311,92 +321,36 @@ export async function readMenuFiles(files: Blob[], onPicture: (preview: HTMLCanv
 }
 
 // --- Bottles ------------------------------------------------------------------------
-/** Longest side of a shelf photo. Letters of a few millimeters still show at this size. */
-const SHELF_SIDE = 2300;
-/**
- * The looks a photo gets, those that find most first. Each color of light shows other
- * labels: red print on glass is dark only without the red. The large letters of a close-up
- * are found on a copy of half the size.
- */
-const LOOKS = [{ from: 'gray', light: false }, { from: 'gray', light: true }, { from: 'half', light: false }, { from: 'half', light: true }, { from: 'least', light: false }, { from: 'red', light: true }] as const;
-type Shade = (typeof LOOKS)[number]['from'];
-/** A cluttered photo has hundreds of lines that are no print. The largest are worth reading. */
-const MOST_LINES = 110;
-/** White around a cut-out line; see cut() in labels.ts. */
-const EDGE = 12;
-/** Reads small print scattered over a picture, or a single line. */
-const [SCATTERED, ONE_LINE] = ['11', '7'];
-/** Told, the engine does not have to guess it from a few letters, and complain. */
-const DPI = '200';
+/** Longest side of a shelf photo. More takes memory that older phones do not have. */
+const SHELF_SIDE = 3072;
 
-/**
- * Finds the words on the labels in photos of bottles. The photos stay on the device.
- * `onWords` gets everything read so far after each look, so finds show up at once.
- */
-export async function readBottles(files: Blob[], onPicture: (preview: HTMLCanvasElement) => void, onProgress: (progress: Progress) => void, onWords: (words: LabelWord[], photo: number) => void, signal: AbortSignal): Promise<void> {
-  const stopped = new Promise<never>((_, fail) => signal.addEventListener('abort', () => fail(signal.reason as Error), { once: true }));
-  stopped.catch(() => {});
-  let page = 0;
-  const tell = (step: Progress['step'], part: number) => { if (!signal.aborted) onProgress({ step, part, page, pages: files.length }); };
-  const helper = startHelper(stopped);
-  const starting = startEngine(({ step, part }) => { if (step === 'loading') tell(step, part); }, stopped);
-  starting.catch(() => {}); // awaited below, but opening a photo may fail before that
-  try {
-    for (const file of files) {
-      page++;
-      tell('loading', 0);
-      const photo = await open(file);
-      let gray: Record<Shade, Gray>;
-      let scale: number;
-      try {
-        onPicture(copyOf(photo));
-        // Enlarging a small photo helps the finder see separate letters.
-        scale = Math.min(2.2, SHELF_SIDE / Math.max(photo.width, photo.height));
-        gray = shadesOf(photo, scale);
-      } finally {
-        photo.close();
-      }
-      const { worker } = await starting;
-      const words: LabelWord[] = [];
-      const side = Math.max(gray.gray.width, gray.gray.height);
-      const recognize = async (picture: Gray): Promise<Read[number]> => {
-        const { data } = await Promise.race([worker.recognize(canvasOf(picture), {}, { blocks: true, text: false }), stopped]);
-        return (data.blocks ?? []).flatMap((block) => block.paragraphs).flatMap((p) => p.lines).flatMap((l) => l.words).map(({ text, confidence, bbox }) => ({ text, confidence, ...bbox }));
-      };
-
-      // --- Line by line
-      await worker.setParameters({ tessedit_pageseg_mode: ONE_LINE as never, user_defined_dpi: DPI });
-      for (const [i, { from, light }] of LOOKS.entries()) {
-        const lines = (await helper.ask('labels', gray[from], light)).slice(0, MOST_LINES);
-        for (const [n, line] of lines.entries()) {
-          const across = (line.x1 - line.x0) / Math.max(1, line.picture.width - EDGE * 2);
-          const side = Math.max(gray[from].width, gray[from].height);
-          for (const w of await recognize(line.picture)) words.push({ text: w.text, confidence: w.confidence, x0: (line.x0 + (w.x0 - EDGE) * across) / side, x1: (line.x0 + (w.x1 - EDGE) * across) / side, y0: line.y0 / side, y1: line.y1 / side });
-          tell('reading', (i + (n + 1) / lines.length) / (LOOKS.length + 1));
-        }
-        signal.throwIfAborted();
-        onWords([...words], page - 1);
-      }
-
-      // --- And once as a whole, for letters that touch each other or the edge of a label
-      await worker.setParameters({ tessedit_pageseg_mode: SCATTERED as never, user_defined_dpi: DPI });
-      const whole = tilesOf(gray.red, true);
-      for (const [n, { picture, left, top }] of whole.entries()) {
-        for (const w of await recognize(picture)) words.push({ text: w.text, confidence: w.confidence, x0: (left + w.x0) / side, x1: (left + w.x1) / side, y0: (top + w.y0) / side, y1: (top + w.y1) / side });
-        tell('reading', (LOOKS.length + (n + 1) / whole.length) / (LOOKS.length + 1));
-      }
-      signal.throwIfAborted();
-      onWords([...words], page - 1);
-    }
-  } finally {
-    helper.stop();
-    void starting.then(({ stop }) => stop()).catch(() => {});
-  }
+/** Average brightness below which more light would show more labels. White is 255. */
+const DIM = 75;
+function isDim({ data }: Photo): boolean {
+  let [sum, n] = [0, 0];
+  for (let i = 0; i < data.length; i += 4 * 97, n++) sum += data[i]! * 0.3 + data[i + 1]! * 0.59 + data[i + 2]! * 0.11;
+  return sum / n < DIM;
 }
 
-/** The photo in the shades that the looks need. */
-function shadesOf({ picture, width, height }: Picture, scale: number): Record<Shade, Gray> {
-  const [w, h] = [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
+/** The words of a line, each with its own place. A tilted word gets the box around it. */
+function wordsOf(line: PhotoLine, side: number): LabelWord[] {
+  const [cos, sin] = [Math.cos(line.angle), Math.sin(line.angle)];
+  const all = [...line.text.matchAll(/[\p{L}\p{N}'’&.]+/gu)];
+  return all.map((match) => {
+    const [from, to] = [match.index / line.text.length, (match.index + match[0].length) / line.text.length];
+    const along = (from + to - 1) * line.halfLength;
+    const half = (to - from) * line.halfLength;
+    const [x, y] = [line.x + along * cos, line.y + along * sin];
+    const level = Math.abs(cos) > 0.7;
+    const [w, h] = level ? [half, line.halfHeight] : [line.halfHeight, half];
+    return { text: match[0], confidence: line.confidence * 100, x0: (x - w) / side, x1: (x + w) / side, y0: (y - h) / side, y1: (y + h) / side };
+  });
+}
+
+/** The photo as numbers, no larger than is useful. */
+function photoOf({ picture, width, height }: Picture): Photo {
+  const scale = Math.min(1, SHELF_SIDE / Math.max(width, height));
+  const [w, h] = [Math.max(2, Math.round(width * scale)), Math.max(2, Math.round(height * scale))];
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -404,42 +358,53 @@ function shadesOf({ picture, width, height }: Picture, scale: number): Record<Sh
   if (!pen) throw new Error('No canvas');
   pen.imageSmoothingQuality = 'high';
   pen.drawImage(picture, 0, 0, w, h);
-  const { data } = pen.getImageData(0, 0, w, h);
-  const empty = (): Gray => ({ data: new Uint8ClampedArray(w * h), width: w, height: h });
-  const made = { gray: empty(), red: empty(), least: empty() };
-  for (let i = 0; i < w * h; i++) {
-    const [r, g, b] = [data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!];
-    made.gray.data[i] = r * 0.3 + g * 0.59 + b * 0.11;
-    made.red.data[i] = r;
-    made.least.data[i] = Math.min(r, g, b);
-  }
-  return { ...made, half: halfOf(made.gray) };
-}
-/** Each pixel is the average of four. */
-function halfOf({ data, width, height }: Gray): Gray {
-  const [w, h] = [Math.max(1, width >> 1), Math.max(1, height >> 1)];
-  const half = new Uint8ClampedArray(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = Math.min(y * 2, height - 2) * width + x * 2;
-    half[y * w + x] = (data[i]! + data[i + 1]! + data[i + width]! + data[i + width + 1]!) / 4;
-  }
-  return { data: half, width: w, height: h };
+  return { data: pen.getImageData(0, 0, w, h).data, width: w, height: h };
 }
 
-/** Cuts a photo into overlapping squares that the engine can keep an overview of. */
-function tilesOf({ data, width, height }: Gray, negative: boolean): { picture: Gray; left: number; top: number }[] {
-  const [size, step] = [1200, 960];
-  const tiles: { picture: Gray; left: number; top: number }[] = [];
-  for (let top = 0; top < Math.max(1, height - (size - step)); top += step) {
-    for (let left = 0; left < Math.max(1, width - (size - step)); left += step) {
-      const picture: Gray = { width: Math.min(size, width - left), height: Math.min(size, height - top), data: new Uint8ClampedArray(0) };
-      picture.data = new Uint8ClampedArray(picture.width * picture.height);
-      for (let y = 0; y < picture.height; y++) for (let x = 0; x < picture.width; x++) {
-        const value = data[(top + y) * width + left + x]!;
-        picture.data[y * picture.width + x] = negative ? 255 - value : value;
+/**
+ * Finds the words on the labels in photos of bottles. The photos stay on the device.
+ * `onWords` gets everything read so far, twice for each photo: large names show up first.
+ * Its last argument says whether the photo is dark.
+ */
+export async function readBottles(files: Blob[], onPicture: (preview: HTMLCanvasElement) => void, onProgress: (progress: Progress) => void, onWords: (words: LabelWord[], photo: number, dim: boolean) => void, signal: AbortSignal): Promise<void> {
+  const worker = new Worker(new URL('./photoText.worker.ts', import.meta.url), { type: 'module' });
+  const stopped = new Promise<never>((_, fail) => signal.addEventListener('abort', () => fail(signal.reason as Error), { once: true }));
+  stopped.catch(() => {});
+  let page = 0;
+  let dim = false;
+  const tell = (step: Progress['step'], part: number) => { if (!signal.aborted) onProgress({ step, part, page, pages: files.length }); };
+  /** Sends one order, and waits until the thread is done with it. */
+  const ask = (order: Order, side = 1, move: Transferable[] = []) => Promise.race([stopped, new Promise<void>((done, fail) => {
+    worker.onerror = () => fail(new Error('The label reader did not start'));
+    worker.onmessage = ({ data }: MessageEvent<Answer>) => {
+      if ('error' in data) fail(new Error(data.error));
+      else if ('part' in data) tell('reading', data.part);
+      else if ('lines' in data) { if (!signal.aborted) onWords(data.lines.flatMap((line) => wordsOf(line, side)), page - 1, dim); }
+      else done();
+    };
+    worker.postMessage(order, move);
+  })]);
+  try {
+    signal.throwIfAborted();
+    const starting = ask({ folder: new URL(__LABELS_PATH__, document.baseURI.split('#')[0]).href });
+    starting.catch(() => {}); // awaited below, but opening a photo may fail before that
+    for (const file of files) {
+      page++;
+      tell('loading', 0);
+      const picture = await open(file);
+      let photo: Photo;
+      try {
+        onPicture(copyOf(picture));
+        photo = photoOf(picture);
+      } finally {
+        picture.close();
       }
-      tiles.push({ picture, left, top });
+      dim = isDim(photo);
+      await starting;
+      tell('reading', 0);
+      await ask({ photo }, Math.max(photo.width, photo.height), [photo.data.buffer as ArrayBuffer]);
     }
+  } finally {
+    worker.terminate();
   }
-  return tiles;
 }

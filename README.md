@@ -82,6 +82,6 @@ Everything you save stays on your device. The website contacts no other site. Th
 
 ## License
 
-[MIT](LICENSE). The bundled fonts, Bricolage Grotesque, Hanken Grotesk and Jersey 15, use the SIL Open Font License. Menu photos are read by [Tesseract](https://github.com/tesseract-ocr/tesseract) through [Tesseract.js](https://github.com/naptha/tesseract.js), and PDFs by [PDF.js](https://github.com/mozilla/pdf.js), all under the Apache License 2.0.
+[MIT](LICENSE). The bundled fonts, Bricolage Grotesque, Hanken Grotesk and Jersey 15, use the SIL Open Font License. Menu photos are read by [Tesseract](https://github.com/tesseract-ocr/tesseract) through [Tesseract.js](https://github.com/naptha/tesseract.js), and PDFs by [PDF.js](https://github.com/mozilla/pdf.js), all under the Apache License 2.0. Bottle labels are read by [PP-OCRv5](models/README.md) networks (Apache License 2.0), run by [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT).
 
 Please drink responsibly.

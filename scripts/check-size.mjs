@@ -12,7 +12,9 @@ import { gzipSync } from 'node:zlib';
 
 const LIMITS = { js: 160, css: 15 }; // KB to start the app, for each edition
 const LANGUAGE = 90; // KB for one language, fetched only when it is chosen
-const LATER = 100; // KB of script fetched only when used: the ratio lab, themes, guides, tips, settings, the home page editor, reading menus, recipes, bottles and PDFs, planning a party, your taste, and phone features
+const LATER = 135; // KB of script fetched only when used: the ratio lab, themes, guides, tips, settings, the home page editor, reading menus, recipes, bottles and PDFs, planning a party, your taste, and phone features
+
+const ALL = 39; // MB of all files together
 
 let tooBig = false;
 function check(folder, label, names, limit) {
@@ -34,6 +36,12 @@ for (const folder of ['dist', 'dist/zero']) {
     check(folder, 'js for later', files.filter((name) => !start.includes(name) && !languages.includes(name)), LATER);
   }
 }
+// Phone apps that are already installed refuse an update of more than 40 MB in all: MOST_BYTES
+// in src/lib/updates.ts. Going over it would cut them off from every later version.
+const everything = JSON.parse(readFileSync('dist/update.json', 'utf8')).files.reduce((sum, [, , size]) => sum + size, 0) / 1e6;
+console.log(`dist everything, for the phone apps: ${everything.toFixed(1)} MB of ${ALL} MB`);
+if (everything > ALL) tooBig = true;
+
 if (tooBig) {
   console.error('The app is larger than its limit.');
   process.exit(1);

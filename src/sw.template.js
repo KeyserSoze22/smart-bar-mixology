@@ -6,8 +6,8 @@
 // Fetch:    pages come from the network first so updates arrive promptly;
 //           everything else has a hashed name, so the cache is always right.
 //
-// The files that read menu photos are about 4 MB, so they are not downloaded with the
-// app. The first use keeps them in a cache of their own, which survives updates until
+// The files that read menu photos are about 4 MB and those for bottles 17 MB, so they are
+// not downloaded with the app. The first use keeps them in a cache of their own, which survives updates until
 // the reader itself changes.
 //
 // Cosmic Zero lives inside this site's folder and shares its cache storage, so
@@ -19,6 +19,15 @@ const READER = '__READER__';
 const READER_CACHE = `${PREFIX}-${READER}`;
 const OTHER_EDITION = new URL('./zero/', self.location.href).href;
 const FILES = ['__FILES__'];
+// The page's own policy does not reach into workers, so theirs is added here. They load files
+// from this site and run WebAssembly, and nothing else. See also src/lib/stayHere.js.
+const WORKER_POLICY = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
+function guarded(answer, request) {
+  if (request.destination !== 'worker' || !answer.ok) return answer;
+  const headers = new Headers(answer.headers);
+  headers.set('Content-Security-Policy', WORKER_POLICY);
+  return new Response(answer.body, { status: answer.status, statusText: answer.statusText, headers });
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -51,14 +60,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.open(READER_CACHE).then(async (cache) => {
         const hit = await cache.match(request, { ignoreVary: true });
-        if (hit) return hit;
+        if (hit) return guarded(hit, request);
         const answer = await fetch(request);
         if (answer.ok) event.waitUntil(cache.put(request, answer.clone()));
-        return answer;
+        return guarded(answer, request);
       }),
     );
     return;
   }
   // ignoreVary: some hosts send "Vary: Origin", which would make the cache miss its own files.
-  event.respondWith(caches.match(request, { ignoreVary: true }).then((hit) => hit ?? fetch(request)));
+  event.respondWith(caches.match(request, { ignoreVary: true }).then((hit) => hit ?? fetch(request)).then((answer) => guarded(answer, request)));
 });

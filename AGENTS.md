@@ -10,7 +10,7 @@
 - **No brands, venues or trip details**, anywhere. Describe the style: "coffee liqueur", never a label. `tests/unit/brands.test.ts` enforces this; add names there when you think of them. The one exception is `src/data/menuWords.ts`, which must know product names to read a menu; `tests/unit/menu.test.ts` proves none of them reaches the screen.
 - One recipe is one normal drink. A test limits it to 2.2 US standard drinks.
 - Never encourage heavy drinking. The app stores reject it, and so do we.
-- The app contacts no other site and collects nothing. The one exception is the phone app, which reads the app's own website to update itself. The content security policy in `vite.config.ts` and a browser test enforce this.
+- The app contacts no other site and collects nothing. The one exception is the phone app, which reads the app's own website to update itself. The content security policy in `vite.config.ts` and a browser test enforce this. That policy does not reach into workers, so every worker starts with `src/lib/stayHere.js`. `SECURITY.md` lists what is protected and how: keep it true when something new comes in from outside.
 - Cosmic Zero (`…/zero/`) is for all ages: no alcoholic recipes, no link to the other app, no way to switch alcohol on. Browser tests enforce this.
 - The app never guesses a price. Costs come only from what the person typed, and name what is missing.
 - Amounts guessed from a menu are always called a guess, never the bar's recipe. Amounts printed in a recipe are kept as they are. Photos and PDFs are read on the device and never saved or sent.
@@ -59,7 +59,7 @@
 | Reading a menu: text to drinks | `src/lib/menuText.ts`, with its words in `src/data/menuWords.ts` |
 | Own ingredients | `OwnItem` in `src/data/types.ts`, looked up by `ingredient()` like any other; names in `src/lib/items.ts`, the sheet in `src/components/ItemSheet.tsx`. Rules about an ingredient ask `kindOf(id)`, not the id |
 | Reading a printed recipe | `src/lib/recipeText.ts` takes lines with amounts apart. If a page has any, it is not read as a menu |
-| Bottles from a photo | `src/lib/labels.ts` finds the print on a photo, `readBottles()` in `src/lib/reader.ts` reads it, `src/lib/bottles.ts` turns words into ingredients, `src/components/BottleScan.tsx` lets the person check. Names on labels are in `src/data/menuWords.ts` |
+| Bottles from a photo | `src/lib/photoText.ts` finds and reads the print with two networks (`models/README.md`), `photoText.worker.ts` runs them, `readBottles()` in `src/lib/reader.ts` starts them, `src/lib/bottles.ts` turns words into ingredients, `src/components/BottleScan.tsx` lets the person check. Names on labels are in `src/data/menuWords.ts` |
 | Guessing the amounts | `src/lib/guess.ts`. A test measures it against our own recipes; do not lower its limits |
 | Cosmic Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
 | Updates of the phone app | `src/lib/updates.ts` holds the rules, `src/lib/phoneUpdates.ts` the phone's side. `update.json`, made by `vite.config.ts`, lists the files. A merge to `main` reaches every phone, so raise the version only for something people should get. If the web files start to use a phone feature that older installed apps lack, raise `needs` in `shell.json` |

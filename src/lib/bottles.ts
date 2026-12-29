@@ -13,7 +13,7 @@
 //      and a maker over the word "gin".
 //   4. The same find in several readings makes it surer.
 // ============================================================================
-import { KIND_WORDS, LABELS, PRODUCTS } from '../data/menuWords';
+import { EITHER, KIND_WORDS, LABELS, PRODUCTS } from '../data/menuWords';
 import type { IngredientId } from '../data/types';
 import { distance } from './search';
 
@@ -51,8 +51,8 @@ interface Entry {
 }
 const entries = (list: Partial<Record<IngredientId, string>>, rank: Entry['rank'] | null): Entry[] =>
   (Object.entries(list) as [IngredientId, string][]).flatMap(([id, names]) => names.split('|').flatMap((name): Entry[] => {
-    // "And", "de" and "no" are printed too small to count on.
-    const long = name.split(' ').map(plain).filter((w) => w !== 'and' && w.length > 2);
+    // "And", "de" and "no" are printed too small to count on. A number is part of the name.
+    const long = name.split(' ').map(plain).filter((w) => w !== 'and' && (w.length > 2 || /^\d\d$/.test(w)));
     const words = long.join('').length > 4 ? long : [plain(name)];
     const one: Entry = { words, id, rank: rank ?? (words.length > 1 ? 2 : 1) };
     // Labels often set two words without a gap: "DonJulio".
@@ -66,33 +66,42 @@ const SHARPER: Partial<Record<IngredientId, IngredientId[]>> = {
   vodka: ['citrus-vodka'],
   'sweet-vermouth': ['dry-vermouth', 'blanc-vermouth'],
   'orange-liqueur': ['blue-curacao'],
+  'blended-scotch': ['smoky-scotch'],
+  'red-wine': ['white-wine', 'sparkling-wine'],
 };
+/** Makers of more than one kind, see there. */
+const UNSURE = new Set(EITHER.split('|').map(plain));
 const ENTRIES: Entry[] = [...entries(PRODUCTS, null), ...entries(LABELS, null), ...entries(KIND_WORDS, 0)];
+
+/** Printed on bottles of every kind, so a name that merely contains one of these is no match. */
+const EVERYWHERE = new Set('single double barrel small batch reserve special original imported distilled finest premium quality estate company product years aged proof blend master spirit spirits liqueur'.split(' '));
 
 // --- One word ---------------------------------------------------------------------
 /** How well a word that was read fits one that is printed on a label, from 0 to 1. */
 export function fit(read: string, printed: string): number {
   if (read === printed) return 1;
   const [r, p] = [read.length, printed.length];
-  if (p < 5 || r < 4) return 0;
+  if (p < 5 || r < 4 || EVERYWHERE.has(read)) return 0;
   const off = Math.abs(r - p) > 2 ? 3 : distance(read, printed);
   if (off === 1 && p >= 6) return 0.85;
   if (off === 1 || (off === 2 && p >= 8)) return 0.62;
-  // The ends of a name disappear around the bottle.
+  // The ends of a name disappear around the bottle, or behind the next one.
   if (r >= 5 && r >= p * 0.6 && printed.includes(read)) return 0.8;
+  if (r >= 6 && r >= p * 0.5 && (printed.startsWith(read) || printed.endsWith(read))) return 0.7;
   if (p >= 6 && read.includes(printed)) return 0.8;
   return 0;
 }
 
-type Box = Pick<LabelWord, 'x0' | 'y0' | 'x1' | 'y1'>;
+type Box = Pick<LabelWord, 'x0' | 'y0' | 'x1' | 'y1'> & { /** Height of its tallest word, when it holds several. */ tall?: number };
+const tallest = (a: Box): number => a.tall ?? a.y1 - a.y0;
 /** On one label: beside or below each other, no further apart than a few lines. */
 function together(a: Box, b: Box, lines = 3): boolean {
-  const height = Math.max(a.y1 - a.y0, b.y1 - b.y0);
+  const height = Math.max(tallest(a), tallest(b));
   const across = Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1);
   const down = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1);
   return across < height * 1.2 && down < height * lines;
 }
-const around = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
+const around = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1), tall: Math.max(tallest(a), tallest(b)) });
 
 // --- The whole photo ----------------------------------------------------------------
 interface Hit extends Bottle {
@@ -102,7 +111,7 @@ interface Hit extends Bottle {
 }
 
 export function findBottles(read: LabelWord[]): Bottle[] {
-  const words = read.map((w) => ({ ...w, plain: plain(w.text) })).filter((w) => w.plain.length >= 3);
+  const words = read.map((w) => ({ ...w, plain: plain(w.text) })).filter((w) => w.plain.length >= 3 || /^\d\d$/.test(w.plain));
   /** Each printed word is looked for once, however many names it is part of. */
   const cache = new Map<string, { box: Box; score: number; length: number }[]>();
   const find = (printed: string) => {
@@ -134,14 +143,15 @@ export function findBottles(read: LabelWord[]): Bottle[] {
       }
       if (!hit) continue;
       if (rank === 0) hit.score *= first!.length < 5 ? 0.55 : 0.75;
-      else if (!rest.length && first!.length < 6) hit.score *= 0.7;
+      else if (!rest.length && first!.length < 6) hit.score *= hit.score > 0.95 ? 0.9 : 0.7; // read clearly and right to the letter, a short name counts too
+      if (UNSURE.has([first, ...rest].join(''))) hit.score = Math.min(hit.score * 0.65, CLEAR - 0.05);
       hits.push(hit);
     }
   }
 
   // --- 3: one label, one bottle
   const sharper = (a: Hit, b: Hit) => Boolean(SHARPER[b.id]?.includes(a.id));
-  const beats = (a: Hit, b: Hit) => a.id !== b.id && together(a.box, b.box, 5) && !sharper(b, a) && (sharper(a, b) || a.rank > b.rank || (a.rank === b.rank && a.words > b.words)) && a.score > b.score * 0.6;
+  const beats = (a: Hit, b: Hit) => a.id !== b.id && together(a.box, b.box, 5) && !sharper(b, a) && (sharper(a, b) || a.rank > b.rank || (a.rank === b.rank && a.words > b.words)) && a.score > b.score * (sharper(a, b) ? 0.4 : 0.6);
   const kept = hits.filter((hit) => !hits.some((other) => beats(other, hit)));
 
   // --- 4: more than one reading
@@ -152,6 +162,9 @@ export function findBottles(read: LabelWord[]): Bottle[] {
   }
   return [...chance].map(([id, score]) => ({ id, score })).filter((b) => b.score >= MAYBE).sort((a, b) => b.score - a.score);
 }
+
+/** Two photos that show the same bottle make it surer than the better of them. */
+export const surer = (a: number, b: number): number => Math.max(a, b) + (1 - Math.max(a, b)) * Math.min(a, b) * 0.5;
 
 // --- Typed instead of photographed --------------------------------------------------
 /** The words of a typed name stand next to each other, as on a label. */

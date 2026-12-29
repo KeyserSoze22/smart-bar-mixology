@@ -17,6 +17,8 @@ import { ingredientsIn } from './menuText';
 export class LockedPdf extends Error {}
 /** A menu is a few pages. More is a whole book of wines. */
 export const MAX_PAGES = 12;
+/** A larger picture inside a PDF is left out: a small file can unpack into one that fills the memory. */
+const MOST_PIXELS = 100_000_000;
 
 /** One piece of text as the library gives it, with its place counted from the top left. */
 export interface Piece {
@@ -85,7 +87,7 @@ export async function openPdf(file: Blob, side: number): Promise<Pdf> {
   // Started here, because in the iPhone app the library mistakes its own site for another.
   const port = new Worker(`${folder}pdf.worker.js`, { type: 'module' });
   const worker = pdfjs.PDFWorker.create({ port });
-  const task = pdfjs.getDocument({ data, worker, wasmUrl: folder, verbosity: pdfjs.VerbosityLevel.ERRORS, enableXfa: false });
+  const task = pdfjs.getDocument({ data, worker, wasmUrl: folder, verbosity: pdfjs.VerbosityLevel.ERRORS, enableXfa: false, maxImageSize: MOST_PIXELS });
   const close = () => {
     void task.destroy().catch(() => {}).finally(() => {
       worker.destroy();

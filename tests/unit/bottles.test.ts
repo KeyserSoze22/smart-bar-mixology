@@ -3,9 +3,9 @@
 // The names come from src/data/menuWords.ts, so none has to be written here.
 // ============================================================================
 import { describe, expect, it } from 'vitest';
-import { LABELS, PRODUCTS } from '../../src/data/menuWords';
-import { CLEAR, findBottles, fit, type LabelWord } from '../../src/lib/bottles';
-import { labelLines } from '../../src/lib/labels';
+import { EITHER, LABELS, PRODUCTS } from '../../src/data/menuWords';
+import { CLEAR, findBottles, fit, surer, type LabelWord } from '../../src/lib/bottles';
+import { cutLine, findLines, readLine, readPhoto, STRIP, type Photo } from '../../src/lib/photoText';
 
 /** A label: each line of words below the one before, `at` bottles from the left. */
 const label = (lines: string[], at = 0, confidence = 90): LabelWord[] =>
@@ -45,25 +45,85 @@ describe('labels', () => {
     expect(ids([...label([maker]), ...label(['REPOSADO'], 2)]).sort()).toEqual(['reposado', 'tequila']);
   });
 
+  it('does not let one bottle overrule the next', () => {
+    expect(ids([...label(['LONDON', 'DRY GIN']), ...label(['COFFEE', 'LIQUEUR'], 1), ...label(['SWEET', 'VERMOUTH'], 2)]).sort()).toEqual(['coffee-liqueur', 'gin', 'sweet-vermouth']);
+  });
+
+  it('asks when a maker sells reds and whites, and makes nothing of words on every label', () => {
+    const [wine] = findBottles(label([EITHER.split('|')[0]!.toUpperCase()]));
+    expect(wine!.id).toBe('red-wine');
+    expect(wine!.score).toBeLessThan(CLEAR);
+    expect(ids(label(['SMALL BATCH', 'SINGLE BARREL', 'SPECIAL RESERVE', 'IMPORTED']))).toEqual([]);
+  });
+
   it('is surer when several readings agree, and makes nothing of noise', () => {
     const weak = label(['AMARETTO'], 0, 20);
     expect(findBottles([...weak, ...weak, ...weak])[0]!.score).toBeGreaterThan(findBottles(weak)[0]!.score);
+    expect(surer(0.6, 0.6)).toBeGreaterThan(0.7); // the same bottle on two photos
+    expect(surer(0.8, 0)).toBe(0.8);
     expect(findBottles(label(['rnil', 'eel ooze', 'IIIl', 'gim', 'tme', '70cl', 'land page fame'], 0, 40))).toEqual([]);
     expect(findBottles(label(['GIN'], 0, 95)).every((b) => b.score < CLEAR)).toBe(true); // three letters are never sure
   });
 });
 
 describe('finding print', () => {
-  it('cuts out a tilted row of letters and leaves out glass and shelves', () => {
-    const [width, height] = [400, 200];
-    const data = new Uint8ClampedArray(width * height).fill(210);
-    const box = (x: number, y: number, w: number, h: number) => { for (let v = y; v < y + h; v++) for (let u = x; u < x + w; u++) data[v * width + u] = 30; };
-    for (let i = 0; i < 8; i++) { box(80 + i * 24, 80 + i * 3, 5, 26); box(80 + i * 24, 80 + i * 3, 15, 5); } // eight letters like "Γ", going down
-    box(0, 180, 400, 4); // the shelf
-    const lines = labelLines({ data, width, height }, false);
-    expect(lines).toHaveLength(1);
-    expect(lines[0]!.x0).toBe(80);
-    expect(lines[0]!.picture.height).toBeLessThan(70);
-    expect(labelLines({ data: data.map((v) => 255 - v), width, height }, true)).toHaveLength(1);
+  /** A map on which one bar of print runs through (cx, cy), turned by `angle` and bent. */
+  const bar = (w: number, h: number, cx: number, cy: number, half: number, angle: number, bend = 0) => Float32Array.from({ length: w * h }, (_, i) => {
+    const [x, y] = [(i % w) + 0.5 - cx, Math.floor(i / w) + 0.5 - cy];
+    const [along, across] = [x * Math.cos(angle) + y * Math.sin(angle), y * Math.cos(angle) - x * Math.sin(angle)];
+    const middle = bend * (0.5 - (along / half) ** 2);
+    return Math.abs(along) <= half && Math.abs(across - middle) <= 5 ? 0.9 : 0;
+  });
+  const size = { width: 400, height: 300 };
+
+  it('finds a line with its place and direction, also when the bottle lies down', () => {
+    for (const angle of [0, 0.3, -0.9, 1.2]) {
+      const lines = findLines(bar(200, 150, 100, 75, 50, angle), 200, 150, size);
+      expect(lines).toHaveLength(1);
+      expect(lines[0]!.x).toBeCloseTo(200, -1);
+      expect(lines[0]!.y).toBeCloseTo(150, -1);
+      expect(Math.abs(Math.sin(lines[0]!.angle - angle))).toBeLessThan(0.06);
+      expect(lines[0]!.halfLength).toBeGreaterThan(100);
+    }
+    expect(findLines(new Float32Array(200 * 150), 200, 150, size)).toEqual([]);
+  });
+
+  it('follows the curve of a label', () => {
+    expect(Math.abs(findLines(bar(200, 150, 100, 75, 60, 0), 200, 150, size)[0]!.bend)).toBeLessThan(2);
+    const [curved] = findLines(bar(200, 150, 100, 75, 60, 0, 12), 200, 150, size);
+    expect(curved!.bend).toBeGreaterThan(14);
+    expect(curved!.bend).toBeLessThan(32);
+  });
+
+  it('draws a line level, and from its other end when asked', () => {
+    const photo: Photo = { data: new Uint8ClampedArray(200 * 100 * 4).fill(255), width: 200, height: 100 };
+    for (let y = 40; y < 60; y++) for (let x = 40; x < 60; x++) photo.data.fill(0, (y * 200 + x) * 4, (y * 200 + x) * 4 + 3); // dark on the left
+    const line = { x: 100, y: 50, angle: 0, halfLength: 60, halfHeight: 10, bend: 0, score: 1 };
+    const dark = (turned: boolean) => { const { data, width, height } = cutLine(photo, line, turned); expect(height).toBe(STRIP); const row = width * (STRIP / 2); return data[row + 8]! < data[row + width - 8]!; };
+    expect(dark(false)).toBe(true);
+    expect(dark(true)).toBe(false);
+  });
+
+  it('turns guesses into letters, and keeps double ones', () => {
+    const letters = ['', 'g', 'i', 'n'];
+    const say = (...order: number[]) => order.flatMap((n) => letters.map((_, i) => (i === n ? 0.9 : 0.03)));
+    expect(readLine(say(1, 1, 0, 2, 3, 0, 3), letters).text).toBe('ginn');
+    expect(readLine(say(1, 2, 3), letters).confidence).toBeCloseTo(0.9);
+    expect(readLine(say(0, 0), letters)).toEqual({ text: '', confidence: 0 });
+  });
+
+  it('tries a doubtful line from both ends and as two lines, and a clear one once', async () => {
+    const photo: Photo = { data: new Uint8ClampedArray(700 * 500 * 4).fill(200), width: 700, height: 500 };
+    const letters = ['', 'a', 'b', 'c'];
+    const run = async (sure: number) => {
+      let reads = 0;
+      const steps: number[] = [];
+      await readPhoto(photo, { letters, find: async ({ width, height }) => bar(width, height, width / 2, height / 2, 90, 0), read: async () => { reads++; return [1, 2, 3].flatMap((n) => letters.map((_, i) => (i === n ? sure : 0))); } }, (part) => steps.push(part), () => {});
+      expect(steps.at(-1)).toBe(1);
+      expect([...steps].sort((a, b) => a - b)).toEqual(steps);
+      return reads;
+    };
+    expect(await run(0.99)).toBeLessThanOrEqual(2);
+    expect(await run(0.5)).toBeGreaterThanOrEqual(6);
   });
 });
