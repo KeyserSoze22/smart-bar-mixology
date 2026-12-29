@@ -7,7 +7,7 @@ import { BASE_LABELS, PICK_LABELS } from '../data/labels';
 import { RECIPES } from '../data/recipes';
 import { Choice, ConfirmButton, Icon, Page, Stepper, Switch, toast } from '../components/ui';
 import { CURRENCIES, type Currency } from '../lib/cost';
-import { install, useInstallMethod, isNative, saveFile, siteUrl, updatesItself } from '../lib/device';
+import { apkUrl, install, useInstallMethod, isNative, saveFile, siteUrl, updatesItself } from '../lib/device';
 import { WEB_URL, ZERO_EDITION } from '../lib/edition';
 import { prefersLessMotion } from '../lib/motion';
 import { LANGUAGES, type Language } from '../lib/language';
@@ -130,6 +130,14 @@ export default function SettingsPage() {
           <section>
             <h2>Put it on your home screen</h2>
             {how === 'button' ? <><p>It opens full screen, like any other app, and works offline.</p><div><button type="button" className="button primary" onClick={install}><Icon name="plus" />Install</button></div></> : <p>In Safari, tap Share, then Add to Home Screen. It opens full screen and works offline.</p>}
+          </section>
+        )}
+
+        {apkUrl && (
+          <section>
+            <h2>Android app</h2>
+            <p>Downloads the newest version from GitHub. Open the file, and allow the install when asked. It starts empty, so save a backup here first and restore it there.</p>
+            <div><a className="button" href={apkUrl}>Get the Android app</a></div>
           </section>
         )}
 

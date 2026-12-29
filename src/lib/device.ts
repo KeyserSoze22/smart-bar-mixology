@@ -96,6 +96,11 @@ export function installMethod(): 'installed' | 'button' | 'ios' | 'none' {
   return /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : 'none';
 }
 export const install = (): void => void installEvent?.prompt();
+/**
+ * TEMPORARY, until the app is in a store: the newest Android file on GitHub, offered on the
+ * website to Android phones. To remove it, delete this and the two places that use it.
+ */
+export const apkUrl: string | null = !isNative && !ZERO_EDITION && /Android/.test(navigator.userAgent) ? 'https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest/download/cosmic-mixology.apk' : null;
 /** The browser decides a moment after the start whether it can install. */
 export const useInstallMethod = (): ReturnType<typeof installMethod> => useSyncExternalStore((tell) => { installChanged.add(tell); return () => installChanged.delete(tell); }, installMethod);
 
