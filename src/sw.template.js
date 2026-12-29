@@ -6,8 +6,8 @@
 // Fetch:    pages come from the network first so updates arrive promptly;
 //           everything else has a hashed name, so the cache is always right.
 //
-// The files that read menu photos are about 4 MB, so they are not downloaded with the
-// app. The first use keeps them in a cache of their own, which survives updates until
+// The files that read menu photos are about 4 MB and those for bottles 17 MB, so they are
+// not downloaded with the app. The first use keeps them in a cache of their own, which survives updates until
 // the reader itself changes.
 //
 // Cosmic Zero lives inside this site's folder and shares its cache storage, so

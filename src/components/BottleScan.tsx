@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ingredient } from '../data/ingredients';
 import { rememberBarView } from '../lib/barView';
-import { CLEAR, findBottles } from '../lib/bottles';
+import { CLEAR, findBottles, surer } from '../lib/bottles';
 import { dropCameraPhotos, isNative, tap } from '../lib/device';
 import { matchRecipe, shelfId, STOCKABLE } from '../lib/match';
 import { NotAPicture, readBottles, type Progress } from '../lib/reader';
@@ -35,6 +35,7 @@ export default function BottleScan({ children }: { children: ReactNode }) {
   const [picture, setPicture] = useState<HTMLCanvasElement | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [problem, setProblem] = useState('');
+  const [dark, setDark] = useState(false);
   const [query, setQuery] = useState('');
   const camera = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
@@ -62,16 +63,18 @@ export default function BottleScan({ children }: { children: ReactNode }) {
   const read = async (files: File[]) => {
     if (!files.length || progress) return;
     setProblem('');
+    setDark(false);
     const control = new AbortController();
     stop.current = control;
     const before = found;
     /** The best score of each bottle, for every photo on its own. */
     const photos: Map<string, number>[] = [];
     try {
-      await readBottles(files.slice(0, MOST_PHOTOS), setPicture, setProgress, (words, photo) => {
+      await readBottles(files.slice(0, MOST_PHOTOS), setPicture, setProgress, (words, photo, dim) => {
         photos[photo] = new Map(findBottles(words).map((b) => [shelfId(b.id), b.score]));
         const now = { ...before };
-        for (const list of photos) for (const [id, score] of list ?? []) now[id] = Math.max(score, now[id] ?? 0);
+        for (const list of photos) for (const [id, score] of list ?? []) now[id] = surer(score, now[id] ?? 0);
+        if (dim) setDark(true);
         setFound(now);
       }, control.signal);
       if (!photos.some((list) => list.size)) setProblem('No label could be read. Go closer, so that 3 to 5 bottles fill the picture, and turn the labels to the front.');
@@ -171,15 +174,15 @@ export default function BottleScan({ children }: { children: ReactNode }) {
                 {query.trim() && <div className="chips"><div>{matches.map((id) => <button key={id} type="button" className="chip" onClick={() => pick(id)}><Icon name="plus" />{ingredient(id).name}</button>)}</div>{!matches.length && <p className="small">Nothing new with that name.</p>}</div>}
               </section>
               <button type="button" className="button primary" disabled={!ticked.length} onClick={add}><Icon name="bar" />{ticked.length ? `Put ${ticked.length} on my shelf` : 'Tick what you have'}</button>
-              <section className="more-pages"><h2>More bottles?</h2><p className="small">Take another photo. New finds are added to this list.</p>{buttons}</section>
+              <section className="more-pages"><h2>More bottles?</h2><p className="small">{dark ? 'This photo is dark. With more light, or from closer, it can read more labels. New finds are added to this list.' : 'Take another photo. New finds are added to this list.'}</p>{buttons}</section>
             </>
           )}
           {!ids.length && (
             <ul className="tips">
               <li>Go close: 3 to 5 bottles in a photo work best. From across the room no label can be read.</li>
-              <li>Turn the labels to the front. Take as many photos as you like.</li>
+              <li>Turn on a light, and turn the labels to the front. Take as many photos as you like.</li>
               <li>The app looks for the kind of drink, so a bottle of any maker counts. It misses some, and you can add those by name.</li>
-              <li>{isNative ? 'It works offline.' : 'The first time downloads the reader, about 5 MB. After that it works offline.'} Your photos stay on this device and are not saved.</li>
+              <li>{isNative ? 'It works offline.' : 'The first time downloads the reader, about 17 MB. After that it works offline.'} Your photos stay on this device and are not saved.</li>
             </ul>
           )}
         </div>

@@ -4,6 +4,13 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.13
+
+- Scanning your bottles works far better: a new reader made for photos finds print that is dark, curved, sideways or upside down
+- It knows several hundred more bottles
+- When the photo is dark, it says so, and a second photo of the same bottles makes it surer
+- The new reader is about 17 MB. The website fetches it the first time you scan bottles, the phone app with this update
+
 ## New in 5.12.1
 
 - On an Android phone, the website has a link that downloads the Android app: on the home page and in Settings

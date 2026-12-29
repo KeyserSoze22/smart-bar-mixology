@@ -5,7 +5,6 @@
 //
 // Workflow: reader.ts sends { id, job, args }, and gets { id, result } or { id, error }.
 // ============================================================================
-import { labelLines } from './labels';
 import { flatten, inkOf, printArea, rotate, straighten, type Gray } from './page';
 
 const JOBS = {
@@ -16,7 +15,6 @@ const JOBS = {
   },
   straighten: (page: Gray, sideways?: boolean) => straighten(page, sideways),
   turnOver: (page: Gray) => rotate(page, 180),
-  labels: (photo: Gray, light: boolean) => labelLines(photo, light),
 };
 export type Jobs = typeof JOBS;
 

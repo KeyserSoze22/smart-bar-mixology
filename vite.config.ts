@@ -70,6 +70,9 @@ function offlineWorker(zero: boolean): Plugin {
 // when someone uses them. The older-browser build of PDF.js also runs on current ones.
 const READER = `reader/${pkg.dependencies['tesseract.js']}/`;
 const PDF = `pdf-${pkg.dependencies['pdfjs-dist']}/`;
+/** Bottle labels are read by two networks (models/README.md) that ONNX Runtime (MIT) runs. */
+const NETWORKS = 'PP-OCRv5';
+const LABELS = `labels-${NETWORKS}-${pkg.dependencies['onnxruntime-web']}/`;
 const READER_FILES: Record<string, string> = {
   'worker.min.js': 'tesseract.js/dist/worker.min.js',
   'tesseract-core-simd-lstm.js': 'tesseract.js-core/tesseract-core-simd-lstm.js',
@@ -86,6 +89,11 @@ const READER_FILES: Record<string, string> = {
   [`${PDF}LICENSE_OPENJPEG.txt`]: 'pdfjs-dist/wasm/LICENSE_OPENJPEG',
   [`${PDF}LICENSE_JBIG2.txt`]: 'pdfjs-dist/wasm/LICENSE_JBIG2',
   [`${PDF}LICENSE_QCMS.txt`]: 'pdfjs-dist/wasm/LICENSE_QCMS',
+  [`${LABELS}engine.wasm`]: 'onnxruntime-web/dist/ort-wasm-simd-threaded.wasm',
+  [`${LABELS}find.onnx`]: '../models/find.onnx',
+  [`${LABELS}read.onnx`]: '../models/read.onnx',
+  [`${LABELS}letters.txt`]: '../models/letters.txt',
+  [`${LABELS}LICENSE.txt`]: '../models/LICENSE.txt',
 };
 function textReader(): Plugin {
   return {
@@ -101,6 +109,18 @@ function textReader(): Plugin {
         response.end(readFileSync(join('node_modules', file)));
       });
     },
+  };
+}
+
+/**
+ * ONNX Runtime names its 15 MB engine in a way that makes the build add a copy. It is served
+ * above already, and photoText.worker.ts hands it over, so the copy is left out.
+ */
+function oneEngine(): Plugin {
+  return {
+    name: 'one-engine',
+    enforce: 'pre',
+    transform: (code, id) => (/onnxruntime-web/.test(id) ? { code: code.replace(/new URL\(\s*(["'])ort-wasm[\w.-]*\.wasm\1\s*,\s*import\.meta\.url\s*\)/g, 'new URL(import.meta.url)'), map: null } : undefined),
   };
 }
 
@@ -148,7 +168,8 @@ export default defineConfig(({ mode }) => ({
   // Every element passes src/languages/jsx-runtime.ts, which puts the chosen language on the screen.
   resolve: { alias: { '@languages': fileURLToPath(new URL('./src/languages', import.meta.url)) } },
   plugins: [react({ jsxImportSource: '@languages' }), contentSecurityPolicy(mode === 'zero'), ...(mode === 'zero' ? [zeroHead()] : [textReader(), updateList()]), ...(mode === 'native' ? [] : [offlineWorker(mode === 'zero')])],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version), __READER_PATH__: JSON.stringify(READER), __PDF_PATH__: JSON.stringify(READER + PDF), __ZERO_EDITION__: JSON.stringify(mode === 'zero'), __SELF_UPDATE__: JSON.stringify(mode !== 'zero' && process.env.STORE_BUILD !== '1') },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __READER_PATH__: JSON.stringify(READER), __PDF_PATH__: JSON.stringify(READER + PDF), __LABELS_PATH__: JSON.stringify(READER + LABELS), __ZERO_EDITION__: JSON.stringify(mode === 'zero'), __SELF_UPDATE__: JSON.stringify(mode !== 'zero' && process.env.STORE_BUILD !== '1') },
+  worker: { format: 'es', plugins: () => [oneEngine()] },
   build: { target: 'es2022', assetsInlineLimit: 0, outDir: mode === 'zero' ? 'dist/zero' : 'dist' },
   test: { include: ['tests/unit/**/*.test.{ts,tsx}'] },
 }));

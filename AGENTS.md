@@ -59,7 +59,7 @@
 | Reading a menu: text to drinks | `src/lib/menuText.ts`, with its words in `src/data/menuWords.ts` |
 | Own ingredients | `OwnItem` in `src/data/types.ts`, looked up by `ingredient()` like any other; names in `src/lib/items.ts`, the sheet in `src/components/ItemSheet.tsx`. Rules about an ingredient ask `kindOf(id)`, not the id |
 | Reading a printed recipe | `src/lib/recipeText.ts` takes lines with amounts apart. If a page has any, it is not read as a menu |
-| Bottles from a photo | `src/lib/labels.ts` finds the print on a photo, `readBottles()` in `src/lib/reader.ts` reads it, `src/lib/bottles.ts` turns words into ingredients, `src/components/BottleScan.tsx` lets the person check. Names on labels are in `src/data/menuWords.ts` |
+| Bottles from a photo | `src/lib/photoText.ts` finds and reads the print with two networks (`models/README.md`), `photoText.worker.ts` runs them, `readBottles()` in `src/lib/reader.ts` starts them, `src/lib/bottles.ts` turns words into ingredients, `src/components/BottleScan.tsx` lets the person check. Names on labels are in `src/data/menuWords.ts` |
 | Guessing the amounts | `src/lib/guess.ts`. A test measures it against our own recipes; do not lower its limits |
 | Cosmic Zero | `src/lib/edition.ts`, `public-zero/`, and `--mode zero` in `vite.config.ts` |
 | Updates of the phone app | `src/lib/updates.ts` holds the rules, `src/lib/phoneUpdates.ts` the phone's side. `update.json`, made by `vite.config.ts`, lists the files. A merge to `main` reaches every phone, so raise the version only for something people should get. If the web files start to use a phone feature that older installed apps lack, raise `needs` in `shell.json` |
