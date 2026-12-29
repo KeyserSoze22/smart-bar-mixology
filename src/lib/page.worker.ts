@@ -5,6 +5,7 @@
 //
 // Workflow: reader.ts sends { id, job, args }, and gets { id, result } or { id, error }.
 // ============================================================================
+import './stayHere.js'; // first: it locks the worker in
 import { flatten, inkOf, printArea, rotate, straighten, type Gray } from './page';
 
 const JOBS = {

@@ -54,7 +54,14 @@ interface Picture {
 /** The file could not be opened as a picture or PDF. */
 export class NotAPicture extends Error {}
 
+/** Photos are a few megabytes and menus rarely more. Opening a giant file would only crash the app. */
+const MOST_BYTES = 100_000_000;
+const notTooBig = (file: Blob): void => {
+  if (file.size > MOST_BYTES) throw new NotAPicture();
+};
+
 async function open(photo: Blob): Promise<Picture> {
+  notTooBig(photo);
   const address = URL.createObjectURL(photo);
   const img = new Image();
   img.src = address;
@@ -284,6 +291,7 @@ export async function readMenuFiles(files: Blob[], onPicture: (preview: HTMLCanv
         await read(await open(file));
         continue;
       }
+      notTooBig(file);
       const opening = openPdf(file, LONG_SIDE);
       pdf = await Promise.race([opening, stopped]).catch((error: unknown) => {
         void opening.then((late) => late.close()).catch(() => {});

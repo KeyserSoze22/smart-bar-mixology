@@ -7,6 +7,7 @@
 // Workflow: reader.ts sends { folder } once and then photos, one at a time. Answers are
 // { ready }, { part } and { lines } while a photo is read, { done }, or { error }.
 // ============================================================================
+import './stayHere.js'; // first: it locks the worker in
 import * as ort from 'onnxruntime-web/wasm';
 import { readPhoto, type Input, type Networks, type Photo, type ReadLine } from './photoText';
 

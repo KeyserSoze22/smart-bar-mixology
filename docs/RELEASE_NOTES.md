@@ -10,6 +10,7 @@
 - It knows several hundred more bottles
 - When the photo is dark, it says so, and a second photo of the same bottles makes it surer
 - The new reader is about 17 MB. The website fetches it the first time you scan bottles, the phone app with this update
+- Safer inside: the parts that open photos and PDFs are locked in and cannot send anything out, and the app no longer opens inside another website. SECURITY.md in the project explains the rest
 
 ## New in 5.12.1
 

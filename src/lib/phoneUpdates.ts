@@ -38,7 +38,7 @@ const phone: Phone = {
     return answer?.ok ? answer.arrayBuffer() : null;
   },
   fetch: async (path) => {
-    const answer = await fetch(WEB_URL + path, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(60_000) });
+    const answer = await fetch(WEB_URL + path, { cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(60_000) });
     if (!answer.ok) throw new Error(String(answer.status));
     return answer.arrayBuffer();
   },

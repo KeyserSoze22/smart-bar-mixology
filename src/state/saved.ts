@@ -165,7 +165,9 @@ export function localSettings(language: string): Settings {
 // --- Small checkers ---------------------------------------------------------
 type Unknown = Record<string, unknown>;
 const isObject = (v: unknown): v is Unknown => typeof v === 'object' && v !== null && !Array.isArray(v);
-const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
+/** Invisible characters, and those that reverse the reading order and so can disguise a name. Lines and tabs stay. */
+const HIDDEN = /(?![\n\t])\p{Cc}|[\u202a-\u202e\u2066-\u2069]/gu;
+const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max * 2).replace(HIDDEN, '').slice(0, max) : '');
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
 const strings = (v: unknown, maxItems: number, maxLength = 80): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && x.length > 0).map((x) => x.slice(0, maxLength)))].slice(0, maxItems) : [];
@@ -178,6 +180,7 @@ const VERDICTS = ['no', 'good', 'great'] as const satisfies readonly Verdict[];
 const RIMS = ['salt', 'chili', 'sugar'] as const;
 /** What a drink's id looks like. */
 const ID = /^[a-z0-9-]{1,60}$/;
+const ids = (v: unknown, most: number): string[] => strings(v, most * 2).filter((id) => ID.test(id)).slice(0, most);
 const keys = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[];
 
 /** Checks one of the user's own ingredients. Returns null if it cannot be used. */
@@ -288,15 +291,15 @@ export function sanitize(input: unknown, currency: Currency = 'USD'): Saved {
     have,
     low: strings(input.low, 500).filter((id) => have.includes(id)),
     out: strings(input.out, 500).filter((id) => known(id) && !have.includes(id)),
-    favourites: strings(input.favourites, 1000),
-    recent: strings(input.recent, MAX_RECENT),
-    rolled: strings(input.rolled, MAX_ROLLED, 60),
+    favourites: ids(input.favourites, 1000),
+    recent: ids(input.recent, MAX_RECENT),
+    rolled: ids(input.rolled, MAX_ROLLED),
     pick: oneOf(input.pick, ['all', 'ready', 'new'] as const, 'all'),
     menu: Array.isArray(input.menu)
-      ? input.menu.slice(0, 60).flatMap((m) => (isObject(m) && text(m.id, 60) ? [{ id: text(m.id, 60), servings: Math.round(number(m.servings, 1, 99, 1)) }] : []))
+      ? input.menu.slice(0, 60).flatMap((m) => (isObject(m) && ID.test(text(m.id, 60)) ? [{ id: text(m.id, 60), servings: Math.round(number(m.servings, 1, 99, 1)) }] : []))
       : [],
     ticked: strings(input.ticked, 500),
-    extras: strings(input.extras, 100, 60),
+    extras: [...new Set(strings(input.extras, 100, 60).map((x) => text(x, 60)).filter(Boolean))],
     custom: Array.isArray(input.custom) ? input.custom.slice(0, 500).flatMap((r) => sanitizeRecipe(r) ?? []) : [],
     items,
     main,
