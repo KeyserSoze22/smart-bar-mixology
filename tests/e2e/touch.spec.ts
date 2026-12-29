@@ -124,7 +124,8 @@ test('a sheet closes with a pull on its top edge', async ({ page }) => {
 test('offers to install the app until told not to', async ({ page }) => {
   await open(page);
   await expect(title(page)).toHaveText(HOME);
-  await expect(page.getByText('Use it like an app')).toHaveCount(0);
+  const android = await page.evaluate(() => /Android/.test(navigator.userAgent));
+  await expect(page.getByText('Use it like an app')).toHaveCount(android ? 1 : 0); // there, the file from GitHub always works
   await page.evaluate(() => {
     const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: () => { document.title = 'asked'; return Promise.resolve(); } });
     window.dispatchEvent(event);
@@ -134,4 +135,16 @@ test('offers to install the app until told not to', async ({ page }) => {
   await page.getByRole('button', { name: 'Not now' }).click();
   await expect(page.getByText('Use it like an app')).toHaveCount(0);
   await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).settings.offer, KEY)).toBe(false);
+});
+
+test('only an Android phone gets a link to the Android file', async ({ page }) => {
+  await open(page);
+  const android = await page.evaluate(() => /Android/.test(navigator.userAgent));
+  const link = page.getByRole('link', { name: 'Get the Android app' });
+  await expect(title(page)).toHaveText(HOME);
+  await expect(link).toHaveCount(android ? 1 : 0);
+  await open(page, 'settings');
+  await expect(title(page)).toHaveText('Settings');
+  await expect(link).toHaveCount(android ? 1 : 0);
+  if (android) await expect(link).toHaveAttribute('href', /^https:\/\/github\.com\/.+\/releases\/latest\/download\/cosmic-mixology\.apk$/);
 });

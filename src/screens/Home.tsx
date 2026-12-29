@@ -12,7 +12,7 @@ import { DrinkCard, Empty, Icon, RatioBar, tint, tintOf, useSheet, type IconName
 import { ingredient } from '../data/ingredients';
 import { BASE_LABELS, NEED_LABELS, STYLE_LABELS } from '../data/labels';
 import type { Recipe } from '../data/types';
-import { install, useInstallMethod } from '../lib/device';
+import { apkUrl, install, useInstallMethod } from '../lib/device';
 import { shoppingList } from '../lib/shopping';
 import { analyseRecipe } from '../lib/strength';
 import { drinkOfTheDay, STANDARD, TILES, todayPool, USUAL_MOST, usualTitle, type TileId, type Widget } from '../lib/widgets';
@@ -43,13 +43,14 @@ function Tile({ icon, color, title, children, href, onClick }: { icon: IconName;
 /** In a phone's browser, the bars around the page are what makes it feel less like an app. */
 function InstallCard() {
   const how = useInstallMethod();
-  if (!useSettings().offer || (how !== 'button' && how !== 'ios')) return null;
+  if (!useSettings().offer || (how !== 'button' && how !== 'ios' && !(how === 'none' && apkUrl))) return null;
   return (
     <section className="panel install">
       <h2>Use it like an app</h2>
       <p>{how === 'ios' ? 'Tap Share in your browser, then Add to Home Screen. It opens full screen and works offline.' : 'It opens full screen from your home screen, and works offline.'}</p>
       <div className="inline">
         {how === 'button' && <button type="button" className="button primary" onClick={install}><Icon name="plus" />Install</button>}
+        {apkUrl && <a className="button" href={apkUrl}>Get the Android app</a>}
         <button type="button" className="button quiet" onClick={() => actions.set({ offer: false })}>{how === 'ios' ? 'Got it' : 'Not now'}</button>
       </div>
     </section>

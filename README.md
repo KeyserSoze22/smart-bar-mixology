@@ -45,7 +45,7 @@ Every ingredient is a style, such as "London dry gin" or "orange liqueur". A tes
 | Phone | How |
 | --- | --- |
 | iPhone, iPad | Open the website in Safari, tap **Share**, then **Add to Home Screen**. It runs full screen and offline. |
-| Android | Download `cosmic-mixology.apk` from [Releases](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest), open it, and allow the install when asked. From version 5.6 it updates itself. Or open the website in Chrome and choose **Install app**. |
+| Android | **[Download the app](https://github.com/KeyserSoze22/smart-bar-mixology/releases/latest/download/cosmic-mixology.apk)**, open the file, and allow the install when asked. From version 5.6 it updates itself. Or open the website in Chrome and choose **Install app**. |
 | Computer | Open the website in Chrome or Edge and choose **Install**. |
 
 iPhones have no APK. The iPhone file on the Releases page is unsigned, so it needs an Apple ID and a computer to install: see [docs/APP_STORES.md](docs/APP_STORES.md#install-the-iphone-file-yourself), which also covers publishing.

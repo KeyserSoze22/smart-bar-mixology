@@ -4,6 +4,10 @@
 
 **iPhone and iPad:** open https://keysersoze22.github.io/smart-bar-mixology/ in Safari, tap Share, then Add to Home Screen. The `.ipa` file here is unsigned and only useful with your own Apple ID and a signing tool.
 
+## New in 5.12.1
+
+- On an Android phone, the website has a link that downloads the Android app: on the home page and in Settings
+
 ## New in 5.12
 
 - My shelf is short now: each kind shows what most drinks need and what you have. The rest is one tap away
