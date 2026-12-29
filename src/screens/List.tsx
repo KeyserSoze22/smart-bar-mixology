@@ -3,6 +3,7 @@
 // ============================================================================
 import { useMemo, useState } from 'react';
 import { CostLine } from '../components/Cost';
+import { Examples } from '../components/brands';
 import { BarHalves } from '../components/Halves';
 import { Empty, Icon, Page, Stepper, Switch, toast } from '../components/ui';
 import { AISLE_LABELS, ingredient } from '../data/ingredients';
@@ -67,7 +68,7 @@ export function List() {
 
   const row = (id: string, name: string, detail: string, onRemove?: () => void) => (
     <li key={id} data-done={ticked.has(id)}>
-      <label><input type="checkbox" checked={ticked.has(id)} onChange={() => { tap(); actions.toggleTicked(id); }} /><span>{name}</span>{detail && <small>{detail}</small>}</label>
+      <label><input type="checkbox" checked={ticked.has(id)} onChange={() => { tap(); actions.toggleTicked(id); }} /><span>{name}<Examples of={id} /></span>{detail && <small>{detail}</small>}</label>
       {onRemove && <button type="button" className="icon-button" aria-label={`Remove ${name}`} onClick={onRemove}><Icon name="close" /></button>}
     </li>
   );

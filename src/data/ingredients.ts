@@ -1,6 +1,7 @@
 // ============================================================================
 // INGREDIENT REGISTRY
-// One entry per ingredient, described by STYLE and never by brand.
+// One entry per ingredient, described by STYLE and never by brand. Example products are in
+// brands.ts.
 //
 // Strengths are typical for the style; bottles vary. Sugar and acid are
 // approximate grams per US fluid ounce and feed the balance meter only.

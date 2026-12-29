@@ -82,6 +82,7 @@ export default function SettingsPage() {
           <Switch label="Less animation" hint="Your device’s own setting counts too" checked={settings.lessMotion} onChange={(lessMotion) => actions.set({ lessMotion })} />
           <Switch label="Starry background" hint="Off for a plain, calmer page" checked={settings.sky} onChange={(sky) => actions.set({ sky })} />
           <Switch label="Show calories" hint="An estimate for each drink" checked={settings.calories} onChange={(calories) => actions.set({ calories })} />
+          <Switch label="Show example brands" hint="A product or two for each kind of bottle" checked={settings.brands} onChange={(brands) => actions.set({ brands })} />
         </section>
 
         <section>
@@ -163,7 +164,7 @@ export default function SettingsPage() {
 
         <section>
           <h2 id="about" tabIndex={-1}>{SECTIONS.about}</h2>
-          <p>Version {__APP_VERSION__}. {RECIPES.length} recipes, {ZERO_EDITION ? 'all' : ZERO_COUNT} of them {BASE_LABELS.none.toLowerCase()}. Ingredients are described by style, never by brand, and no company sponsors this app.</p>
+          <p>Version {__APP_VERSION__}. {RECIPES.length} recipes, {ZERO_EDITION ? 'all' : ZERO_COUNT} of them {BASE_LABELS.none.toLowerCase()}. Recipes name the style, so any bottle of it will do. Brand names are examples and belong to their owners. No company sponsors this app.</p>
           <p>
             <a href={isNative ? `${WEB_URL}privacy.html` : ZERO_EDITION ? '../privacy.html' : './privacy.html'}>Privacy policy</a>{' · '}
             <a href="https://github.com/KeyserSoze22/smart-bar-mixology" rel="noopener">Source code and support</a>

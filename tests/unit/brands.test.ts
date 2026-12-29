@@ -1,15 +1,19 @@
 // ============================================================================
 // BRAND AND VENUE CHECK
-// The app describes styles, never products or places. This test reads every
-// file that ships or is published and fails if a known name appears.
+// Recipes describe styles, never products or places. Brands appear only as examples, from
+// one list. This test reads every file that ships or is published and fails if a known name
+// appears anywhere else.
 //
-// Workflow: add a name here when you think of one. Two files are exempt: this one, and
-// src/data/menuWords.ts, which has to know product names to read a menu that uses them.
+// Workflow: add a name here when you think of one. Exempt are this file, src/data/brands.ts
+// with the examples, and src/data/menuWords.ts, which has to know product names to read a menu.
 // tests/unit/menu.test.ts proves that none of those can reach the screen.
 // ============================================================================
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { ingredient } from '../../src/data/ingredients';
+import type { IngredientId } from '../../src/data/types';
+import { typedBottles } from '../../src/lib/bottles';
 
 const NAMES = [
   // Spirits
@@ -30,7 +34,7 @@ const NAMES = [
 const PATTERN = new RegExp(`(${NAMES.join('|')})`, 'i');
 
 const ROOTS = ['src', 'public', 'docs', 'index.html', 'README.md', 'AGENTS.md', 'package.json', 'capacitor.config.ts', 'tests/e2e'];
-const READS_MENUS = join('src', 'data', 'menuWords.ts');
+const MAY_NAME = [join('src', 'data', 'menuWords.ts'), join('src', 'data', 'brands.ts')];
 const TEXT = /\.(tsx?|css|html|md|json|webmanifest|svg|txt)$/;
 
 function files(path: string): string[] {
@@ -42,8 +46,8 @@ function files(path: string): string[] {
   return readdirSync(path).flatMap((name) => files(join(path, name)));
 }
 
-it('mentions no brands, venues or trip details', () => {
-  const hits = ROOTS.flatMap(files).filter((file) => file !== READS_MENUS).flatMap((file) =>
+it('names brands only in the list of examples, and no venues or trip details', () => {
+  const hits = ROOTS.flatMap(files).filter((file) => !MAY_NAME.includes(file)).flatMap((file) =>
     readFileSync(file, 'utf8')
       .split('\n')
       .flatMap((line, i) => {
@@ -57,4 +61,21 @@ it('mentions no brands, venues or trip details', () => {
 it('would catch a brand if one appeared', () => {
   expect(PATTERN.test('Add 1 oz Campari')).toBe(true);
   expect(PATTERN.test('red bitter aperitivo')).toBe(false);
+});
+
+it('gives every example for the right kind of bottle', async () => {
+  vi.stubGlobal('__ZERO_EDITION__', false);
+  const { EXAMPLES } = await import('../../src/data/brands');
+  const wrong = Object.entries(EXAMPLES).flatMap(([id, names]) => names.split(', ').filter((name) => !typedBottles(name).includes(id as IngredientId)).map((name) => `${id}: ${name} is read as ${typedBottles(name).join(', ') || 'nothing'}`));
+  expect(wrong).toEqual([]);
+  for (const names of Object.values(EXAMPLES)) expect(names.split(', ').length).toBeLessThanOrEqual(2);
+});
+
+it('gives the alcohol-free edition no brand of anything with alcohol', async () => {
+  vi.resetModules();
+  vi.stubGlobal('__ZERO_EDITION__', true);
+  const { EXAMPLES } = await import('../../src/data/brands');
+  expect(Object.keys(EXAMPLES).length).toBeGreaterThan(8);
+  expect(Object.keys(EXAMPLES).filter((id) => ingredient(id as IngredientId).abv > 0)).toEqual([]);
+  vi.unstubAllGlobals();
 });

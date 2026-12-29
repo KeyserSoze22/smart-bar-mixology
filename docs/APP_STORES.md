@@ -91,7 +91,7 @@ The unsigned `.ipa` on the Releases page is for people who already use a signing
 
 > Tick the bottles you own and see what you can make tonight.
 >
-> 204 recipes, from the classics to 40 zero-proof drinks, each with its ratio, method and the reason it works. Ingredients are described by style, never by brand, so any bottle will do.
+> 204 recipes, from the classics to 40 zero-proof drinks, each with its ratio, method and the reason it works. Recipes name the style, so any bottle of it will do, with an example or two for beginners.
 >
 > • See what you can make now, and which bottle to buy next
 > • Switch between ounces, milliliters and centiliters

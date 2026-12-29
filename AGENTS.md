@@ -7,7 +7,7 @@
 - Do not keep copies or backups of files in the repository. Git has the history.
 
 ## Product rules
-- **No brands, venues or trip details**, anywhere. Describe the style: "coffee liqueur", never a label. `tests/unit/brands.test.ts` enforces this; add names there when you think of them. The one exception is `src/data/menuWords.ts`, which must know product names to read a menu; `tests/unit/menu.test.ts` proves none of them reaches the screen.
+- **Recipes name the style, never a product**: "coffee liqueur", never a label. Brands appear only as examples ("For example: ..."), from `src/data/brands.ts`: plain names, at most two each, no logos, no praise, never in the name of a drink, and people can turn them off. No venues or trip details anywhere. `tests/unit/brands.test.ts` enforces this. `src/data/menuWords.ts` knows more product names, to read menus and labels; `tests/unit/menu.test.ts` proves that none of those reaches the screen.
 - One recipe is one normal drink. A test limits it to 2.2 US standard drinks.
 - Never encourage heavy drinking. The app stores reject it, and so do we.
 - The app contacts no other site and collects nothing. The one exception is the phone app, which reads the app's own website to update itself. The content security policy in `vite.config.ts` and a browser test enforce this. That policy does not reach into workers, so every worker starts with `src/lib/stayHere.js`. `SECURITY.md` lists what is protected and how: keep it true when something new comes in from outside.
